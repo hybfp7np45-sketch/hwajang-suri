@@ -149,21 +149,30 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
 </script><script>/* Provider-neutral local simulation. Never calls a messaging or payment API. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.SuriMessageCore=factory();})(globalThis,()=>{
  const labels={confirm:'예약 확정',change:'예약 변경',cancel:'예약 취소',reminder:'예약 전날'};
- const texts={confirm:'[#{매장명}] 예약 확정\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 확정되었습니다.',change:'[#{매장명}] 예약 변경\n#{이름}님, 예약이 #{날짜} #{시간} #{시술}(으)로 변경되었습니다.',cancel:'[#{매장명}] 예약 취소\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 취소되었습니다.',reminder:'[#{매장명}] 내일 예약 안내\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 있습니다. 변경이 필요하시면 매장으로 연락해 주세요.'};
+ const texts={confirm:'[#{매장명}] 예약 확정\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 확정되었습니다.',change:'[#{매장명}] 예약 변경\n#{이름}님, 예약이 #{날짜} #{시간} #{시술}(으)로 변경되었습니다.',cancel:'[#{매장명}] 예약 취소\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 취소되었습니다.',reminder:'[#{매장명}] 예약 안내\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 있습니다. 변경이 필요하시면 매장으로 연락해 주세요.'};
  const clone=x=>JSON.parse(JSON.stringify(x));
  const digits=x=>String(x||'').replace(/\D/g,'');
- function init(raw={},legacy={}){return {version:1,shopName:raw.shopName||'',rules:Object.fromEntries(Object.keys(labels).map(k=>[k,{enabled:false,channel:'LMS',hour:10,text:texts[k],...(k==='reminder'?legacy:{}),...raw.rules?.[k]}])),jobs:raw.jobs||[],history:raw.history||[]};}
+ function init(raw={},legacy={}){
+ const reminderDefaults={enabled:true,channel:'LMS',daysBefore:1,hour:11,minute:0,text:texts.reminder,smsText:texts.reminder,ataText:texts.reminder,ataTemplateCode:'',fallbackSms:true,...legacy};
+ return {version:2,shopName:raw.shopName||'',rules:Object.fromEntries(Object.keys(labels).map(k=>[k,{enabled:false,channel:'LMS',hour:11,text:texts[k],...(k==='reminder'?reminderDefaults:{}),...raw.rules?.[k]}])),jobs:raw.jobs||[],history:raw.history||[]};
+}
  function render(text,r,shop){const v={'이름':r.name||'','날짜':r.date||'','시간':r.time||'','시술':r.service||'','매장명':shop||'매장명 미설정'};return text.replace(/#\{(이름|날짜|시간|시술|매장명)\}/g,(_,k)=>v[k]);}
- function dayBefore(date,hour){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)+'T'+String(hour).padStart(2,'0')+':00:00+09:00';}
+ function scheduleAt(date,rule={}){
+ const d=new Date(date+'T00:00:00Z');
+ d.setUTCDate(d.getUTCDate()-Math.max(0,Number(rule.daysBefore??1)));
+ return d.toISOString().slice(0,10)+'T'+String(Number(rule.hour??11)).padStart(2,'0')+':'+String(Number(rule.minute??0)).padStart(2,'0')+':00+09:00';
+}
+ function dayBefore(date,hour){return scheduleAt(date,{daysBefore:1,hour,minute:0});}
  function validate(text,phone,channel,shop){if(!shop.trim())return '매장명을 설정해 주세요.';if(!/^01[016789]\d{7,8}$/.test(digits(phone)))return '고객 휴대폰번호를 확인해 주세요.';if(!text.trim())return '내용이 비어 있어요.';if(/#\{[^}]+\}/.test(text))return '지원하지 않는 치환 문구가 있어요.';if(channel==='SMS'&&Array.from(text).reduce((n,c)=>n+(c.charCodeAt(0)>127?2:1),0)>90)return '짧은 문자 길이를 초과했어요. 긴 문자로 바꿔 주세요.';if(text.length>(channel==='ATA'?1000:2000))return '내용이 너무 길어요.';return '';}
- const signature=r=>JSON.stringify([r.date,r.time,r.service,r.phone,r.name,r.staff]);
+ const signature=r=>JSON.stringify([r.date,r.time,r.service,r.phone,r.name,r.staff,r.messageChoices?.reminder===true,r.messageChoices?.channel||'LMS']);
  function reconcile(raw,previous,next,now=new Date().toISOString()){
   const s=init(clone(raw)),old=new Map(previous.map(r=>[r.id,r])),live=new Map(next.map(r=>[r.id,r]));
   const log=(j,note)=>s.history.push({id:j.id+'-'+s.history.length,at:now,name:j.name,channel:j.channel,kind:j.kind,status:j.status,note,text:j.text,phone:j.phone});
   // Only unprocessed jobs are revised; processed snapshots remain an audit trail.
   for(const j of s.jobs.filter(j=>['scheduled','needs_review'].includes(j.status))){const r=live.get(j.reservationId);let reason='';
    if(!s.rules[j.kind]?.enabled)reason='자동발송 설정을 꺼서 취소';
-   else if(r?.messageChoices?.[j.kind]===false)reason='이번 예약에서 안내 제외';
+   else if(j.kind==='reminder'&&r?.messageChoices?.reminder!==true)reason='이번 예약에서 자동발송 끔';
+   else if(j.kind!=='reminder'&&r?.messageChoices?.[j.kind]===false)reason='이번 예약에서 안내 제외';
    else if(!r)reason='예약 삭제로 취소';
    else if(j.kind!=='cancel'&&r.status!=='confirmed')reason='예약 취소·노쇼·완료로 취소';
    else if(j.kind==='cancel'&&r.status!=='cancelled')reason='예약 상태 변경으로 취소';
@@ -171,15 +180,27 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
    else if(j.ruleSignature!==JSON.stringify(s.rules[j.kind])||j.shopName!==s.shopName)reason='안내 설정 변경으로 이전 일정 취소';
    if(reason){j.status='cancelled';j.note=reason;log(j,reason);}else if(j.kind==='reminder'&&j.status==='scheduled'&&new Date(j.scheduledAt)<=new Date(now)){j.status='needs_review';j.note='전날 안내 시각이 지났어요. 자동 소급 발송하지 않아요.';log(j,j.note);}
   }
-  function add(r,kind,scheduledAt){const rule=s.rules[kind];if(!rule.enabled||r.messageChoices?.[kind]===false)return;const sig=signature(r),rs=JSON.stringify(rule);const id=[r.id,kind,sig,rs,s.shopName,kind==='reminder'?'':now].join('|');
-   if(s.jobs.some(j=>j.baseKey===id&&(j.status!=='cancelled'||j.userCancelled)))return;
-   const text=render(rule.text,r,s.shopName);let note=validate(text,r.phone,rule.channel,s.shopName);if(!note&&kind==='reminder'&&new Date(scheduledAt)<=new Date(now))note='전날 안내 시각이 지났어요. 자동 소급 발송하지 않아요.';
-   const j={id:id+'|'+s.jobs.length,baseKey:id,reservationId:r.id,kind,name:r.name,phone:r.phone,text,channel:rule.channel,scheduledAt,createdAt:now,signature:sig,ruleSignature:rs,shopName:s.shopName,status:note?'needs_review':'scheduled',note:note||'업체 연결 전 · 실제 발송 없음'};s.jobs.push(j);log(j,note||labels[kind]+' 테스트 일정 생성');
-  }
+
+  function add(r,kind,scheduledAt){
+ const rule=s.rules[kind];
+ if(!rule.enabled)return;
+ if(kind==='reminder'&&r.messageChoices?.reminder!==true)return;
+ if(kind!=='reminder'&&r.messageChoices?.[kind]===false)return;
+ const channel=kind==='reminder'?(r.messageChoices?.channel||'LMS'):rule.channel;
+ const sourceText=kind==='reminder'?(channel==='ATA'?(rule.ataText||rule.text):(rule.smsText||rule.text)):rule.text;
+ const sig=signature(r),rs=JSON.stringify(rule),choice=kind==='reminder'?channel:'';
+ const id=[r.id,kind,sig,rs,s.shopName,choice,kind==='reminder'?'':now].join('|');
+ if(s.jobs.some(j=>j.baseKey===id&&(j.status!=='cancelled'||j.userCancelled)))return;
+ const text=render(sourceText,r,s.shopName);
+ let note=validate(text,r.phone,channel,s.shopName);
+ if(!note&&kind==='reminder'&&new Date(scheduledAt)<=new Date(now))note='설정한 안내 시각이 지났어요. 자동 소급 발송하지 않아요.';
+ const j={id:id+'|'+s.jobs.length,baseKey:id,reservationId:r.id,kind,name:r.name,phone:r.phone,text,channel,templateCode:channel==='ATA'?(rule.ataTemplateCode||''):'',fallbackSms:Boolean(rule.fallbackSms),scheduledAt,createdAt:now,signature:sig,ruleSignature:rs,shopName:s.shopName,status:note?'needs_review':'scheduled',note:note||'서버 함수 연결 대기'};
+ s.jobs.push(j);log(j,note||labels[kind]+' 일정 생성');
+}
   for(const r of next){const p=old.get(r.id);if(r.status==='confirmed'){
     if(!p||p.status!=='confirmed'&&p.status!=='completed')add(r,'confirm',now);
     else if(p.status==='confirmed'&&signature(p)!==signature(r))add(r,'change',now);
-    if(new Date(r.date+'T'+r.time+':00+09:00')>new Date(now))add(r,'reminder',dayBefore(r.date,s.rules.reminder.hour));
+    if(new Date(r.date+'T'+r.time+':00+09:00')>new Date(now))add(r,'reminder',scheduleAt(r.date,s.rules.reminder));
    }else if(r.status==='cancelled'&&p&&p.status!=='cancelled')add(r,'cancel',now);
   }
   s.history=s.history.slice(-500);return s;
@@ -191,7 +212,7 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
    s.history.push({id:j.id+'-test-'+s.history.length,at:now,name:j.name,channel:j.channel,kind:j.kind,status:j.status,note:j.note,text:j.text,phone:j.phone});
   }s.history=s.history.slice(-500);return s;
  }
- return {init,labels,texts,render,dayBefore,validate,reconcile,simulate};
+ return {init,labels,texts,render,scheduleAt,dayBefore,validate,reconcile,simulate};
 });
 </script>
 <script>/* H5 booking preview. Local device storage; no customer data is sent to a server. */
