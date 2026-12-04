@@ -152,59 +152,60 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
  const texts={confirm:'[#{매장명}] 예약 확정\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 확정되었습니다.',change:'[#{매장명}] 예약 변경\n#{이름}님, 예약이 #{날짜} #{시간} #{시술}(으)로 변경되었습니다.',cancel:'[#{매장명}] 예약 취소\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 취소되었습니다.',reminder:'[#{매장명}] 예약 안내\n#{이름}님, #{날짜} #{시간} #{시술} 예약이 있습니다. 변경이 필요하시면 매장으로 연락해 주세요.'};
  const clone=x=>JSON.parse(JSON.stringify(x));
  const digits=x=>String(x||'').replace(/\D/g,'');
+
  function init(raw={},legacy={}){
- const reminderDefaults={enabled:true,channel:'LMS',daysBefore:1,hour:11,minute:0,text:texts.reminder,smsText:texts.reminder,ataText:texts.reminder,ataTemplateCode:'',fallbackSms:true,...legacy};
- return {version:2,shopName:raw.shopName||'',rules:Object.fromEntries(Object.keys(labels).map(k=>[k,{enabled:false,channel:'LMS',hour:11,text:texts[k],...(k==='reminder'?reminderDefaults:{}),...raw.rules?.[k]}])),jobs:raw.jobs||[],history:raw.history||[]};
+ const savedReminder={enabled:true,channel:'LMS',daysBefore:1,hour:11,minute:0,text:texts.reminder,smsText:texts.reminder,ataText:texts.reminder,ataTemplateCode:'',fallbackSms:true,...legacy,...raw.rules?.reminder};
+ const migrated=[{id:'auto_legacy',name:'예약 안내',enabled:savedReminder.enabled!==false,direction:'before',amount:Number(savedReminder.daysBefore??1),unit:'day',hour:Number(savedReminder.hour??11),minute:Number(savedReminder.minute??0),smsText:savedReminder.smsText||savedReminder.text||texts.reminder,ataText:savedReminder.ataText||savedReminder.text||texts.reminder,ataTemplateCode:savedReminder.ataTemplateCode||'',fallbackSms:savedReminder.fallbackSms!==false}];
+ const automations=(Array.isArray(raw.automations)&&raw.automations.length?raw.automations:migrated).map((r,i)=>({id:r.id||('auto_'+i),name:r.name||'자동 안내 '+(i+1),enabled:r.enabled!==false,direction:r.direction==='after'?'after':'before',amount:Math.max(0,Number(r.amount??r.daysBefore??0)),unit:['day','week','month'].includes(r.unit)?r.unit:'day',hour:Number(r.hour??11),minute:Number(r.minute??0),smsText:r.smsText||r.text||texts.reminder,ataText:r.ataText||r.text||texts.reminder,ataTemplateCode:r.ataTemplateCode||'',fallbackSms:r.fallbackSms!==false}));
+ return {version:3,shopName:raw.shopName||'',rules:Object.fromEntries(Object.keys(labels).map(k=>[k,{enabled:false,channel:'LMS',hour:11,text:texts[k],...(k==='reminder'?savedReminder:{}),...raw.rules?.[k]}])),automations,jobs:raw.jobs||[],history:raw.history||[]};
 }
  function render(text,r,shop){const v={'이름':r.name||'','날짜':r.date||'','시간':r.time||'','시술':r.service||'','매장명':shop||'매장명 미설정'};return text.replace(/#\{(이름|날짜|시간|시술|매장명)\}/g,(_,k)=>v[k]);}
- function scheduleAt(date,rule={}){
- const d=new Date(date+'T00:00:00Z');
- d.setUTCDate(d.getUTCDate()-Math.max(0,Number(rule.daysBefore??1)));
+
+ function automationSchedule(date,rule={}){
+ const d=new Date(date+'T00:00:00Z'),amount=Math.max(0,Number(rule.amount??rule.daysBefore??0)),sign=rule.direction==='after'?1:-1;
+ if(rule.unit==='month')d.setUTCMonth(d.getUTCMonth()+sign*amount);
+ else d.setUTCDate(d.getUTCDate()+sign*amount*(rule.unit==='week'?7:1));
  return d.toISOString().slice(0,10)+'T'+String(Number(rule.hour??11)).padStart(2,'0')+':'+String(Number(rule.minute??0)).padStart(2,'0')+':00+09:00';
 }
- function dayBefore(date,hour){return scheduleAt(date,{daysBefore:1,hour,minute:0});}
+ function scheduleAt(date,rule={}){return automationSchedule(date,{...rule,direction:'before',amount:Number(rule.daysBefore??rule.amount??1),unit:rule.unit||'day'});}
+ function dayBefore(date,hour){return automationSchedule(date,{direction:'before',amount:1,unit:'day',hour,minute:0});}
+ function automationLabel(rule={}){
+ const amount=Number(rule.amount||0),unit=rule.unit==='month'?'개월':rule.unit==='week'?'주':'일';
+ if(amount===0)return '당일';
+ return amount+unit+(rule.direction==='after'?' 후':' 전');
+}
  function validate(text,phone,channel,shop){if(!shop.trim())return '매장명을 설정해 주세요.';if(!/^01[016789]\d{7,8}$/.test(digits(phone)))return '고객 휴대폰번호를 확인해 주세요.';if(!text.trim())return '내용이 비어 있어요.';if(/#\{[^}]+\}/.test(text))return '지원하지 않는 치환 문구가 있어요.';if(channel==='SMS'&&Array.from(text).reduce((n,c)=>n+(c.charCodeAt(0)>127?2:1),0)>90)return '짧은 문자 길이를 초과했어요. 긴 문자로 바꿔 주세요.';if(text.length>(channel==='ATA'?1000:2000))return '내용이 너무 길어요.';return '';}
  const signature=r=>JSON.stringify([r.date,r.time,r.service,r.phone,r.name,r.staff,r.messageChoices?.reminder===true,r.messageChoices?.channel||'LMS']);
- function reconcile(raw,previous,next,now=new Date().toISOString()){
-  const s=init(clone(raw)),old=new Map(previous.map(r=>[r.id,r])),live=new Map(next.map(r=>[r.id,r]));
-  const log=(j,note)=>s.history.push({id:j.id+'-'+s.history.length,at:now,name:j.name,channel:j.channel,kind:j.kind,status:j.status,note,text:j.text,phone:j.phone});
-  // Only unprocessed jobs are revised; processed snapshots remain an audit trail.
-  for(const j of s.jobs.filter(j=>['scheduled','needs_review'].includes(j.status))){const r=live.get(j.reservationId);let reason='';
-   if(!s.rules[j.kind]?.enabled)reason='자동발송 설정을 꺼서 취소';
-   else if(j.kind==='reminder'&&r?.messageChoices?.reminder!==true)reason='이번 예약에서 자동발송 끔';
-   else if(j.kind!=='reminder'&&r?.messageChoices?.[j.kind]===false)reason='이번 예약에서 안내 제외';
-   else if(!r)reason='예약 삭제로 취소';
-   else if(j.kind!=='cancel'&&r.status!=='confirmed')reason='예약 취소·노쇼·완료로 취소';
-   else if(j.kind==='cancel'&&r.status!=='cancelled')reason='예약 상태 변경으로 취소';
-   else if(j.signature!==signature(r))reason='예약 정보 변경으로 이전 일정 취소';
-   else if(j.ruleSignature!==JSON.stringify(s.rules[j.kind])||j.shopName!==s.shopName)reason='안내 설정 변경으로 이전 일정 취소';
-   if(reason){j.status='cancelled';j.note=reason;log(j,reason);}else if(j.kind==='reminder'&&j.status==='scheduled'&&new Date(j.scheduledAt)<=new Date(now)){j.status='needs_review';j.note='전날 안내 시각이 지났어요. 자동 소급 발송하지 않아요.';log(j,j.note);}
-  }
 
-  function add(r,kind,scheduledAt){
- const rule=s.rules[kind];
- if(!rule.enabled)return;
- if(kind==='reminder'&&r.messageChoices?.reminder!==true)return;
- if(kind!=='reminder'&&r.messageChoices?.[kind]===false)return;
- const channel=kind==='reminder'?(r.messageChoices?.channel||'LMS'):rule.channel;
- const sourceText=kind==='reminder'?(channel==='ATA'?(rule.ataText||rule.text):(rule.smsText||rule.text)):rule.text;
- const sig=signature(r),rs=JSON.stringify(rule),choice=kind==='reminder'?channel:'';
- const id=[r.id,kind,sig,rs,s.shopName,choice,kind==='reminder'?'':now].join('|');
- if(s.jobs.some(j=>j.baseKey===id&&(j.status!=='cancelled'||j.userCancelled)))return;
- const text=render(sourceText,r,s.shopName);
- let note=validate(text,r.phone,channel,s.shopName);
- if(!note&&kind==='reminder'&&new Date(scheduledAt)<=new Date(now))note='설정한 안내 시각이 지났어요. 자동 소급 발송하지 않아요.';
- const j={id:id+'|'+s.jobs.length,baseKey:id,reservationId:r.id,kind,name:r.name,phone:r.phone,text,channel,templateCode:channel==='ATA'?(rule.ataTemplateCode||''):'',fallbackSms:Boolean(rule.fallbackSms),scheduledAt,createdAt:now,signature:sig,ruleSignature:rs,shopName:s.shopName,status:note?'needs_review':'scheduled',note:note||'서버 함수 연결 대기'};
- s.jobs.push(j);log(j,note||labels[kind]+' 일정 생성');
-}
-  for(const r of next){const p=old.get(r.id);if(r.status==='confirmed'){
-    if(!p||p.status!=='confirmed'&&p.status!=='completed')add(r,'confirm',now);
-    else if(p.status==='confirmed'&&signature(p)!==signature(r))add(r,'change',now);
-    if(new Date(r.date+'T'+r.time+':00+09:00')>new Date(now))add(r,'reminder',scheduleAt(r.date,s.rules.reminder));
-   }else if(r.status==='cancelled'&&p&&p.status!=='cancelled')add(r,'cancel',now);
-  }
-  s.history=s.history.slice(-500);return s;
+ function reconcile(raw,previous,next,now=new Date().toISOString()){
+ const s=init(clone(raw)),live=new Map(next.map(r=>[r.id,r])),rules=new Map(s.automations.map(r=>[r.id,r]));
+ const log=(j,note)=>s.history.push({id:j.id+'-'+s.history.length,at:now,name:j.name,channel:j.channel,kind:j.kind,label:j.label,status:j.status,note,text:j.text,phone:j.phone});
+ for(const j of s.jobs.filter(j=>['scheduled','needs_review'].includes(j.status))){
+  const r=live.get(j.reservationId),rule=rules.get(j.ruleId);let reason='';
+  if(j.kind!=='automation')reason='새 자동발송 방식으로 전환되어 이전 일정 취소';
+  else if(!rule||!rule.enabled)reason='자동발송 규칙 삭제 또는 끔';
+  else if(!r)reason='예약 삭제로 취소';
+  else if(r.messageChoices?.reminder!==true)reason='이번 예약에서 자동발송 끔';
+  else if(['cancelled','noshow'].includes(r.status))reason='예약 취소·노쇼로 취소';
+  else if(j.signature!==signature(r))reason='예약 정보 변경으로 이전 일정 취소';
+  else if(j.ruleSignature!==JSON.stringify(rule)||j.shopName!==s.shopName)reason='자동발송 설정 변경으로 이전 일정 취소';
+  if(reason){j.status='cancelled';j.note=reason;log(j,reason);}
+  else if(j.status==='scheduled'&&new Date(j.scheduledAt)<=new Date(now)){j.status='needs_review';j.note='설정한 발송 시각이 지났어요. 자동 소급 발송하지 않아요.';log(j,j.note);}
  }
+ function add(r,rule){
+  if(!rule.enabled||r.messageChoices?.reminder!==true||['cancelled','noshow'].includes(r.status))return;
+  const channel=r.messageChoices?.channel||'LMS',source=channel==='ATA'?(rule.ataText||rule.smsText):(rule.smsText||rule.ataText);
+  const scheduledAt=automationSchedule(r.date,rule),sig=signature(r),rs=JSON.stringify(rule);
+  const id=[r.id,'automation',rule.id,sig,rs,s.shopName,channel].join('|');
+  if(s.jobs.some(j=>j.baseKey===id&&(j.status!=='cancelled'||j.userCancelled)))return;
+  const text=render(source,r,s.shopName);let note=validate(text,r.phone,channel,s.shopName);
+  if(!note&&new Date(scheduledAt)<=new Date(now))note='설정한 발송 시각이 지났어요. 자동 소급 발송하지 않아요.';
+  const j={id:id+'|'+s.jobs.length,baseKey:id,reservationId:r.id,kind:'automation',ruleId:rule.id,label:rule.name||automationLabel(rule),name:r.name,phone:r.phone,text,channel,templateCode:channel==='ATA'?(rule.ataTemplateCode||''):'',fallbackSms:Boolean(rule.fallbackSms),scheduledAt,createdAt:now,signature:sig,ruleSignature:rs,shopName:s.shopName,status:note?'needs_review':'scheduled',note:note||'서버 함수 연결 대기'};
+  s.jobs.push(j);log(j,note||(j.label+' 일정 생성'));
+ }
+ for(const r of next)for(const rule of s.automations)add(r,rule);
+ s.history=s.history.slice(-500);return s;
+}
  function simulate(raw,ids,outcome='success',now=new Date().toISOString()){
   const s=init(clone(raw));for(const j of s.jobs){if(!ids.includes(j.id)||!['scheduled','needs_review'].includes(j.status))continue;
    const error=validate(j.text,j.phone,j.channel,s.shopName);
@@ -212,7 +213,7 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
    s.history.push({id:j.id+'-test-'+s.history.length,at:now,name:j.name,channel:j.channel,kind:j.kind,status:j.status,note:j.note,text:j.text,phone:j.phone});
   }s.history=s.history.slice(-500);return s;
  }
- return {init,labels,texts,render,scheduleAt,dayBefore,validate,reconcile,simulate};
+ return {init,labels,texts,render,automationSchedule,automationLabel,scheduleAt,dayBefore,validate,reconcile,simulate};
 });
 </script>
 <script>/* H5 booking preview. Local device storage; no customer data is sent to a server. */
@@ -442,30 +443,28 @@ $('bkAmount').oninput=()=>formatDeposit();
  function showPhotos(){const list=$('bkPhotoList');list.replaceChildren();photos.forEach((url,i)=>{const tile=document.createElement('span'),img=new Image(),del=document.createElement('button');img.src=url;img.alt='예약 사진 '+(i+1);img.style.cssText='width:82px;height:82px;object-fit:contain;vertical-align:middle';del.type='button';del.textContent='삭제';del.onclick=()=>{photos.splice(i,1);showPhotos();};tile.append(img,del);list.append(tile);});}
  $('bkPhotoFiles').onchange=async e=>{const files=[...e.target.files],session=photoSession;e.target.value='';if(!files.length||reading)return;reading=true;e.target.disabled=true;$('bkPhotoNote').textContent='사진 준비 중…';try{const batch=[];for(const file of files){const img=new Image(),url=URL.createObjectURL(file);try{img.src=url;await img.decode();if(session!==photoSession)return;const scale=Math.min(1,960/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);batch.push(canvas.toDataURL('image/jpeg',0.78));}finally{URL.revokeObjectURL(url);}}photos.push(...batch);showPhotos();$('bkPhotoNote').textContent='예약을 저장하면 사진도 함께 저장돼요.';}catch{if(session===photoSession)$('bkPhotoNote').textContent='사진을 읽지 못했어요. JPG 또는 PNG로 다시 선택해 주세요.';}finally{if(session===photoSession){reading=false;e.target.disabled=false;}}};
 
+
  function previewRules(){
- const state=messageState(),rule=state.rules.reminder;
+ const state=messageState(),rules=state.automations.filter(r=>r.enabled);
  const rec={name:$('bkName').value,phone:$('bkPhone').value,date:$('bkFormDate').value,time:$('bkTime').value,service:$('bkService').value};
  const box=$('bkRulePreview');box.replaceChildren();
  const toggleLabel=document.createElement('label');toggleLabel.className='bk-check';
  const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=messageChoices.reminder===true;
  toggle.onchange=()=>{messageChoices.reminder=toggle.checked;previewRules();};
- toggleLabel.append(toggle,document.createTextNode('자동발송 '+(toggle.checked?'켜짐':'꺼짐')));
- box.append(toggleLabel);
+ toggleLabel.append(toggle,document.createTextNode('자동발송 '+(toggle.checked?'켜짐':'꺼짐')));box.append(toggleLabel);
  const channelLabel=document.createElement('label');channelLabel.textContent='발송 방법';
- const channel=document.createElement('select');
- [['LMS','문자'],['ATA','알림톡']].forEach(([value,label])=>channel.add(new Option(label,value)));
- channel.value=messageChoices.channel||'LMS';channel.disabled=!toggle.checked;
- channel.onchange=()=>{messageChoices.channel=channel.value;previewRules();};
- channelLabel.append(channel);box.append(channelLabel);
- const info=document.createElement('p');info.className='msg-muted';
- if(!toggle.checked){info.textContent='자동발송을 끄면 일정이 등록되지 않아요. 필요할 때 문자 보내기에서 직접 보낼 수 있어요.';box.append(info);return;}
- const when=rec.date?messageDate(M.scheduleAt(rec.date,rule)):'예약 날짜를 선택하면 발송 시각이 표시돼요.';
- const source=channel.value==='ATA'?(rule.ataText||rule.text):(rule.smsText||rule.text);
- info.textContent='발송 예정 · '+when;box.append(info);
- const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
- summary.textContent=(channel.value==='ATA'?'알림톡':'문자')+' 문구 보기';
- body.style.whiteSpace='pre-wrap';body.textContent=M.render(source,rec,state.shopName);
- details.append(summary,body);box.append(details);
+ const channel=document.createElement('select');[['LMS','문자'],['ATA','알림톡']].forEach(([v,t])=>channel.add(new Option(t,v)));
+ channel.value=messageChoices.channel||'LMS';channel.disabled=!toggle.checked;channel.onchange=()=>{messageChoices.channel=channel.value;previewRules();};channelLabel.append(channel);box.append(channelLabel);
+ if(!toggle.checked){const p=document.createElement('p');p.className='msg-muted';p.textContent='자동발송을 끄면 일정이 등록되지 않아요. 필요할 때 문자 보내기에서 직접 보낼 수 있어요.';box.append(p);return;}
+ const count=document.createElement('p');count.className='msg-muted';count.textContent='이 예약에 자동 안내 '+rules.length+'건이 등록돼요.';box.append(count);
+ if(!rules.length){count.textContent='켜진 자동발송 규칙이 없어요. 문자 → 자동문자발송에서 추가해 주세요.';return;}
+ for(const rule of rules){
+  const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
+  const when=rec.date?messageDate(M.automationSchedule(rec.date,rule)):'예약 날짜 선택 후 표시';
+  summary.textContent=(rule.name||M.automationLabel(rule))+' · '+when;
+  const source=channel.value==='ATA'?(rule.ataText||rule.smsText):(rule.smsText||rule.ataText);
+  body.style.whiteSpace='pre-wrap';body.textContent=M.render(source,rec,state.shopName);details.append(summary,body);box.append(details);
+ }
 }
  bookingForm.addEventListener('input',e=>{if(['bkName','bkPhone','bkFormDate'].includes(e.target.id))previewRules();});
  bookingForm.addEventListener('change',e=>{if(['bkHour','bkMinute','bkFormDate'].includes(e.target.id))previewRules();});
@@ -644,8 +643,7 @@ function renderCustomers(q=''){
  };
 }
 function renderSettings(){
- const panel=$('bkPanel-settings');panel.innerHTML=`<div class="bk-panel-content"><h1>환경설정</h1><p>시간표와 시술 항목을 설정하세요.</p><form id="bkSettingsForm"><div class="bk-card"><h2>시간표 표시 범위</h2><label class="bk-setting-row">시작 시간<select id="bkStart">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===settings.start?'selected':''}>${C.time(h*60)}</option>`).join('')}</select></label><label class="bk-setting-row">종료 시간<select id="bkEnd">${Array.from({length:24},(_,i)=>i+1).map(h=>`<option value="${h}" ${h===settings.end?'selected':''}>${C.time(h*60)}</option>`).join('')}</select></label><p>시간표는 1시간 간격, 예약 시간은 10분 단위예요.</p></div><div class="bk-card"><h2>시술 항목</h2><label class="bk-setting-row">기본 예약금(원)<span class="bk-deposit-field"><input id="bkDefaultDeposit" type="text" inputmode="numeric" aria-describedby="bkDefaultDepositWords" value="${settings.defaultDeposit==null?'':Number(settings.defaultDeposit)}"><span id="bkDefaultDepositWords" aria-live="polite"></span></span></label><label class="bk-setting-row">시술 선택 안 함 기본 시간<select id="bkDefaultDuration"><option value=""></option>${Array.from($('bkDuration').options).filter(o=>o.value!==''&&Number(o.value)<=480&&Number(o.value)%10===0).map(o=>`<option value="${Number(o.value)}" ${Number(o.value)===C.defaultDuration(settings)?'selected':''}>${esc(o.textContent)}</option>`).join('')}</select></label><p>직접 등록하거나 확정문을 붙여넣을 때 적용돼요.</p><p>카테고리를 열어 시술명, 소요시간, 시술 금액을 입력한 뒤 설정 저장을 눌러 주세요.</p><div id="bkServiceRows"></div><button type="button" class="bk-secondary" id="bkCategoryAdd">＋ 카테고리 추가</button></div><button type="submit" class="bk-primary" style="width:100%">설정 저장</button><p id="bkSettingsNotice" role="alert" style="font-size:12px;color:#b1646b"></p></form><div id="settingsMessageAuto"></div><div class="bk-card"><h2>예약 · 고객 백업</h2><p>이 기기에 저장된 예약·고객·설정을 JSON 파일로 내려받아요.</p><button class="bk-secondary" type="button" id="bkBackup">백업 내려받기</button></div><p class="bk-storage">현재 기기에 저장하는 버전이에요. 기기 간 동기화와 자동 발송은 연결 전이에요.</p></div>`;
- renderMessageAuto(messageState(),'settingsMessageAuto');
+ const panel=$('bkPanel-settings');panel.innerHTML=`<div class="bk-panel-content"><h1>환경설정</h1><p>시간표와 시술 항목을 설정하세요.</p><form id="bkSettingsForm"><div class="bk-card"><h2>시간표 표시 범위</h2><label class="bk-setting-row">시작 시간<select id="bkStart">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===settings.start?'selected':''}>${C.time(h*60)}</option>`).join('')}</select></label><label class="bk-setting-row">종료 시간<select id="bkEnd">${Array.from({length:24},(_,i)=>i+1).map(h=>`<option value="${h}" ${h===settings.end?'selected':''}>${C.time(h*60)}</option>`).join('')}</select></label><p>시간표는 1시간 간격, 예약 시간은 10분 단위예요.</p></div><div class="bk-card"><h2>시술 항목</h2><label class="bk-setting-row">기본 예약금(원)<span class="bk-deposit-field"><input id="bkDefaultDeposit" type="text" inputmode="numeric" aria-describedby="bkDefaultDepositWords" value="${settings.defaultDeposit==null?'':Number(settings.defaultDeposit)}"><span id="bkDefaultDepositWords" aria-live="polite"></span></span></label><label class="bk-setting-row">시술 선택 안 함 기본 시간<select id="bkDefaultDuration"><option value=""></option>${Array.from($('bkDuration').options).filter(o=>o.value!==''&&Number(o.value)<=480&&Number(o.value)%10===0).map(o=>`<option value="${Number(o.value)}" ${Number(o.value)===C.defaultDuration(settings)?'selected':''}>${esc(o.textContent)}</option>`).join('')}</select></label><p>직접 등록하거나 확정문을 붙여넣을 때 적용돼요.</p><p>카테고리를 열어 시술명, 소요시간, 시술 금액을 입력한 뒤 설정 저장을 눌러 주세요.</p><div id="bkServiceRows"></div><button type="button" class="bk-secondary" id="bkCategoryAdd">＋ 카테고리 추가</button></div><button type="submit" class="bk-primary" style="width:100%">설정 저장</button><p id="bkSettingsNotice" role="alert" style="font-size:12px;color:#b1646b"></p></form><div class="bk-card"><h2>예약 · 고객 백업</h2><p>이 기기에 저장된 예약·고객·설정을 JSON 파일로 내려받아요.</p><button class="bk-secondary" type="button" id="bkBackup">백업 내려받기</button></div><p class="bk-storage">현재 기기에 저장하는 버전이에요. 기기 간 동기화와 자동 발송은 연결 전이에요.</p></div>`;
  const defaultDepositInput=$('bkDefaultDeposit');
  const showDefaultDeposit=()=>formatDeposit(defaultDepositInput,$('bkDefaultDepositWords'));
  defaultDepositInput.oninput=showDefaultDeposit;showDefaultDeposit();
@@ -830,11 +828,11 @@ function renderMessagingPanel(){
  let s=messageState();const synced=M.reconcile(s,reservations,reservations);if(JSON.stringify(synced)!==JSON.stringify(s)){if(saveMessageState(synced))s=messageState();}
  const panel=$('bkPanel-message');panel.onchange=null;
  if(!$('suriMessageStyle')){const style=document.createElement('style');style.id='suriMessageStyle';style.textContent=`
- .msg-banner{background:#eaf5fc;border:1px solid #cde6f4;border-radius:14px;padding:14px;margin:12px 0;font-size:13px;line-height:1.65}.msg-banner strong{display:block;color:#37647e}.msg-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:16px 0}.msg-nav button{padding:11px 2px;border:1px solid #dce8ef;border-radius:10px;background:white;color:#647886;font:inherit;font-size:12px;cursor:pointer}.msg-nav button[aria-selected=true]{background:#417894;color:white;border-color:#417894}.msg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.msg-stat{background:#f5f9fb;border-radius:12px;padding:12px 6px;text-align:center;font-size:11px;color:#647886}.msg-stat b{display:block;font-size:18px;color:#314f62;margin-top:4px}.msg-form label{display:block;font-size:13px;margin:12px 0}.msg-form input:not([type=checkbox]),.msg-form select,.msg-form textarea{width:100%;padding:11px;border:1px solid #d5e2eb;border-radius:9px;background:#fff;color:#283b4b;font:inherit;margin-top:6px}.msg-form textarea{resize:vertical;min-height:130px}.msg-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f7fa;border-radius:12px;padding:15px;font-size:13px;line-height:1.7}.msg-muted{font-size:12px!important;color:#70828e;line-height:1.6!important}.msg-list{max-height:230px;overflow:auto;margin-top:8px}.msg-recipient{display:flex!important;gap:10px;align-items:center;border-bottom:1px solid #edf2f6;padding:10px 0;margin:0!important}.msg-recipient input{width:18px;height:18px;flex-shrink:0}.msg-recipient span{flex:1}.msg-recipient small{display:block;color:#718493;font-size:11px;margin-top:4px}.msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.msg-actions button{flex:1;padding:11px;min-height:42px}.msg-chip{display:inline-block;padding:4px 7px;border-radius:7px;background:#edf4f8;color:#48718a;font-size:11px}.msg-chip.warn{background:#fff3e7;color:#936029}.msg-item{padding:14px 0;border-bottom:1px solid #e9eff4}.msg-item summary{font-size:13px;cursor:pointer;line-height:1.8}.msg-item .msg-preview{margin:10px 0}.msg-rule-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.msg-rule-head label{display:flex;gap:6px;align-items:center;font-size:12px}.msg-rule-head input{width:18px;height:18px}.msg-empty{padding:22px 12px;text-align:center;color:#718391;font-size:13px;line-height:1.8}.msg-test-button{border:1px solid #ccdde8;background:#fff;border-radius:9px;color:#456779;cursor:pointer}.msg-form button:disabled{opacity:.45;cursor:not-allowed}
+ .msg-banner{background:#eaf5fc;border:1px solid #cde6f4;border-radius:14px;padding:14px;margin:12px 0;font-size:13px;line-height:1.65}.msg-banner strong{display:block;color:#37647e}.msg-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:16px 0}.msg-nav button{padding:11px 2px;border:1px solid #dce8ef;border-radius:10px;background:white;color:#647886;font:inherit;font-size:12px;cursor:pointer}.msg-nav button[aria-selected=true]{background:#417894;color:white;border-color:#417894}.msg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.msg-stat{background:#f5f9fb;border-radius:12px;padding:12px 6px;text-align:center;font-size:11px;color:#647886}.msg-stat b{display:block;font-size:18px;color:#314f62;margin-top:4px}.msg-form label{display:block;font-size:13px;margin:12px 0}.msg-form input:not([type=checkbox]),.msg-form select,.msg-form textarea{width:100%;padding:11px;border:1px solid #d5e2eb;border-radius:9px;background:#fff;color:#283b4b;font:inherit;margin-top:6px}.msg-form textarea{resize:vertical;min-height:130px}.msg-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f7fa;border-radius:12px;padding:15px;font-size:13px;line-height:1.7}.msg-muted{font-size:12px!important;color:#70828e;line-height:1.6!important}.msg-list{max-height:230px;overflow:auto;margin-top:8px}.msg-recipient{display:flex!important;gap:10px;align-items:center;border-bottom:1px solid #edf2f6;padding:10px 0;margin:0!important}.msg-recipient input{width:18px;height:18px;flex-shrink:0}.msg-recipient span{flex:1}.msg-recipient small{display:block;color:#718493;font-size:11px;margin-top:4px}.msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.msg-actions button{flex:1;padding:11px;min-height:42px}.msg-chip{display:inline-block;padding:4px 7px;border-radius:7px;background:#edf4f8;color:#48718a;font-size:11px}.msg-chip.warn{background:#fff3e7;color:#936029}.msg-item{padding:14px 0;border-bottom:1px solid #e9eff4}.msg-item summary{font-size:13px;cursor:pointer;line-height:1.8}.msg-item .msg-preview{margin:10px 0}.msg-rule-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.msg-rule-head label{display:flex;gap:6px;align-items:center;font-size:12px}.msg-rule-head input{width:18px;height:18px}.msg-empty{padding:22px 12px;text-align:center;color:#718391;font-size:13px;line-height:1.8}.msg-test-button{border:1px solid #ccdde8;background:#fff;border-radius:9px;color:#456779;cursor:pointer}.msg-form button:disabled{opacity:.45;cursor:not-allowed}
  `;document.head.append(style);}
- panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>업체 연결 전 · 테스트 모드</strong>지금은 설정과 발송 흐름을 확인하는 단계예요.<br>충전·실제 발송·자동 발송은 작동하지 않아요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>연결 전</b></div><div class="msg-stat">테스트 대기<b>${s.jobs.filter(j=>j.status==='scheduled').length}건</b></div><div class="msg-stat">확인 필요<b>${s.jobs.filter(j=>['needs_review','failed_test'].includes(j.status)).length}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 작성</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">이 기기·브라우저에만 저장되는 테스트 버전이에요. 샵별 계정 분리·잔액·기기 간 동기화는 서버 연결 후 제공됩니다. 화면을 닫아 둔 동안에는 테스트 일정도 처리하지 않아요.</p></div>`;
+ panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>업체 연결 전 · 테스트 모드</strong>지금은 설정과 발송 흐름을 확인하는 단계예요.<br>충전·실제 발송·자동 발송은 작동하지 않아요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>연결 전</b></div><div class="msg-stat">테스트 대기<b>${s.jobs.filter(j=>j.status==='scheduled').length}건</b></div><div class="msg-stat">확인 필요<b>${s.jobs.filter(j=>['needs_review','failed_test'].includes(j.status)).length}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 보내기</button><button role="tab" data-msg-page="auto" aria-selected="${messagePage==='auto'}">자동문자발송</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">이 기기·브라우저에만 저장되는 테스트 버전이에요. 샵별 계정 분리·잔액·기기 간 동기화는 서버 연결 후 제공됩니다. 화면을 닫아 둔 동안에는 테스트 일정도 처리하지 않아요.</p></div>`;
  panel.querySelectorAll('[data-msg-page]').forEach(b=>b.onclick=()=>{messagePage=b.dataset.msgPage;renderMessagingPanel();});
- if(messagePage==='auto')messagePage='compose';if(messagePage==='compose')renderMessageCompose(s);else if(messagePage==='queue')renderMessageQueue(s);else renderMessageHistory(s);
+ if(messagePage==='compose')renderMessageCompose(s);else if(messagePage==='auto')renderMessageAuto(s);else if(messagePage==='queue')renderMessageQueue(s);else renderMessageHistory(s);
 }
 function renderMessageCompose(s){
  const draft=settings.messageCompose||{channel:'LMS',text:'[#{매장명}]\n#{이름}님, 안내드립니다.'};
@@ -856,22 +854,35 @@ function renderMessageCompose(s){
  $('msgRunTest').onclick=()=>run('success');$('msgFailTest').onclick=()=>run('failure');list();
 }
 function renderMessageAuto(s,targetId='msgContent'){
- const host=$(targetId),q=id=>host.querySelector('#'+id),r=s.rules.reminder;
- const sms=r.smsText||r.text||M.texts.reminder, ata=r.ataText||r.text||M.texts.reminder;
- host.innerHTML=`<form id="msgAutoForm" class="msg-form">
- <div class="bk-card"><h2>예약 자동발송 설정</h2><label>매장명<input id="msgAutoShop" maxlength="40" value="${esc(s.shopName)}" placeholder="우리 샵 이름" required></label><p class="msg-muted">여기서는 발송 시점과 채널별 문구를 정해요. 실제 예약마다 자동발송 켜기·끄기와 문자/알림톡 선택은 예약 화면에서 정합니다.</p></div>
- <div class="bk-card"><h2>발송 시점</h2>
- <label>예약일 기준<select id="msgDaysBefore">${[[0,'당일'],[1,'1일 전'],[2,'2일 전'],[3,'3일 전']].map(([v,t])=>`<option value="${v}" ${Number(r.daysBefore??1)===v?'selected':''}>${t}</option>`).join('')}</select></label>
- <label>발송 시간<select id="msgRuleHour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${Number(r.hour??11)===h?'selected':''}>${String(h).padStart(2,'0')}시</option>`).join('')}</select><select id="msgRuleMinute">${[0,10,20,30,40,50].map(m=>`<option value="${m}" ${Number(r.minute??0)===m?'selected':''}>${String(m).padStart(2,'0')}분</option>`).join('')}</select></label></div>
- <div class="bk-card"><h2>문자 발송 내용</h2><label>문자 문구<textarea id="msgSmsText" maxlength="2000">${esc(sms)}</textarea></label></div>
- <div class="bk-card"><h2>알림톡 발송 내용</h2><label>승인 템플릿 코드<input id="msgAtaTemplateCode" maxlength="100" value="${esc(r.ataTemplateCode||'')}" placeholder="팝빌 승인 템플릿 코드"></label><label>승인된 알림톡 문구<textarea id="msgAtaText" maxlength="1000">${esc(ata)}</textarea></label><label class="bk-check"><input id="msgFallbackSms" type="checkbox" ${r.fallbackSms!==false?'checked':''}>알림톡 실패 시 문자로 대체 발송</label></div>
- <p class="msg-muted">#{매장명} · #{이름} · #{날짜} · #{시간} · #{시술}을 문구에 사용할 수 있어요.</p>
- <button class="bk-primary" type="submit" style="width:100%">자동발송 설정 저장</button><p id="msgAutoSaved" role="status" class="msg-muted"></p></form>`;
- q('msgAutoForm').onsubmit=e=>{e.preventDefault();const state=messageState(),smsText=q('msgSmsText').value.trim(),ataText=q('msgAtaText').value.trim();if(!smsText||!ataText){toast('문자와 알림톡 문구를 모두 입력해 주세요.');return;}state.shopName=q('msgAutoShop').value.trim();for(const k of ['confirm','change','cancel'])state.rules[k]={...state.rules[k],enabled:false};state.rules.reminder={...state.rules.reminder,enabled:true,channel:'LMS',daysBefore:Number(q('msgDaysBefore').value),hour:Number(q('msgRuleHour').value),minute:Number(q('msgRuleMinute').value),text:smsText,smsText,ataText,ataTemplateCode:q('msgAtaTemplateCode').value.trim(),fallbackSms:q('msgFallbackSms').checked};if(saveMessageState(state)){if(targetId==='msgContent')renderMessagingPanel();else renderSettings();const notice=targetId==='msgContent'?$('msgAutoSaved'):$('bkPanel-settings').querySelector('#msgAutoSaved');if(notice)notice.textContent='저장했어요. 예약 화면에서 자동발송과 발송 방법을 선택할 수 있어요.';}};
+ const host=$(targetId),rules=s.automations.map(r=>({...r}));
+ const smsBytes=text=>Array.from(String(text||'')).reduce((n,ch)=>n+(ch.charCodeAt(0)>127?2:1),0);
+ const timingText=r=>M.automationLabel(r)+' '+String(r.hour).padStart(2,'0')+':'+String(r.minute).padStart(2,'0');
+ function card(r,i){
+  return `<div class="bk-card msg-auto-rule" data-rule="${esc(r.id)}"><div class="msg-rule-head"><h2>${i+1}. ${esc(r.name||'자동 안내')}</h2><label><input type="checkbox" data-field="enabled" ${r.enabled!==false?'checked':''}>사용</label></div>
+  <label>설정 이름<input data-field="name" maxlength="40" value="${esc(r.name||'자동 안내 '+(i+1))}"></label>
+  <div class="bk-pair"><label>기준<select data-field="direction"><option value="before" ${r.direction!=='after'?'selected':''}>예약 전</option><option value="after" ${r.direction==='after'?'selected':''}>예약 후</option></select></label><label>간격<input data-field="amount" type="number" min="0" max="365" value="${Number(r.amount||0)}"></label></div>
+  <label>단위<select data-field="unit"><option value="day" ${r.unit==='day'?'selected':''}>일</option><option value="week" ${r.unit==='week'?'selected':''}>주</option><option value="month" ${r.unit==='month'?'selected':''}>개월</option></select></label>
+  <div class="bk-pair"><label>시<select data-field="hour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${Number(r.hour)===h?'selected':''}>${String(h).padStart(2,'0')}시</option>`).join('')}</select></label><label>분<select data-field="minute">${[0,10,20,30,40,50].map(m=>`<option value="${m}" ${Number(r.minute)===m?'selected':''}>${String(m).padStart(2,'0')}분</option>`).join('')}</select></label></div>
+  <p class="msg-muted" data-timing>${esc(timingText(r))} 발송</p>
+  <label>문자 문구<textarea data-field="smsText" maxlength="1000">${esc(r.smsText||'')}</textarea></label><p class="msg-muted" data-sms-count></p>
+  <label>알림톡 템플릿 코드<input data-field="ataTemplateCode" maxlength="100" value="${esc(r.ataTemplateCode||'')}" placeholder="팝빌 승인 템플릿 코드"></label>
+  <label>승인된 알림톡 문구<textarea data-field="ataText" maxlength="1300">${esc(r.ataText||'')}</textarea></label>
+  <label class="bk-check"><input data-field="fallbackSms" type="checkbox" ${r.fallbackSms!==false?'checked':''}>알림톡 실패 시 문자로 대체 발송</label>
+  <button type="button" class="msg-test-button" data-delete-rule="${esc(r.id)}">이 자동발송 삭제</button></div>`;
+ }
+ function draw(){
+  host.innerHTML=`<form id="msgAutoForm" class="msg-form"><div class="bk-card"><h2>자동문자발송</h2><label>매장명<input id="msgAutoShop" maxlength="40" value="${esc(s.shopName)}" placeholder="우리 샵 이름" required></label><p class="msg-muted">한 예약에 필요한 만큼 자동발송 규칙을 만들 수 있어요. 예약 화면에서 자동발송을 켜면 여기서 사용 중인 규칙이 모두 적용됩니다.</p></div><div id="msgAutoRules">${rules.map(card).join('')}</div><button type="button" class="bk-secondary" id="msgAddAuto" style="width:100%">＋ 자동발송 추가</button><p class="msg-muted">문자 SMS는 90바이트까지이며, 넘으면 긴글문자 LMS로 발송돼요. 한글은 보통 한 글자당 2바이트예요.<br>#{매장명} · #{이름} · #{날짜} · #{시간} · #{시술} 사용 가능</p><button class="bk-primary" type="submit" style="width:100%">자동문자발송 설정 저장</button><p id="msgAutoSaved" role="status" class="msg-muted"></p></form>`;
+  const updateCard=el=>{const get=f=>el.querySelector('[data-field="'+f+'"]'),bytes=smsBytes(get('smsText').value),count=el.querySelector('[data-sms-count]');count.textContent='현재 '+bytes+'바이트 · '+(bytes<=90?'일반문자 SMS':'긴글문자 LMS')+(bytes>2000?' · 최대 2,000바이트 초과':'');count.style.color=bytes>2000?'#b1646b':'';const temp={direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value)};el.querySelector('[data-timing]').textContent=M.automationLabel(temp)+' '+String(temp.hour).padStart(2,'0')+':'+String(temp.minute).padStart(2,'0')+' 발송';};
+  host.querySelectorAll('.msg-auto-rule').forEach(el=>{updateCard(el);el.oninput=()=>updateCard(el);el.onchange=()=>updateCard(el);});
+  host.querySelector('#msgAddAuto').onclick=()=>{rules.push({id:'auto_'+Date.now().toString(36),name:'새 자동 안내',enabled:true,direction:'before',amount:1,unit:'day',hour:11,minute:0,smsText:M.texts.reminder,ataText:M.texts.reminder,ataTemplateCode:'',fallbackSms:true});draw();};
+  host.querySelectorAll('[data-delete-rule]').forEach(b=>b.onclick=()=>{if(rules.length===1){toast('자동발송 규칙은 한 개 이상 남겨 주세요.');return;}rules.splice(rules.findIndex(r=>r.id===b.dataset.deleteRule),1);draw();});
+  host.querySelector('#msgAutoForm').onsubmit=e=>{e.preventDefault();const next=[];for(const el of host.querySelectorAll('.msg-auto-rule')){const get=f=>el.querySelector('[data-field="'+f+'"]'),smsText=get('smsText').value.trim(),ataText=get('ataText').value.trim(),bytes=smsBytes(smsText);if(!get('name').value.trim()||!smsText||!ataText){toast('설정 이름과 문자·알림톡 문구를 입력해 주세요.');return;}if(bytes>2000){toast('문자 문구는 2,000바이트 이내로 입력해 주세요.');return;}next.push({id:el.dataset.rule,name:get('name').value.trim(),enabled:get('enabled').checked,direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value),smsText,ataText,ataTemplateCode:get('ataTemplateCode').value.trim(),fallbackSms:get('fallbackSms').checked});}const state=messageState();state.shopName=host.querySelector('#msgAutoShop').value.trim();state.automations=next;state.rules.reminder={...state.rules.reminder,enabled:false};if(saveMessageState(state)){s=messageState();rules.splice(0,rules.length,...s.automations.map(r=>({...r})));draw();const notice=host.querySelector('#msgAutoSaved');if(notice)notice.textContent='자동문자발송 설정을 저장했어요.';}};
+ }
+ draw();
 }
 function renderMessageQueue(s){
  const jobs=s.jobs.filter(j=>['scheduled','needs_review'].includes(j.status)).sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt));
- $('msgContent').innerHTML=`<div class="bk-card"><h2>예정 일정 <small>${jobs.length}건</small></h2><p class="msg-muted">모두 테스트 일정이에요. 시각이 되어도 실제로 발송되지 않아요. 예약 정보가 바뀌면 이전 일정을 취소하고 새 일정으로 반영해요.</p>${jobs.map((j,i)=>`<details class="msg-item"><summary><span class="msg-chip ${j.status==='needs_review'?'warn':''}">${messageStatus[j.status]}</span> ${esc(j.name)} · ${M.labels[j.kind]||'직접 작성'}<br>${messageDate(j.scheduledAt)} · ${messageChannel[j.channel]}</summary><p class="msg-muted">${esc(j.phone||'번호 없음')}<br>${esc(j.note)}</p><div class="msg-preview">${esc(j.text)}</div><div class="msg-actions"><button data-msg-test="${i}" class="msg-test-button">지금 흐름 테스트</button><button data-msg-cancel="${i}" class="msg-test-button">테스트 일정 취소</button></div></details>`).join('')||'<div class="msg-empty">예정된 테스트 일정이 없어요.<br>자동발송 설정에서 켠 뒤 예약을 등록해 보세요.</div>'}</div>`;
+ $('msgContent').innerHTML=`<div class="bk-card"><h2>예정 일정 <small>${jobs.length}건</small></h2><p class="msg-muted">모두 테스트 일정이에요. 시각이 되어도 실제로 발송되지 않아요. 예약 정보가 바뀌면 이전 일정을 취소하고 새 일정으로 반영해요.</p>${jobs.map((j,i)=>`<details class="msg-item"><summary><span class="msg-chip ${j.status==='needs_review'?'warn':''}">${messageStatus[j.status]}</span> ${esc(j.name)} · ${j.label||M.labels[j.kind]||'자동 안내'}<br>${messageDate(j.scheduledAt)} · ${messageChannel[j.channel]}</summary><p class="msg-muted">${esc(j.phone||'번호 없음')}<br>${esc(j.note)}</p><div class="msg-preview">${esc(j.text)}</div><div class="msg-actions"><button data-msg-test="${i}" class="msg-test-button">지금 흐름 테스트</button><button data-msg-cancel="${i}" class="msg-test-button">테스트 일정 취소</button></div></details>`).join('')||'<div class="msg-empty">예정된 테스트 일정이 없어요.<br>자동발송 설정에서 켠 뒤 예약을 등록해 보세요.</div>'}</div>`;
  $('msgContent').querySelectorAll('[data-msg-test]').forEach(b=>b.onclick=()=>{const j=jobs[Number(b.dataset.msgTest)];if(saveMessageState(M.simulate(messageState(),[j.id]))){renderMessagingPanel();toast('발송 흐름만 테스트했어요. 실제 발송 없음');}});
  $('msgContent').querySelectorAll('[data-msg-cancel]').forEach(b=>b.onclick=()=>{const state=messageState(),j=state.jobs.find(j=>j.id===jobs[Number(b.dataset.msgCancel)].id);j.status='cancelled';j.note='직접 취소한 테스트 일정';j.userCancelled=true;state.history.push({id:uid(),at:new Date().toISOString(),name:j.name,phone:j.phone,kind:j.kind,channel:j.channel,text:j.text,status:j.status,note:j.note});if(saveMessageState(state)){renderMessagingPanel();toast('테스트 일정을 취소했어요.');}});
 }
