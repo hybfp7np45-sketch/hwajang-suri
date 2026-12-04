@@ -1,0 +1,239 @@
+const crypto = require('crypto');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { defineSecret } = require('firebase-functions/params');
+const admin = require('firebase-admin');
+const PopBill = require('popbill');
+
+admin.initializeApp();
+
+const POPBILL_LINK_ID = defineSecret('POPBILL_LINK_ID');
+const POPBILL_SECRET_KEY = defineSecret('POPBILL_SECRET_KEY');
+const POPBILL_CORP_NUM = defineSecret('POPBILL_CORP_NUM');
+const POPBILL_SENDER = defineSecret('POPBILL_SENDER');
+
+exports.sendAssifitSms = onCall(
+  { region: 'asia-northeast3', secrets: [POPBILL_LINK_ID, POPBILL_SECRET_KEY, POPBILL_CORP_NUM, POPBILL_SENDER] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+    const { receiver, message, reserveAt, subject = '화장수리 안내', requestNum } = request.data || {};
+    if (!/^01[0-9]{8,9}$/.test(String(receiver || '').replace(/-/g, ''))) {
+      throw new HttpsError('invalid-argument', '수신번호가 올바르지 않습니다.');
+    }
+    if (!message || String(message).length > 1000) {
+      throw new HttpsError('invalid-argument', '문자 내용이 없거나 너무 깁니다.');
+    }
+    if (requestNum && !/^[A-Za-z0-9_-]{1,36}$/.test(String(requestNum))) {
+      throw new HttpsError('invalid-argument', '요청번호 형식이 올바르지 않습니다.');
+    }
+
+    PopBill.config({
+      LinkID: POPBILL_LINK_ID.value(), SecretKey: POPBILL_SECRET_KEY.value(),
+      IsTest: true, IPRestrictOnOff: false, UseStaticIP: false, UseLocalTimeYN: true
+    });
+    const messageService = PopBill.MessageService();
+    const normalized = String(receiver).replace(/-/g, '');
+    let reserveDT = '';
+    if (reserveAt) {
+      const date = new Date(reserveAt);
+      if (Number.isNaN(date.getTime())) throw new HttpsError('invalid-argument', '예약시간이 올바르지 않습니다.');
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).formatToParts(date).reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+      reserveDT = `${parts.year}${parts.month}${parts.day}${parts.hour}${parts.minute}${parts.second}`;
+    }
+    const stableRequestNum = requestNum ? String(requestNum) : `assifit_${request.auth.uid.slice(0, 8)}_${Date.now()}`;
+    try {
+      const result = await new Promise((resolve, reject) => {
+        messageService.sendXMS(
+          POPBILL_CORP_NUM.value(), POPBILL_SENDER.value(), normalized, '', String(subject).slice(0, 32),
+          String(message), reserveDT, false, '화장수리', stableRequestNum, '',
+          (receiptNum) => resolve({ receiptNum }), (error) => reject(error)
+        );
+      });
+      await admin.firestore().collection('messageLogs').doc(stableRequestNum).set({
+        uid: request.auth.uid, type: 'xms', receiver: normalized, reserveDT: reserveDT || null,
+        status: 'accepted', result, createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      return { ok: true, requestNum: stableRequestNum, result };
+    } catch (error) {
+      await admin.firestore().collection('messageLogs').doc(stableRequestNum).set({
+        uid: request.auth.uid, type: 'xms', receiver: normalized, reserveDT: reserveDT || null,
+        status: 'failed', errorCode: error.code || null, errorMessage: error.message || String(error),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      throw new HttpsError('internal', '팝빌 문자 접수에 실패했습니다.', { code: error.code || null });
+    }
+  }
+);
+
+const messagingOptions = {
+  region: 'asia-northeast3',
+  secrets: [POPBILL_LINK_ID, POPBILL_SECRET_KEY, POPBILL_CORP_NUM, POPBILL_SENDER],
+};
+
+function setupPopbill() {
+  PopBill.config({
+    LinkID: POPBILL_LINK_ID.value(), SecretKey: POPBILL_SECRET_KEY.value(),
+    IsTest: true, IPRestrictOnOff: false, UseStaticIP: false, UseLocalTimeYN: true,
+  });
+}
+
+function cleanPhone(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function toReserveDT(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new HttpsError('invalid-argument', '예약시간이 올바르지 않습니다.');
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).formatToParts(date).reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+  return `${parts.year}${parts.month}${parts.day}${parts.hour}${parts.minute}${parts.second}`;
+}
+
+function makeRequestNum(uid, seed) {
+  const hash = crypto.createHash('sha256').update(`${uid}:${seed}:${Date.now()}`).digest('hex').slice(0, 18);
+  return `asf_${uid.slice(0, 8)}_${hash}`.slice(0, 36);
+}
+
+function normalizePayload(data = {}) {
+  const receiver = cleanPhone(data.receiver);
+  const channel = String(data.channel || 'LMS').toUpperCase();
+  const message = String(data.message || '').trim();
+  if (!/^01[016789]\d{7,8}$/.test(receiver)) throw new HttpsError('invalid-argument', '수신번호가 올바르지 않습니다.');
+  if (!['SMS', 'LMS', 'ATA'].includes(channel)) throw new HttpsError('invalid-argument', '발송 종류가 올바르지 않습니다.');
+  if (!message || message.length > (channel === 'ATA' ? 1300 : 1000)) throw new HttpsError('invalid-argument', '발송 내용이 없거나 너무 깁니다.');
+  if (channel === 'ATA' && !String(data.templateCode || '').trim()) throw new HttpsError('invalid-argument', '알림톡 승인 템플릿 코드가 필요합니다.');
+  return {
+    receiver,
+    receiverName: String(data.receiverName || '').slice(0, 70),
+    channel,
+    message,
+    templateCode: String(data.templateCode || '').trim(),
+    fallbackSms: data.fallbackSms !== false,
+    subject: String(data.subject || '화장수리 안내').slice(0, 32),
+    reserveDT: toReserveDT(data.reserveAt),
+  };
+}
+
+async function dispatchPopbill(payload, requestNum) {
+  setupPopbill();
+  if (payload.channel === 'ATA') {
+    const service = PopBill.KakaoService();
+    return new Promise((resolve, reject) => service.sendATS_one(
+      POPBILL_CORP_NUM.value(), payload.templateCode, POPBILL_SENDER.value(), payload.message,
+      payload.subject, payload.message, payload.fallbackSms ? 'C' : '', payload.reserveDT,
+      payload.receiver, payload.receiverName, requestNum, null, '', '',
+      (receiptNum) => resolve({ receiptNum }), (error) => reject(error),
+    ));
+  }
+  const service = PopBill.MessageService();
+  return new Promise((resolve, reject) => service.sendXMS(
+    POPBILL_CORP_NUM.value(), POPBILL_SENDER.value(), payload.receiver, payload.receiverName,
+    payload.subject, payload.message, payload.reserveDT, false, '화장수리', requestNum, '',
+    (receiptNum) => resolve({ receiptNum }), (error) => reject(error),
+  ));
+}
+
+async function cancelPopbill(channel, requestNum) {
+  setupPopbill();
+  const service = channel === 'ATA' ? PopBill.KakaoService() : PopBill.MessageService();
+  return new Promise((resolve, reject) => service.cancelReserveRN(
+    POPBILL_CORP_NUM.value(), requestNum, '',
+    (result) => resolve(result || { cancelled: true }), (error) => reject(error),
+  ));
+}
+
+async function saveMessageLog(requestNum, values) {
+  await admin.firestore().collection('messageLogs').doc(requestNum).set({
+    ...values, updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+}
+
+async function sendMessageHandler(request) {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const payload = normalizePayload(request.data || {});
+  const requestNum = request.data?.requestNum
+    ? String(request.data.requestNum)
+    : makeRequestNum(request.auth.uid, payload.receiver);
+  if (!/^[A-Za-z0-9_-]{1,36}$/.test(requestNum)) throw new HttpsError('invalid-argument', '요청번호 형식이 올바르지 않습니다.');
+  try {
+    const result = await dispatchPopbill(payload, requestNum);
+    await saveMessageLog(requestNum, {
+      uid: request.auth.uid, type: payload.channel, receiver: payload.receiver,
+      reserveDT: payload.reserveDT || null, status: 'accepted', result,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return { ok: true, requestNum, result };
+  } catch (error) {
+    await saveMessageLog(requestNum, {
+      uid: request.auth.uid, type: payload.channel, receiver: payload.receiver,
+      reserveDT: payload.reserveDT || null, status: 'failed',
+      errorCode: error.code || null, errorMessage: error.message || String(error),
+    });
+    throw new HttpsError('internal', '팝빌 발송 접수에 실패했습니다.', { code: error.code || null });
+  }
+}
+
+exports.sendAssifitMessage = onCall(messagingOptions, sendMessageHandler);
+
+exports.scheduleAssifitReminder = onCall(messagingOptions, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const bookingId = String(request.data?.bookingId || '').trim();
+  if (!bookingId || bookingId.length > 120) throw new HttpsError('invalid-argument', '예약 식별값이 필요합니다.');
+  const docId = crypto.createHash('sha256').update(`${request.auth.uid}:${bookingId}`).digest('hex');
+  const ref = admin.firestore().collection('scheduledMessages').doc(docId);
+  const previous = (await ref.get()).data();
+
+  if (previous?.status === 'accepted' && previous.requestNum) {
+    try {
+      await cancelPopbill(previous.channel, previous.requestNum);
+      await saveMessageLog(previous.requestNum, { status: 'cancelled', cancelReason: '예약 정보 변경' });
+    } catch (error) {
+      throw new HttpsError('failed-precondition', '기존 예약발송 취소에 실패했습니다.', { code: error.code || null });
+    }
+  }
+  if (request.data?.autoSend !== true) {
+    await ref.set({ uid: request.auth.uid, bookingId, status: 'disabled', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    return { ok: true, status: 'disabled' };
+  }
+
+  const payload = normalizePayload(request.data || {});
+  if (!payload.reserveDT) throw new HttpsError('invalid-argument', '자동발송 예약시간이 필요합니다.');
+  const requestNum = makeRequestNum(request.auth.uid, bookingId);
+  try {
+    const result = await dispatchPopbill(payload, requestNum);
+    const record = {
+      uid: request.auth.uid, bookingId, requestNum, channel: payload.channel,
+      receiver: payload.receiver, reserveDT: payload.reserveDT, status: 'accepted', result,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+    await ref.set(record);
+    await saveMessageLog(requestNum, { ...record, type: payload.channel, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    return { ok: true, status: 'accepted', requestNum, result };
+  } catch (error) {
+    await ref.set({
+      uid: request.auth.uid, bookingId, channel: payload.channel, receiver: payload.receiver,
+      reserveDT: payload.reserveDT, status: 'failed', errorCode: error.code || null,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+    throw new HttpsError('internal', '자동발송 예약 접수에 실패했습니다.', { code: error.code || null });
+  }
+});
+
+exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const requestNum = String(request.data?.requestNum || '');
+  const channel = String(request.data?.channel || 'LMS').toUpperCase();
+  if (!/^[A-Za-z0-9_-]{1,36}$/.test(requestNum)) throw new HttpsError('invalid-argument', '요청번호 형식이 올바르지 않습니다.');
+  try {
+    const result = await cancelPopbill(channel, requestNum);
+    await saveMessageLog(requestNum, { uid: request.auth.uid, status: 'cancelled', result });
+    return { ok: true, result };
+  } catch (error) {
+    throw new HttpsError('internal', '예약발송 취소에 실패했습니다.', { code: error.code || null });
+  }
+});
