@@ -341,7 +341,7 @@ const changeDate=()=>{if($('bkDate').value){date=$('bkDate').value;renderSchedul
  const fail=t=>{$('bkFormNotice').textContent=t;};if(!r.name)return fail('고객 이름을 입력해 주세요.');if(r.phone&&digits(r.phone).length<8)return fail('연락처를 확인해 주세요.');if(minutes(r.time)+r.duration>1440)return fail('자정을 넘기는 예약은 나누어 등록해 주세요.');if(r.depositReceived&&($('bkAmount').value===''||!Number.isSafeInteger(r.depositAmount)||r.depositAmount<0||r.depositAmount>999999999))return fail('받은 예약금을 확인해 주세요.');
  const duplicate=reservations.find(x=>x.id!==r.id&&x.date===r.date&&x.time===r.time&&x.staff===r.staff&&x.name===r.name&&digits(x.phone)===digits(r.phone)&&x.service===r.service&&!['cancelled','noshow'].includes(x.status)&&!['cancelled','noshow'].includes(r.status));if(duplicate)return fail('같은 고객의 동일한 예약이 이미 있어요. 기존 예약을 확인해 주세요.');
  const clashes=conflicts(r);if(clashes.length&&!$('bkOverlap').checked){$('bkOverlapLabel').hidden=false;return fail('같은 담당자에게 시간이 겹치는 예약이 있어요: '+clashes.map(x=>x.time+' '+x.name).join(', '));}
- const next=reservations.filter(x=>x.id!==r.id).concat(r);if(!persist(next))return;reservations=next;date=r.date;dialog.close();renderPanel();toast('예약을 저장했어요.');};
+ const next=reservations.filter(x=>x.id!==r.id).concat(r);if(!persist(next))return;reservations=next;date=r.date;try{if(window.assifitCloud?.auth.currentUser&&r.messageChoices?.reminder!==false){const rule=(window.SuriMessage?.settings?.automations||[])[0]||{amount:1,unit:'day',hour:11,minute:0};const d=new Date(r.date+'T'+r.time+':00+09:00');d.setDate(d.getDate()-(Number(rule.amount||1)*(rule.unit==='week'?7:rule.unit==='month'?30:1)));d.setHours(Number(rule.hour||11),Number(rule.minute||0),0,0);await window.assifitCloud.sendSms({receiver:r.phone,message:'화장수리 예약 안내',reserveAt:d.toISOString()});}}catch(e){console.warn('자동문자 접수 실패',e);}dialog.close();renderPanel();toast('예약을 저장했어요.');};
  $('bkDelete').onclick=()=>confirmDialog.showModal();$('bkDeleteCancel').onclick=()=>confirmDialog.close();$('bkDeleteConfirm').onclick=()=>{const next=reservations.filter(r=>r.id!==$('bkId').value);if(!persist(next))return;reservations=next;confirmDialog.close();dialog.close();renderPanel();toast('예약을 삭제했어요.');};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shell.hidden&&!document.querySelector('dialog[open]'))close();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!shell.hidden&&active==='schedule')renderSchedule();});
@@ -943,6 +943,7 @@ window.addEventListener('focus',renderHomeReservation);
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
 <style>
 #asfAuth{position:fixed;inset:0;z-index:99999;background:rgba(244,248,250,.98);display:grid;place-items:center;padding:22px}
 #asfAuth[hidden]{display:none}
@@ -989,6 +990,6 @@ window.addEventListener('focus',renderHomeReservation);
  });
  form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}});
  document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}};
- window.assifitCloud={auth,db,push,signOut:()=>auth.signOut()};
+ window.assifitCloud={auth,db,push,signOut:()=>auth.signOut(),sendSms:async(p)=>{const f=firebase.app().functions('asia-northeast3').httpsCallable('sendAssifitSms');return f(p);}};
 })();
 </script></body></html>
