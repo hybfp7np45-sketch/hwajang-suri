@@ -175,7 +175,7 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
  return amount+unit+(rule.direction==='after'?' 후':' 전');
 }
  function validate(text,phone,channel,shop){if(!shop.trim())return '매장명을 설정해 주세요.';if(!/^01[016789]\d{7,8}$/.test(digits(phone)))return '고객 휴대폰번호를 확인해 주세요.';if(!text.trim())return '내용이 비어 있어요.';if(/#\{[^}]+\}/.test(text))return '지원하지 않는 치환 문구가 있어요.';if(channel==='SMS'&&Array.from(text).reduce((n,c)=>n+(c.charCodeAt(0)>127?2:1),0)>90)return '짧은 문자 길이를 초과했어요. 긴 문자로 바꿔 주세요.';if(text.length>(channel==='ATA'?1000:2000))return '내용이 너무 길어요.';return '';}
- const signature=r=>JSON.stringify([r.date,r.time,r.service,r.phone,r.name,r.staff,r.messageChoices?.reminder===true,r.messageChoices?.channel||'LMS']);
+ const signature=r=>JSON.stringify([r.date,r.time,r.service,r.phone,r.name,r.staff,r.messageChoices?.reminder!==false,r.messageChoices?.channel||'LMS']);
 
  function reconcile(raw,previous,next,now=new Date().toISOString()){
  const s=init(clone(raw)),live=new Map(next.map(r=>[r.id,r])),rules=new Map(s.automations.map(r=>[r.id,r]));
@@ -185,7 +185,7 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
   if(j.kind!=='automation')reason='새 자동발송 방식으로 전환되어 이전 일정 취소';
   else if(!rule||!rule.enabled)reason='자동발송 규칙 삭제 또는 끔';
   else if(!r)reason='예약 삭제로 취소';
-  else if(r.messageChoices?.reminder!==true)reason='이번 예약에서 자동발송 끔';
+  else if(r.messageChoices?.reminder===false)reason='이번 예약에서 자동발송 끔';
   else if(['cancelled','noshow'].includes(r.status))reason='예약 취소·노쇼로 취소';
   else if(j.signature!==signature(r))reason='예약 정보 변경으로 이전 일정 취소';
   else if(j.ruleSignature!==JSON.stringify(rule)||j.shopName!==s.shopName)reason='자동발송 설정 변경으로 이전 일정 취소';
@@ -193,7 +193,7 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
   else if(j.status==='scheduled'&&new Date(j.scheduledAt)<=new Date(now)){j.status='needs_review';j.note='설정한 발송 시각이 지났어요. 자동 소급 발송하지 않아요.';log(j,j.note);}
  }
  function add(r,rule){
-  if(!rule.enabled||r.messageChoices?.reminder!==true||['cancelled','noshow'].includes(r.status))return;
+  if(!rule.enabled||r.messageChoices?.reminder===false||['cancelled','noshow'].includes(r.status))return;
   const channel=r.messageChoices?.channel||'LMS',source=channel==='ATA'?(rule.ataText||rule.smsText):(rule.smsText||rule.ataText);
   const scheduledAt=automationSchedule(r.date,rule),sig=signature(r),rs=JSON.stringify(rule);
   const id=[r.id,'automation',rule.id,sig,rs,s.shopName,channel].join('|');
@@ -448,16 +448,16 @@ $('bkAmount').oninput=()=>formatDeposit();
  const state=messageState(),rules=state.automations.filter(r=>r.enabled);
  const rec={name:$('bkName').value,phone:$('bkPhone').value,date:$('bkFormDate').value,time:$('bkTime').value,service:$('bkService').value};
  const box=$('bkRulePreview');box.replaceChildren();
- const toggleLabel=document.createElement('label');toggleLabel.className='bk-check';
- const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=messageChoices.reminder===true;
- toggle.onchange=()=>{messageChoices.reminder=toggle.checked;previewRules();};
- toggleLabel.append(toggle,document.createTextNode('자동발송 '+(toggle.checked?'켜짐':'꺼짐')));box.append(toggleLabel);
+ const excludeLabel=document.createElement('label');excludeLabel.className='bk-check';
+ const exclude=document.createElement('input');exclude.type='checkbox';exclude.checked=messageChoices.reminder===false;
+ exclude.onchange=()=>{messageChoices.reminder=!exclude.checked;previewRules();};
+ excludeLabel.append(exclude,document.createTextNode('자동문자 제외'));box.append(excludeLabel);
  const channelLabel=document.createElement('label');channelLabel.textContent='발송 방법';
  const channel=document.createElement('select');[['LMS','문자'],['ATA','알림톡']].forEach(([v,t])=>channel.add(new Option(t,v)));
- channel.value=messageChoices.channel||'LMS';channel.disabled=!toggle.checked;channel.onchange=()=>{messageChoices.channel=channel.value;previewRules();};channelLabel.append(channel);box.append(channelLabel);
- if(!toggle.checked){const p=document.createElement('p');p.className='msg-muted';p.textContent='자동발송을 끄면 일정이 등록되지 않아요. 필요할 때 문자 보내기에서 직접 보낼 수 있어요.';box.append(p);return;}
- const count=document.createElement('p');count.className='msg-muted';count.textContent='이 예약에 자동 안내 '+rules.length+'건이 등록돼요.';box.append(count);
- if(!rules.length){count.textContent='켜진 자동발송 규칙이 없어요. 문자 → 자동문자발송에서 추가해 주세요.';return;}
+ channel.value=messageChoices.channel||'LMS';channel.disabled=exclude.checked;channel.onchange=()=>{messageChoices.channel=channel.value;previewRules();};channelLabel.append(channel);box.append(channelLabel);
+ if(exclude.checked){const p=document.createElement('p');p.className='msg-muted';p.textContent='이 예약에는 자동문자가 발송되지 않아요. 필요할 때 문자 → 직접 보내기에서 보낼 수 있어요.';box.append(p);return;}
+ const count=document.createElement('p');count.className='msg-muted';count.textContent='자동발송 기본 적용 · 이 예약에 자동 안내 '+rules.length+'건이 등록돼요.';box.append(count);
+ if(!rules.length){count.textContent='사용 중인 자동발송 규칙이 없어요. 문자 → 자동문자발송에서 추가해 주세요.';return;}
  for(const rule of rules){
   const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
   const when=rec.date?messageDate(M.automationSchedule(rec.date,rule)):'예약 날짜 선택 후 표시';
@@ -547,7 +547,7 @@ function openForm(record=null,hour=null,person=null,seed=null,minute=0){
  if(seed&&outside&&Number.isFinite(initialMinutes))$('bkPasteWarning').textContent+=' 확정문의 시간이 영업시간 밖이에요. 시작 시간을 다시 선택해 주세요.';
  if(seed?.service&&!selectedService){$('bkPasteWarning').hidden=false;$('bkPasteWarning').textContent+=' 확정문의 시술이 등록 목록과 일치하지 않아요. 등록된 시술을 선택해 주세요.';}
  if(target?.time&&C.minutes(target.time)%10!==0){$('bkPasteWarning').hidden=false;$('bkPasteWarning').textContent='이전 예약 시간이 10분 단위가 아니에요. 시작 시간을 선택해 주세요.';}
- photoSession++;reading=false;$('bkPhotoFiles').disabled=false;photos=[...(record?.photos||[])];messageChoices={reminder:false,channel:'LMS',...(record?.messageChoices||{})};$('bkPhotoNote').textContent='';showPhotos();updateBookingEnd();previewRules();dialog.showModal();
+ photoSession++;reading=false;$('bkPhotoFiles').disabled=false;photos=[...(record?.photos||[])];messageChoices={reminder:true,channel:'LMS',...(record?.messageChoices||{})};$('bkPhotoNote').textContent='';showPhotos();updateBookingEnd();previewRules();dialog.showModal();
 }
 const planForm=document.createElement('form');
  planForm.className='bk-form';planForm.id='bkPlanForm';planForm.hidden=true;
