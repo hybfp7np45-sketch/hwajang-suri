@@ -990,6 +990,6 @@ window.addEventListener('focus',renderHomeReservation);
  });
  form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}});
  document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}};
- window.assifitCloud={auth,db,push,signOut:()=>auth.signOut(),sendSms:async(p)=>{const f=firebase.app().functions('asia-northeast3').httpsCallable('sendAssifitSms');return f(p);}};
+ window.assifitCloud={auth,db,push,signOut:()=>auth.signOut(),schedule:async(p)=>{const f=firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder');return f(p);}};
 })();
 </script></body></html>
