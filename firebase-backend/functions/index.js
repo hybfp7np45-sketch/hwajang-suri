@@ -184,44 +184,39 @@ exports.scheduleAssifitReminder = onCall(messagingOptions, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const bookingId = String(request.data?.bookingId || '').trim();
   if (!bookingId || bookingId.length > 120) throw new HttpsError('invalid-argument', '예약 식별값이 필요합니다.');
-  const docId = crypto.createHash('sha256').update(`${request.auth.uid}:${bookingId}`).digest('hex');
-  const ref = admin.firestore().collection('scheduledMessages').doc(docId);
-  const previous = (await ref.get()).data();
-
-  if (previous?.status === 'accepted' && previous.requestNum) {
-    try {
-      await cancelPopbill(previous.channel, previous.requestNum);
+  const rules = Array.isArray(request.data?.rules) ? request.data.rules : [request.data || {}];
+  const old = await admin.firestore().collection('scheduledMessages')
+    .where('uid', '==', request.auth.uid).where('bookingId', '==', bookingId).get();
+  for (const doc of old.docs) {
+    const previous = doc.data();
+    if (previous.status === 'accepted' && previous.requestNum) {
+      try { await cancelPopbill(previous.channel, previous.requestNum); }
+      catch (error) { throw new HttpsError('failed-precondition', '기존 예약발송 취소에 실패했습니다.', { code: error.code || null }); }
       await saveMessageLog(previous.requestNum, { status: 'cancelled', cancelReason: '예약 정보 변경' });
+    }
+    await doc.ref.delete();
+  }
+  if (request.data?.autoSend !== true) return { ok: true, status: 'disabled', count: 0 };
+  const accepted = [];
+  for (let i = 0; i < rules.length; i += 1) {
+    const data = { ...request.data, ...rules[i] };
+    const payload = normalizePayload(data);
+    if (!payload.reserveDT) throw new HttpsError('invalid-argument', '자동발송 예약시간이 필요합니다.');
+    const requestNum = makeRequestNum(request.auth.uid, `${bookingId}_${i}`);
+    try {
+      const result = await dispatchPopbill(payload, requestNum);
+      const record = { uid: request.auth.uid, bookingId, ruleIndex: i, requestNum,
+        channel: payload.channel, receiver: payload.receiver, reserveDT: payload.reserveDT,
+        status: 'accepted', result, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
+      await admin.firestore().collection('scheduledMessages').doc(requestNum).set(record);
+      await saveMessageLog(requestNum, { ...record, type: payload.channel, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+      accepted.push({ requestNum, result });
     } catch (error) {
-      throw new HttpsError('failed-precondition', '기존 예약발송 취소에 실패했습니다.', { code: error.code || null });
+      await saveMessageLog(requestNum, { uid: request.auth.uid, bookingId, status: 'failed', errorCode: error.code || null, errorMessage: error.message || String(error) });
+      throw new HttpsError('internal', '자동발송 예약 접수에 실패했습니다.', { code: error.code || null });
     }
   }
-  if (request.data?.autoSend !== true) {
-    await ref.set({ uid: request.auth.uid, bookingId, status: 'disabled', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { ok: true, status: 'disabled' };
-  }
-
-  const payload = normalizePayload(request.data || {});
-  if (!payload.reserveDT) throw new HttpsError('invalid-argument', '자동발송 예약시간이 필요합니다.');
-  const requestNum = makeRequestNum(request.auth.uid, bookingId);
-  try {
-    const result = await dispatchPopbill(payload, requestNum);
-    const record = {
-      uid: request.auth.uid, bookingId, requestNum, channel: payload.channel,
-      receiver: payload.receiver, reserveDT: payload.reserveDT, status: 'accepted', result,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    };
-    await ref.set(record);
-    await saveMessageLog(requestNum, { ...record, type: payload.channel, createdAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { ok: true, status: 'accepted', requestNum, result };
-  } catch (error) {
-    await ref.set({
-      uid: request.auth.uid, bookingId, channel: payload.channel, receiver: payload.receiver,
-      reserveDT: payload.reserveDT, status: 'failed', errorCode: error.code || null,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    }, { merge: true });
-    throw new HttpsError('internal', '자동발송 예약 접수에 실패했습니다.', { code: error.code || null });
-  }
+  return { ok: true, status: 'accepted', count: accepted.length, accepted };
 });
 
 exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
