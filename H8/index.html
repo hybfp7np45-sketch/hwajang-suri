@@ -939,4 +939,56 @@ renderHomeReservation();
 setInterval(renderHomeReservation,15000);
 window.addEventListener('focus',renderHomeReservation);
 })();
-</script><script src="/hwajang-suri/H6/popbill-test.js?v=20261111"></script></body></html>
+</script><script src="/hwajang-suri/H6/popbill-test.js?v=20261111"></script><!-- ASSIFIT_FIREBASE_SYNC_V1 -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+#asfAuth{position:fixed;inset:0;z-index:99999;background:rgba(244,248,250,.98);display:grid;place-items:center;padding:22px}
+#asfAuth[hidden]{display:none}
+#asfAuth .box{width:min(390px,100%);background:#fff;border:1px solid #dce5ea;border-radius:22px;padding:24px;box-shadow:0 18px 50px rgba(38,64,78,.14)}
+#asfAuth h2{margin:0 0 8px;font-size:22px} #asfAuth p{color:#687f8c;font-size:13px;line-height:1.5}
+#asfAuth input{box-sizing:border-box;width:100%;margin:6px 0;padding:13px;border:1px solid #ccd9df;border-radius:12px;font-size:16px}
+#asfAuth .row{display:flex;gap:8px;margin-top:10px} #asfAuth button{flex:1;border:0;border-radius:12px;padding:13px;background:#506f7e;color:#fff;font-weight:700}
+#asfAuth button.secondary{background:#edf3f6;color:#405c69} #asfAuthMsg{min-height:20px;color:#c43d4d!important}
+#asfCloud{position:fixed;right:12px;top:12px;z-index:9998;background:#fff;border:1px solid #d7e2e7;border-radius:999px;padding:7px 10px;font-size:11px;color:#54707d;box-shadow:0 3px 12px #0001}
+</style>
+<div id="asfAuth" hidden><form class="box" id="asfAuthForm">
+<h2>어시핏 로그인</h2><p>같은 계정으로 로그인하면 휴대폰·컴퓨터·새 창에서도 화장수리 예약과 설정이 그대로 유지됩니다.</p>
+<input id="asfEmail" type="email" autocomplete="username" placeholder="이메일" required>
+<input id="asfPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" minlength="6" required>
+<p id="asfAuthMsg"></p><div class="row"><button type="submit">로그인</button><button type="button" class="secondary" id="asfJoin">처음 등록</button></div>
+</form></div><div id="asfCloud">서버 연결 중</div>
+<script>
+(()=>{
+ const cfg={apiKey:"AIzaSyD-qWYZltsXn7gfuElWByJZr_0by6oeadQ",authDomain:"makeupsuri-auth-test-16e83.firebaseapp.com",projectId:"makeupsuri-auth-test-16e83",storageBucket:"makeupsuri-auth-test-16e83.firebasestorage.app",messagingSenderId:"181043915599",appId:"1:181043915599:web:51804e8066d2d73a1ab33a"};
+ const KEYS=['suri.booking.preview.v1','suri.booking.settings.v1'];
+ const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg),auth=firebase.auth(),db=firebase.firestore();
+ const gate=document.getElementById('asfAuth'),form=document.getElementById('asfAuthForm'),msg=document.getElementById('asfAuthMsg'),cloud=document.getElementById('asfCloud');
+ let ref=null,timer=0,loading=true;
+ const friendly=e=>({'auth/invalid-credential':'이메일 또는 비밀번호를 확인해주세요.','auth/email-already-in-use':'이미 등록된 이메일입니다. 로그인해주세요.','auth/weak-password':'비밀번호는 6자 이상 입력해주세요.','auth/invalid-email':'이메일 주소를 확인해주세요.'}[e.code]||e.message||'로그인 처리 중 오류가 발생했습니다.');
+ async function push(){
+  if(!ref||loading)return;
+  const values={};KEYS.forEach(k=>values[k]=localStorage.getItem(k));
+  try{await ref.set({values,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});cloud.textContent='서버 저장됨';}
+  catch(e){cloud.textContent='서버 저장 재시도';}
+ }
+ const nativeSet=Storage.prototype.setItem;
+ Storage.prototype.setItem=function(k,v){nativeSet.call(this,k,v);if(this===localStorage&&KEYS.includes(k)&&ref&&!loading){clearTimeout(timer);timer=setTimeout(push,500);}};
+ auth.onAuthStateChanged(async user=>{
+  if(!user){loading=false;gate.hidden=false;cloud.textContent='로그인 필요';return;}
+  gate.hidden=true;cloud.textContent='서버 불러오는 중';ref=db.collection('shops').doc(user.uid).collection('appState').doc('h8');
+  try{
+   const snap=await ref.get();
+   if(snap.exists&&snap.data()?.values){
+    let changed=false;for(const k of KEYS){const v=snap.data().values[k];if(v!=null&&v!==localStorage.getItem(k)){nativeSet.call(localStorage,k,v);changed=true;}}
+    if(changed&&!sessionStorage.getItem('asfCloudReload')){sessionStorage.setItem('asfCloudReload','1');location.reload();return;}
+   }else{loading=false;await push();}
+   loading=false;cloud.textContent='서버 연결됨';
+  }catch(e){loading=false;cloud.textContent='서버 연결 오류';gate.hidden=false;msg.textContent='서버 저장 권한을 확인 중입니다.';}
+ });
+ form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}});
+ document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}};
+ window.assifitCloud={auth,db,push,signOut:()=>auth.signOut()};
+})();
+</script></body></html>
