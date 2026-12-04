@@ -985,7 +985,7 @@ window.addEventListener('focus',renderHomeReservation);
     if(changed&&!sessionStorage.getItem('asfCloudReload')){sessionStorage.setItem('asfCloudReload','1');location.reload();return;}
    }else{loading=false;await push();}
    loading=false;cloud.textContent='서버 연결됨';
-  }catch(e){loading=false;cloud.textContent='서버 연결 오류';gate.hidden=false;msg.textContent='서버 저장 권한을 확인 중입니다.';}
+  }catch(e){loading=false;gate.hidden=true;cloud.textContent='로그인됨 · 서버저장 설정 중';msg.textContent='';}
  });
  form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}});
  document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}};
