@@ -989,7 +989,7 @@ window.addEventListener('focus',renderHomeReservation);
     let changed=false;
     for(const k of KEYS){const v=serverValues[k];if(v!=null&&v!==localStorage.getItem(k)){nativeSet.call(localStorage,k,v);changed=true;}}
     loading=false;
-    if(changed&&!sessionStorage.getItem('asfCloudReload')){sessionStorage.setItem('asfCloudReload','1');location.reload();return;}
+    if(changed){location.reload();return;}
    }else{
     loading=false;
     await push();
