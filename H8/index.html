@@ -963,7 +963,7 @@ window.addEventListener('focus',renderHomeReservation);
 <script>
 (()=>{
  const cfg={apiKey:"AIzaSyD-qWYZltsXn7gfuElWByJZr_0by6oeadQ",authDomain:"makeupsuri-auth-test-16e83.firebaseapp.com",projectId:"makeupsuri-auth-test-16e83",storageBucket:"makeupsuri-auth-test-16e83.firebasestorage.app",messagingSenderId:"181043915599",appId:"1:181043915599:web:51804e8066d2d73a1ab33a"};
- const KEYS=['suri.booking.preview.v1','suri.booking.settings.v1'];
+ const KEYS=['suri.booking.preview.v1','suri.booking.settings.v1','suriCustomerSortV2','assifit.hh1.closedWeekdays'];
  const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg),auth=firebase.auth(),db=firebase.firestore();
  const gate=document.getElementById('asfAuth'),form=document.getElementById('asfAuthForm'),msg=document.getElementById('asfAuthMsg'),cloud=document.getElementById('asfCloud');
  let ref=null,timer=0,loading=true;
@@ -979,24 +979,37 @@ window.addEventListener('focus',renderHomeReservation);
  auth.onAuthStateChanged(async user=>{
   if(!user){loading=false;gate.hidden=false;cloud.textContent='로그인 필요';return;}
   gate.hidden=true;cloud.textContent='서버 불러오는 중';ref=db.collection('shops').doc(user.uid).collection('appState').doc('h8');
+  const localValues=()=>{const values={};KEYS.forEach(k=>values[k]=localStorage.getItem(k));return values;};
+  const hasMeaningfulLocal=()=>{const raw=localStorage.getItem('suri.booking.preview.v1');try{const d=JSON.parse(raw||'null');return !!(d&&(Array.isArray(d)?d.length:(Array.isArray(d.reservations)&&d.reservations.length)));}catch{return !!raw;}};
   try{
-   const snap=await ref.get();
-   if(snap.exists&&snap.data()?.values){
-    let changed=false;for(const k of KEYS){const v=snap.data().values[k];if(v!=null&&v!==localStorage.getItem(k)){nativeSet.call(localStorage,k,v);changed=true;}}
+   const snap=await ref.get(), serverValues=snap.exists&&snap.data()?.values?snap.data().values:{};
+   const serverHasData=!!(serverValues['suri.booking.preview.v1']||serverValues['suri.booking.settings.v1']);
+   if(serverHasData){
+    let changed=false;
+    for(const k of KEYS){const v=serverValues[k];if(v!=null&&v!==localStorage.getItem(k)){nativeSet.call(localStorage,k,v);changed=true;}}
+    loading=false;
     if(changed&&!sessionStorage.getItem('asfCloudReload')){sessionStorage.setItem('asfCloudReload','1');location.reload();return;}
-   }else{loading=false;await push();}
-   loading=false;cloud.textContent='서버 연결됨';
-  }catch(e){loading=false;gate.hidden=true;cloud.textContent='로그인됨 · 서버저장 설정 중';msg.textContent='';}
+   }else{
+    loading=false;
+    await push();
+   }
+   cloud.textContent='서버 연결됨';
+  }catch(e){
+   loading=false;
+   cloud.textContent='서버 저장 오류 · 규칙 확인 필요';
+   console.warn('어시핏 서버 동기화 실패',e);
+  }
  });
  form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}});
  document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=friendly(x);}};
  window.assifitCloud={auth,db,push,signOut:()=>auth.signOut(),schedule:async(p)=>{const f=firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder');return f(p);},rescheduleAll:async()=>{
- const reservations=JSON.parse(localStorage.getItem('suri.booking.preview.v1')||'[]');
+ const raw=JSON.parse(localStorage.getItem('suri.booking.preview.v1')||'null');
+ const reservations=Array.isArray(raw)?raw:(raw?.reservations||[]);
  const saved=JSON.parse(localStorage.getItem('suri.booking.settings.v1')||'null');
- const source=saved?.messaging?.automations||saved?.automations||[];
+ const source=saved?.messaging?.automations||saved?.automations||saved?.messageSettings?.automations||[];
  const active=source.filter(x=>x.enabled!==false);
  for(const r of reservations.filter(x=>x?.messageChoices?.reminder!==false&&x.phone&&active.length)){
-  const rules=active.map(rule=>{const d=new Date(r.date+'T'+r.time+':00+09:00');const n=Number(rule.amount??rule.daysBefore??1);const sign=rule.direction==='after'?1:-1;d.setDate(d.getDate()+sign*n*(rule.unit==='week'?7:rule.unit==='month'?30:1));d.setHours(Number(rule.hour??11),Number(rule.minute??0),0,0);const channel=String(rule.channel||'LMS').toUpperCase();return {channel,message:channel==='ATA'?(rule.ataText||rule.text||'화장수리 예약 안내'):(rule.smsText||rule.text||'화장수리 예약 안내'),templateCode:rule.ataTemplateCode||'',fallbackSms:rule.fallbackSms!==false,reserveAt:d.toISOString()};});
+  const rules=active.map(rule=>{const d=new Date(r.date+'T'+r.time+':00+09:00');const n=Number(rule.amount??rule.daysBefore??1);const sign=rule.direction==='after'?1:-1;d.setDate(d.getDate()+sign*n*(rule.unit==='week'?7:rule.unit==='month'?30:1));d.setHours(Number(rule.hour??11),Number(rule.minute??0),0,0);const channel=String(rule.channel||rule.sendType||'LMS').toUpperCase();return {channel,message:channel==='ATA'?(rule.ataText||rule.text||'화장수리 예약 안내'):(rule.smsText||rule.text||'화장수리 예약 안내'),templateCode:rule.ataTemplateCode||'',fallbackSms:rule.fallbackSms!==false,reserveAt:d.toISOString()};});
   try{await window.assifitCloud.schedule({bookingId:r.id,autoSend:true,receiver:r.phone,rules});}catch(e){console.warn('자동발송 설정 갱신 실패',e);}
  }
 }};
