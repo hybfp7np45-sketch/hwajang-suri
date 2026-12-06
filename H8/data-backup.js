@@ -34,6 +34,28 @@
     return items;
   }
 
+  async function collectAsync(){
+    const items = collect();
+    try{
+      if(window.CustomDocuments && typeof window.CustomDocuments.all === 'function'){
+        const templates = await window.CustomDocuments.all();
+        items.push({
+          key:'indexedDB:hwajang-suri-custom-documents-v1/templates',
+          value:templates,
+          rawBytes:byteLength(JSON.stringify(templates||[]))
+        });
+      }
+    }catch(error){
+      items.push({
+        key:'indexedDB:hwajang-suri-custom-documents-v1/templates',
+        value:null,
+        error:'IndexedDB 읽기 실패: '+String(error&&error.message||error),
+        rawBytes:0
+      });
+    }
+    return items;
+  }
+
   function makeRecords(items){
     const records = [];
     for(const item of items){
@@ -92,8 +114,8 @@
     return d.toISOString().replace(/[.:]/g,'-');
   }
 
-  function exportBackup(){
-    const items = collect();
+  async function exportBackup(){
+    const items = await collectAsync();
     const records = makeRecords(items);
     const exportedAt = new Date().toISOString();
     const meta = {
@@ -137,8 +159,8 @@
       boxShadow:'0 4px 14px #1c516322'
     });
     button.title='서버 이전 전에 현재 기기 데이터를 JSON 파일로 내려받습니다.';
-    button.onclick=()=>{
-      const items=collect();
+    button.onclick=async()=>{
+      const items=await collectAsync();
       const message=items.length
         ? '현재 기기의 앱 데이터를 여러 JSON 파일로 내려받을까요?\n\n파일을 모두 보관한 뒤 서버 이전을 진행해야 합니다.'
         : '백업할 앱 데이터가 발견되지 않았습니다. 그래도 빈 백업 파일을 만들까요?';
@@ -149,7 +171,7 @@
     document.body.appendChild(button);
   }
 
-  window.AssifitDeviceBackup = {collect, exportBackup, version:VERSION};
+  window.AssifitDeviceBackup = {collect, collectAsync, exportBackup, version:VERSION};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addUi);
   else addUi();
 })();
