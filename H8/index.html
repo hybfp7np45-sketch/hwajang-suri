@@ -952,7 +952,7 @@ window.addEventListener('focus',renderHomeReservation);
 #asfAuth input{box-sizing:border-box;width:100%;margin:6px 0;padding:13px;border:1px solid #ccd9df;border-radius:12px;font-size:16px}
 #asfAuth .row{display:flex;gap:8px;margin-top:10px} #asfAuth button{flex:1;border:0;border-radius:12px;padding:13px;background:#506f7e;color:#fff;font-weight:700}
 #asfAuth button.secondary{background:#edf3f6;color:#405c69} #asfAuthMsg{min-height:20px;color:#c43d4d!important}
-#asfCloud{position:fixed;right:12px;top:12px;z-index:9998;background:#fff;border:1px solid #d7e2e7;border-radius:999px;padding:7px 10px;font-size:11px;color:#54707d;box-shadow:0 3px 12px #0001}
+#asfCloud{position:static;flex:none;margin-left:8px;background:#fff;border:1px solid #d7e2e7;border-radius:999px;padding:6px 8px;font-size:10px;color:#54707d;white-space:nowrap;box-shadow:none}
 </style>
 <div id="asfAuth" hidden><form class="box" id="asfAuthForm">
 <h2>어시핏 로그인</h2><p>같은 계정으로 로그인하면 휴대폰·컴퓨터·새 창에서도 화장수리 예약과 설정이 그대로 유지됩니다.</p>
@@ -966,6 +966,7 @@ window.addEventListener('focus',renderHomeReservation);
  const KEYS=['suri.booking.preview.v1','suri.booking.settings.v1','suriCustomerSortV2','assifit.hh1.closedWeekdays'];
  const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg),auth=firebase.auth(),db=firebase.firestore();
  const gate=document.getElementById('asfAuth'),form=document.getElementById('asfAuthForm'),msg=document.getElementById('asfAuthMsg'),cloud=document.getElementById('asfCloud');
+ const homeHeader=document.querySelector('main.app>header'),reservationButton=document.getElementById('myReservations');if(homeHeader&&reservationButton)homeHeader.appendChild(cloud);
  let ref=null,timer=0,loading=true;
  const friendly=e=>({'auth/invalid-credential':'이메일 또는 비밀번호를 확인해주세요.','auth/email-already-in-use':'이미 등록된 이메일입니다. 로그인해주세요.','auth/weak-password':'비밀번호는 6자 이상 입력해주세요.','auth/invalid-email':'이메일 주소를 확인해주세요.'}[e.code]||e.message||'로그인 처리 중 오류가 발생했습니다.');
  async function push(){
