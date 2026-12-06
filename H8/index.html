@@ -1010,7 +1010,7 @@ window.addEventListener('focus',renderHomeReservation);
  const source=saved?.messaging?.automations||saved?.automations||saved?.messageSettings?.automations||[];
  const active=source.filter(x=>x.enabled!==false);
  for(const r of reservations.filter(x=>x?.messageChoices?.reminder!==false&&x.phone&&active.length)){
-  const rules=active.map(rule=>{const d=new Date(r.date+'T'+r.time+':00+09:00');const n=Number(rule.amount??rule.daysBefore??1);const sign=rule.direction==='after'?1:-1;d.setDate(d.getDate()+sign*n*(rule.unit==='week'?7:rule.unit==='month'?30:1));d.setHours(Number(rule.hour??11),Number(rule.minute??0),0,0);const channel=String(rule.channel||rule.sendType||'LMS').toUpperCase();return {channel,message:channel==='ATA'?(rule.ataText||rule.text||'화장수리 예약 안내'):(rule.smsText||rule.text||'화장수리 예약 안내'),templateCode:rule.ataTemplateCode||'',fallbackSms:rule.fallbackSms!==false,reserveAt:d.toISOString()};});
+  const rules=active.map(rule=>{const d=new Date(r.date+'T'+r.time+':00+09:00');const n=Number(rule.amount??rule.daysBefore??1);const sign=rule.direction==='after'?1:-1;d.setDate(d.getDate()+sign*n*(rule.unit==='week'?7:rule.unit==='month'?30:1));d.setHours(Number(rule.hour??11),Number(rule.minute??0),0,0);const channel=String(r.messageChoices?.channel||rule.channel||rule.sendType||'LMS').toUpperCase();return {channel,message:channel==='ATA'?(rule.ataText||rule.text||'화장수리 예약 안내'):(rule.smsText||rule.text||'화장수리 예약 안내'),templateCode:rule.ataTemplateCode||'',fallbackSms:rule.fallbackSms!==false,reserveAt:d.toISOString()};});
   try{await window.assifitCloud.schedule({bookingId:r.id,autoSend:true,receiver:r.phone,rules});}catch(e){console.warn('자동발송 설정 갱신 실패',e);}
  }
 }};
