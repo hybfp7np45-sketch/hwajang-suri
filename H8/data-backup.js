@@ -157,7 +157,7 @@
     button.onclick=async()=>{
       const items=await collectAsync();
       const message=items.length
-        ? '현재 기기의 앱 데이터를 백업 파일로 준비할까요?\\n\\n준비가 끝나면 화면에서 파일을 하나씩 저장해야 합니다.'
+        ? '현재 기기의 앱 데이터를 백업 파일로 준비할까요?\n\n준비가 끝나면 화면에서 파일을 하나씩 저장해야 합니다.'
         : '백업할 앱 데이터가 발견되지 않았습니다. 그래도 빈 백업 파일을 만들까요?';
       if(!window.confirm(message)) return;
       button.disabled=true;
