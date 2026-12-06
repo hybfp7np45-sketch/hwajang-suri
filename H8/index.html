@@ -985,7 +985,7 @@ window.addEventListener('focus',renderHomeReservation);
   const hasMeaningfulLocal=()=>{const raw=localStorage.getItem('suri.booking.data.v2');try{const d=JSON.parse(raw||'null');return !!(d&&Array.isArray(d.reservations)&&d.reservations.length);}catch{return !!raw;}};
   try{
    const snap=await ref.get(), serverValues=snap.exists&&snap.data()?.values?snap.data().values:{};
-   const serverHasData=!!(serverValues['suri.booking.data.v2']||serverValues['suri.booking.preview.v1']||serverValues['suri.booking.settings.v1']);
+   const serverHasData=!!serverValues['suri.booking.data.v2'];
    if(serverHasData){
     let changed=false;
     for(const k of KEYS){const v=serverValues[k];if(v!=null&&v!==localStorage.getItem(k)){nativeSet.call(localStorage,k,v);changed=true;}}
