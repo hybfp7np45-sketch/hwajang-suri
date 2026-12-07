@@ -131,18 +131,29 @@
     try{
       const metaSnap=await root.collection('meta').doc('current').get();
       if(metaSnap.exists){
-        const meta=metaSnap.data(), token=syncToken(meta), marker=localStorage.getItem(markerKey(user.uid));
-        const local=await collect(), expected=meta.counts||{};
-        const aligned=['customers','bookings','records'].every(k=>expected[k]==null||Number(expected[k])===Number(local.counts[k]));
+        const meta=metaSnap.data();
+        // The meta count can be stale after an Excel import. Read the real entity
+        // collections and use their actual sizes as the source of truth.
+        const s=await snapshot(meta);
+        const actualCounts={
+          customers:s.customers.length,bookings:s.bookings.length,records:s.records.length,
+          consents:s.consents.length,palettes:s.palettes.length,appState:s.appState.length
+        };
+        const actualMeta={...meta,counts:actualCounts};
+        const token=syncToken(actualMeta), marker=localStorage.getItem(markerKey(user.uid));
+        const local=await collect();
+        const aligned=['customers','bookings','records'].every(k=>Number(actualCounts[k])===Number(local.counts[k]));
         if(marker!==token||!aligned){
-          const s=await snapshot(meta);
           await restore(s);
           nativeSet.call(localStorage,markerKey(user.uid),token);
+          await root.collection('meta').doc('current').set({counts:actualCounts,verifiedAt:now()},{merge:true});
           loading=false;ready=false;
           const reloadKey='assifit.serverDataV2.reload.'+user.uid;
           if(sessionStorage.getItem(reloadKey)!==token){
             sessionStorage.setItem(reloadKey,token);
-            location.reload();return;
+            const u=new URL(location.href);
+            u.searchParams.set('sync',String(Date.now()));
+            location.replace(u.toString());return;
           }
           console.warn('어시핏 서버 데이터는 복구했지만 화면 새로고침을 반복하지 않습니다.');
           return;
