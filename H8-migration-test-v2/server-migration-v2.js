@@ -112,6 +112,57 @@
     return {docs,chunks};
   }
 
+  async function importExcelFile(file){
+    if(!file) throw new Error('엑셀 파일을 선택해 주세요.');
+    if(!window.XLSX){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        script.onload=resolve;script.onerror=()=>reject(new Error('엑셀 판독 모듈을 불러오지 못했습니다.'));
+        document.head.appendChild(script);
+      });
+    }
+    const workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const sheet=workbook.Sheets[workbook.SheetNames[0]];
+    const rows=window.XLSX.utils.sheet_to_json(sheet,{defval:''});
+    if(!rows.length) throw new Error('엑셀에 고객 행이 없습니다.');
+    const migrationId='excel_'+Date.now();
+    let docs=0;
+    for(let i=0;i<rows.length;i+=BATCH_LIMIT){
+      const batch=window.assifitCloud.db.batch();
+      for(let j=i;j<Math.min(i+BATCH_LIMIT,rows.length);j++){
+        const row=rows[j], id='excel_row_'+String(j+2).padStart(6,'0');
+        const customer={
+          id,
+          name:String(row['이름']||'').trim(),
+          customerNo:String(row['고객번호']||'').trim(),
+          gender:String(row['성별']||'').trim(),
+          age:String(row['나이']||'').trim(),
+          phone:String(row['휴대전화']||row['전화번호']||'').trim(),
+          address:String(row['주소']||'').trim(),
+          birthDate:String(row['생년월일']||'').trim(),
+          grade:String(row['등급']||'').trim(),
+          passes:String(row['보유이용권']||'').trim(),
+          registeredAt:String(row['등록일자']||'').trim(),
+          lastVisitAt:String(row['최근방문일']||'').trim(),
+          practitioner:String(row['담당자']||'').trim(),
+          note:String(row['비고']||'').trim(),
+          source:'excel-import',
+          sourceRow:j+2,
+          importedAt:timestamp()
+        };
+        const ref=root.collection('customers').doc(id);
+        batch.set(ref,stripUndefined(encodeNestedArrays({...customer,_schemaVersion:2,_migrationId:migrationId,_savedAt:timestamp()})),{merge:true});
+        docs++;
+      }
+      await batch.commit();
+    }
+    const metaRef=root.collection('meta').doc('current');
+    const meta=await metaRef.get(), previous=meta.exists?meta.data():{};
+    await metaRef.set({schemaVersion:2,counts:{...(previous.counts||{}),customers:docs},updatedAt:timestamp(),source:'excel-import',migrationId},{merge:true});
+    return {docs,migrationId};
+  }
+
   async function migrate(){
     const {user,root}=shopRef();
     const data=await collectLocal();
@@ -206,10 +257,11 @@
   function show(state){
     const old=$('asfServerMigrationPanel');if(old)old.remove();
     const panel=document.createElement('div');panel.id='asfServerMigrationPanel';
-    panel.innerHTML='<div class="asf-server-card"><h2>서버 데이터 이전 테스트</h2><p>테스트 계정 전용입니다. 기존 서버 데이터는 삭제하지 않으며, 현재 기기 데이터도 자동으로 지우지 않습니다.</p><div class="asf-server-counts" id="asfServerCounts">기기 데이터\n'+countText(state.local)+'</div><div class="asf-server-actions"><button id="asfMigrate">기기 데이터를 서버에 낱개 저장</button><button id="asfRead">서버 데이터 개수 확인</button><button id="asfRestore">빈 기기에서 서버 데이터 불러오기</button></div><p class="asf-server-status" id="asfServerStatus"></p><button class="asf-server-close" id="asfServerClose">닫기</button></div>';
+    panel.innerHTML='<div class="asf-server-card"><h2>서버 데이터 이전 테스트</h2><p>테스트 계정 전용입니다. 기존 서버 데이터는 삭제하지 않으며, 현재 기기 데이터도 자동으로 지우지 않습니다.</p><div class="asf-server-counts" id="asfServerCounts">기기 데이터\n'+countText(state.local)+'</div><div class="asf-server-actions"><button id="asfMigrate">기기 데이터를 서버에 낱개 저장</button><button id="asfRead">서버 데이터 개수 확인</button><button id="asfRestore">빈 기기에서 서버 데이터 불러오기</button><input id="asfExcelFile" type="file" accept=".xlsx,.xls,.csv" style="font-size:12px;padding:8px"><button id="asfExcelImport">엑셀 고객목록 서버 등록</button></div><p class="asf-server-status" id="asfServerStatus"></p><button class="asf-server-close" id="asfServerClose">닫기</button></div>';
     document.body.appendChild(panel);
     const status=$('asfServerStatus'),counts=$('asfServerCounts');
     $('asfServerClose').onclick=()=>panel.remove();
+    $('asfExcelImport').onclick=async()=>{const file=$('asfExcelFile').files?.[0];if(!file){status.textContent='먼저 엑셀 파일을 선택해 주세요.';return;}status.textContent='엑셀 고객목록 서버 등록 중…';try{const result=await importExcelFile(file);status.textContent='엑셀 고객 등록 완료: '+result.docs+'명';}catch(e){status.textContent='엑셀 등록 실패: '+(e.message||e);}};
     $('asfMigrate').onclick=async()=>{if(!window.assifitCloud?.auth?.currentUser){status.textContent='먼저 테스트 계정으로 로그인해 주세요.';return;}if(!confirm('백업 파일이 확인된 상태에서만 서버 이전을 시작하세요. 기존 서버 문서는 삭제되지 않습니다.'))return;status.textContent='서버에 낱개 문서로 저장 중…';try{const result=await migrate();status.textContent='서버 이전 완료: '+result.migrationId;counts.textContent='기기 데이터\n'+countText(result.data)+'\n\n서버 저장 완료\n'+JSON.stringify(result.result,null,2);}catch(e){status.textContent='이전 실패: '+(e.message||e);}};
     $('asfRead').onclick=async()=>{status.textContent='서버 데이터 조회 중…';try{const snap=await serverSnapshot();counts.textContent='서버 데이터\n'+JSON.stringify(snap.meta?.counts||{},null,2)+'\n\n계정: '+(window.assifitCloud?.auth?.currentUser?.email||'');status.textContent='서버 데이터를 확인했습니다.';}catch(e){status.textContent='조회 실패: '+(e.message||e);}};
     $('asfRestore').onclick=async()=>{if(!confirm('현재 기기가 비어 있을 때만 서버 데이터를 불러옵니다. 계속할까요?'))return;status.textContent='서버 데이터 불러오는 중…';try{const snap=await restoreToEmptyDevice();status.textContent='복구 완료. 화면을 새로고침하면 서버 데이터가 표시됩니다.';counts.textContent='복구한 서버 데이터\n'+JSON.stringify(snap.meta?.counts||{},null,2);}catch(e){status.textContent='복구 중단: '+(e.message||e);}};
