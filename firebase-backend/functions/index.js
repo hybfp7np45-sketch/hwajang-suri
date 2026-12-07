@@ -259,7 +259,7 @@ exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, asy
     codes.push(code);
     batch.set(admin.firestore().collection(PURCHASE_COLLECTION).doc(code), {
       code, deviceHash: null, contactHash: null, changesUsed: 0,
-      maxDeviceChanges, active: true, createdAt: admin.firestore.FieldValue.serverTimestamp()
+      maxDeviceChanges, active: true, recipientName: '', memo: '', createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
   }
   await batch.commit();
@@ -300,6 +300,26 @@ exports.resetAssifitPurchaseDevice = onCall({ region: 'asia-northeast3' }, async
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
   await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ deviceHash: null, contactHash: null, lastResetAt: admin.firestore.FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const code = normalizePurchaseCode(request.data?.code);
+  if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
+  const recipientName = String(request.data?.recipientName || '').trim().slice(0, 100);
+  const memo = String(request.data?.memo || '').trim().slice(0, 500);
+  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({
+    recipientName,
+    memo,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return { ok: true };
+});
+exports.deleteAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const code = normalizePurchaseCode(request.data?.code);
+  if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
+  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).delete();
   return { ok: true };
 });
 exports.addAssifitDeviceChange = onCall({ region: 'asia-northeast3' }, async (request) => {
