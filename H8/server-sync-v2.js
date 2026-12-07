@@ -85,15 +85,39 @@
   }
   async function readAll(collection){
     const s=await root.collection(collection).get(), out=[];
-    for(const d of s.docs){if(collection==='appState'&&d.id==='settings')continue;const v=await readEntity(collection,d.id);if(v)out.push(v);}
+    for(const d of s.docs){
+      if(collection==='appState'&&d.id==='settings')continue;
+      const raw=d.data();
+      let v;
+      if(!raw._chunked) v=decodeNested(raw);
+      else {
+        const c=await d.ref.collection('chunks').orderBy('index').get();
+        v=decodeNested(safeJson(c.docs.map(x=>x.data().data||'').join('')));
+      }
+      if(v)out.push(v);
+    }
     return out;
   }
-  async function snapshot(){
-    const meta=await root.collection('meta').doc('current').get();
-    if(!meta.exists)return null;
+  async function snapshot(metaData){
+    let meta=metaData;
+    if(!meta){
+      const metaSnap=await root.collection('meta').doc('current').get();
+      if(!metaSnap.exists)return null;
+      meta=metaSnap.data();
+    }
     const settings=await root.collection('appState').doc('settings').get();
-    return {meta:meta.data(),customers:await readAll('customers'),bookings:await readAll('bookings'),records:await readAll('treatmentRecords'),consents:await readAll('consents'),palettes:await readAll('palettes'),appState:await readAll('appState'),settings:settings.exists?decodeNested(settings.data().value):{}};
+    const [customers,bookings,records,consents,palettes,appState]=await Promise.all([
+      readAll('customers'),readAll('bookings'),readAll('treatmentRecords'),
+      readAll('consents'),readAll('palettes'),readAll('appState')
+    ]);
+    return {meta,customers,bookings,records,consents,palettes,appState,settings:settings.exists?decodeNested(settings.data().value):{}};
   }
+  const stampValue=v=>v&&typeof v.toMillis==='function'?String(v.toMillis()):String(v||'');
+  const syncToken=m=>{
+    const c=m?.counts||{};
+    return [stampValue(m?.updatedAt),c.customers||0,c.bookings||0,c.records||0,c.consents||0,c.palettes||0,c.appState||0].join(':');
+  };
+  const markerKey=uid=>'assifit.serverDataV2.applied.'+uid;
   async function restore(s){
     loading=true;
     nativeSet.call(localStorage,'suri.booking.data.v2',JSON.stringify({version:2,customers:s.customers,reservations:s.bookings,treatmentRecords:s.records,settings:s.settings||{}}));
@@ -105,19 +129,31 @@
   async function onLogin(user){
     root=window.assifitCloud.db.collection('shops').doc(user.uid).collection(ROOT).doc('v2');
     try{
-      const s=await snapshot();
-      if(s){
-        const restoreFlag='assifit.serverDataV2.restored.'+user.uid;
-        if(sessionStorage.getItem(restoreFlag)!=='1'){
-          sessionStorage.setItem(restoreFlag,'1');
-          await restore(s);loading=false;ready=true;location.reload();return;
+      const metaSnap=await root.collection('meta').doc('current').get();
+      if(metaSnap.exists){
+        const meta=metaSnap.data(), token=syncToken(meta), marker=localStorage.getItem(markerKey(user.uid));
+        const local=await collect(), expected=meta.counts||{};
+        const aligned=['customers','bookings','records'].every(k=>expected[k]==null||Number(expected[k])===Number(local.counts[k]));
+        if(marker!==token||!aligned){
+          const s=await snapshot(meta);
+          await restore(s);
+          nativeSet.call(localStorage,markerKey(user.uid),token);
+          loading=false;ready=false;
+          const reloadKey='assifit.serverDataV2.reload.'+user.uid;
+          if(sessionStorage.getItem(reloadKey)!==token){
+            sessionStorage.setItem(reloadKey,token);
+            location.reload();return;
+          }
+          console.warn('어시핏 서버 데이터는 복구했지만 화면 새로고침을 반복하지 않습니다.');
+          return;
         }
-        sessionStorage.removeItem(restoreFlag);
-        loading=false;ready=true;return;
+        sessionStorage.removeItem('assifit.serverDataV2.reload.'+user.uid);
+        loading=false;ready=true;
+        return;
       }
       loading=false;ready=true;await saveAll();
       setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
-    }catch(e){loading=false;ready=true;console.warn('어시핏 서버 자동 복구 실패',e);}
+    }catch(e){loading=false;ready=false;console.warn('어시핏 서버 자동 복구 실패',e);}
   }
   function installStorageHook(){
     Storage.prototype.setItem=function(k,v){nativeSet.call(this,k,v);if(this===localStorage&&KEYS.includes(k))scheduleSave();};
