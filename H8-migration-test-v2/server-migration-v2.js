@@ -11,8 +11,31 @@
   const cleanId=(value,fallback)=>String(value||fallback||crypto.randomUUID()).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,120);
   const clone=value=>safeJson(JSON.stringify(value));
   const timestamp=()=>new Date().toISOString();
-  const encode=value=>JSON.stringify(value);
-  const decode=value=>typeof value==='string'?safeJson(value):value;
+  const NESTED_ARRAY_PREFIX='__ASSIFIT_NESTED_ARRAY_JSON__:';
+  const encodeNestedArrays=value=>{
+    if(Array.isArray(value)){
+      return value.map(item=>Array.isArray(item)
+        ?NESTED_ARRAY_PREFIX+JSON.stringify(item)
+        :encodeNestedArrays(item));
+    }
+    if(value&&typeof value==='object'){
+      return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,encodeNestedArrays(item)]));
+    }
+    return value;
+  };
+  const decodeNestedArrays=value=>{
+    if(typeof value==='string'&&value.startsWith(NESTED_ARRAY_PREFIX)){
+      const parsed=safeJson(value.slice(NESTED_ARRAY_PREFIX.length));
+      return parsed===value.slice(NESTED_ARRAY_PREFIX.length)?value:decodeNestedArrays(parsed);
+    }
+    if(Array.isArray(value)) return value.map(decodeNestedArrays);
+    if(value&&typeof value==='object'){
+      return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,decodeNestedArrays(item)]));
+    }
+    return value;
+  };
+  const encode=value=>JSON.stringify(encodeNestedArrays(value));
+  const decode=value=>decodeNestedArrays(typeof value==='string'?safeJson(value):value);
 
   function localItems(){
     const items=[];
@@ -64,7 +87,7 @@
 
   async function writeEntity(root,collection,id,data,migrationId){
     const ref=root.collection(collection).doc(cleanId(id));
-    const payload=stripUndefined({...clone(data),_schemaVersion:2,_migrationId:migrationId,_savedAt:timestamp()});
+    const payload=stripUndefined(encodeNestedArrays({...clone(data),_schemaVersion:2,_migrationId:migrationId,_savedAt:timestamp()}));
     if(jsonSize(payload)<=MAX_DOC_BYTES){
       await ref.set(payload,{merge:true});
       return {docs:1,chunks:0};
@@ -111,7 +134,7 @@
     const snap=await ref.get();
     if(!snap.exists) return null;
     const value=snap.data();
-    if(!value._chunked) return value;
+    if(!value._chunked) return decodeNestedArrays(value);
     const chunks=await ref.collection('chunks').orderBy('index').get();
     return decode(chunks.docs.map(x=>x.data().data||'').join(''));
   }
