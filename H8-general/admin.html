@@ -4,7 +4,7 @@
 body{margin:0;background:#eef7fb;color:#294c5d;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}main{max-width:680px;margin:auto;padding:24px 16px}section{background:#fff;border:1px solid #d9e8ef;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #456a7a14}h1{font-size:22px}h2{font-size:16px}button,input{font:inherit}input{box-sizing:border-box;padding:10px;border:1px solid #cbdde5;border-radius:10px;width:100%;margin:5px 0}button{border:0;border-radius:10px;padding:10px 13px;background:#3e8eaf;color:#fff;font-weight:700;margin:4px 3px 4px 0}.secondary{background:#edf5f8;color:#496775}.danger{background:#b85a65}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.msg{min-height:22px;color:#b34d5b;font-size:13px}.code{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #e8f0f3;font-family:ui-monospace,monospace;font-size:13px}.code button{font-size:11px;padding:6px}
 </style></head><body><main>
 <h1>어시핏 관리자</h1><p>관리자 계정: makeupsuri0308@gmail.com</p>
-<section id="login"><h2>관리자 로그인</h2><button id="loginBtn">Google 계정으로 로그인</button><p class="msg" id="loginMsg"></p></section>
+<section id="login"><h2>관리자 로그인</h2><button id="loginBtn">Google 계정으로 로그인</button><button id="popupBtn" class="secondary">팝업으로 로그인</button><p class="msg" id="loginMsg"></p></section>
 <section id="panel" hidden><h2>구매 코드 생성</h2><div class="row"><label>수량<input id="count" type="number" min="1" max="100" value="10"></label><label>기기 변경 허용<input id="changes" type="number" min="0" max="5" value="1"></label></div><button id="generate">코드 생성</button><button id="logout" class="secondary">로그아웃</button><p class="msg" id="panelMsg"></p><div id="generated"></div></section>
 <section id="status" hidden><h2>사용 상태 관리</h2><button id="refresh" class="secondary">새로고침</button><div id="items"></div></section>
 </main>
@@ -15,10 +15,15 @@ firebase.initializeApp(cfg);const auth=firebase.auth(),fn=()=>firebase.app().fun
 function show(s){$('login').hidden=!!s;$('panel').hidden=!s;$('status').hidden=!s}
 async function refresh(){try{const r=await fn().httpsCallable('listAssifitPurchaseCodes')({});const items=r.data.items||[];$('items').innerHTML=items.map(x=>'<div class="code"><span>'+x.code+' · '+(x.deviceHash?'사용 중':'미사용')+' · 변경 '+(x.changesUsed||0)+'/'+(x.maxDeviceChanges||0)+'</span><span><button data-reset="'+x.code+'" class="danger">잠금 초기화</button><button data-add="'+x.code+'">변경+1</button></span></div>').join('')||'<p>생성된 코드가 없습니다.</p>';}catch(e){$('panelMsg').textContent=e.message||'목록을 불러오지 못했습니다.'}}
 auth.onAuthStateChanged(u=>{if(!u){show(false);return}if((u.email||'').toLowerCase()!==admin){$('loginMsg').textContent='관리자 계정만 사용할 수 있습니다.';auth.signOut();return}show(true);refresh()});
-$('loginBtn').onclick=()=>{
+$('loginBtn').onclick=async()=>{
+  $('loginMsg').textContent='Google 로그인 페이지로 이동 중…';
+  try{await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());}
+  catch(e){$('loginMsg').textContent=e.message||'Google 로그인에 실패했습니다.';}
+};
+$('popupBtn').onclick=async()=>{
   $('loginMsg').textContent='Google 로그인 창을 여는 중…';
-  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-    .catch(e=>{$('loginMsg').textContent=e.message||'Google 로그인에 실패했습니다.';});
+  try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}
+  catch(e){$('loginMsg').textContent=e.message||'Google 로그인에 실패했습니다.';}
 };
 $('logout').onclick=()=>auth.signOut();$('refresh').onclick=refresh;
 $('generate').onclick=async()=>{try{const r=await fn().httpsCallable('generateAssifitPurchaseCodes')({count:Number($('count').value),maxDeviceChanges:Number($('changes').value)});$('generated').innerHTML='<h3>생성된 코드</h3>'+r.data.codes.map(c=>'<div class="code"><span>'+c+'</span><button data-copy="'+c+'">복사</button></div>').join('');refresh()}catch(e){$('panelMsg').textContent=e.message||'생성 실패'}};
