@@ -1,0 +1,8 @@
+.brow.selected::after{left:var(--ink-left,0);top:var(--ink-top,0);right:calc(100% - var(--ink-right,100%));bottom:calc(100% - var(--ink-bottom,100%))}
+.brow > .rh:not(.rot):not(.del){transform:translate(-50%,-50%);right:auto;bottom:auto}
+.brow > .nw,.brow > .w,.brow > .sw{left:var(--ink-left,0)}
+.brow > .n,.brow > .s{left:var(--ink-cx,50%)}
+.brow > .ne,.brow > .e,.brow > .se{left:var(--ink-right,100%)}
+.brow > .nw,.brow > .n,.brow > .ne{top:var(--ink-top,0)}
+.brow > .w,.brow > .e{top:var(--ink-cy,50%)}
+.brow > .sw,.brow > .s,.brow > .se{top:var(--ink-bottom,100%)}
