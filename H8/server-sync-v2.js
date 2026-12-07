@@ -61,7 +61,7 @@
   async function saveAll(){
     if(!ready||loading||syncBusy)return;
     const before=await collect();
-    const hasDeviceData=before.customers.length||before.bookings.length||before.records.length||before.consents.length||before.palettes.length||before.appState.length||Object.keys(before.settings||{}).length;
+    const hasDeviceData=before.customers.length||before.bookings.length||before.records.length||before.consents.length||before.palettes.length||before.appState.length;
     if(!hasDeviceData)return;
     syncBusy=true;
     try{
