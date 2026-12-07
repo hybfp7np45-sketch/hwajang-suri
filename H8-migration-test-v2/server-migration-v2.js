@@ -125,7 +125,7 @@
     result.palettes=await writeMany(root,'palettes',data.palettes,migrationId);
     result.appState=await writeMany(root,'appState',data.appState,migrationId);
     await root.collection('appState').doc('settings').set({_schemaVersion:2,value:data.settings,_migrationId:migrationId,_savedAt:timestamp()},{merge:true});
-    await root.doc('meta').collection('profile').doc('current').set({schemaVersion:2,migrationId,counts:data.counts,updatedAt:timestamp(),source:'device-migration'},{merge:true});
+    await root.collection('meta').doc('current').set({schemaVersion:2,migrationId,counts:data.counts,updatedAt:timestamp(),source:'device-migration'},{merge:true});
     await root.collection('migrationRuns').doc(migrationId).set({status:'completed',completedAt:timestamp(),result},{merge:true});
     return {migrationId,data,result};
   }
@@ -152,7 +152,7 @@
 
   async function serverSnapshot(){
     const {root}=shopRef();
-    const meta=await root.doc('meta').collection('profile').doc('current').get();
+    const meta=await root.collection('meta').doc('current').get();
     const settings=await root.collection('appState').doc('settings').get();
     return {
       meta:meta.exists?meta.data():null,
