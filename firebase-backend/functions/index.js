@@ -266,7 +266,6 @@ exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, asy
   return { ok: true, codes };
 });
 exports.redeemAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', '기기 인증이 필요합니다.');
   const code = normalizePurchaseCode(request.data?.code);
   const deviceHash = hashValue(request.data?.deviceId);
   const contactHash = hashValue(request.data?.contact);
