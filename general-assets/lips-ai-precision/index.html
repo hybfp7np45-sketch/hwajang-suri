@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>í™”ì¥ìˆ˜ë¦¬ Â· ì…ìˆ  AI ì •ë°€ ì‹œí—˜</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:#304b5d;background:#e9f5fb}button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #168fc7;outline-offset:3px}.app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;background:#f6fbfe;overflow:hidden}header{flex-shrink:0;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#e9f7ff;border-bottom:1px solid #dcecf5}h1{font-size:17px;margin:0;letter-spacing:-.6px}header small{font-size:10px;color:#82a1b4;margin-left:6px}.tools{display:flex;gap:7px}.tool{border:1px solid #d3e7f3;background:#fff;border-radius:12px;height:38px;padding:0 11px;font-size:12px;font-weight:650;display:flex;align-items:center;gap:5px}.tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.stage{flex:1;min-height:120px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#edf3f6}.stage img{width:100%;height:100%;object-fit:contain;display:none}.empty{text-align:center;color:#8aa4b5;font-size:14px;line-height:1.9}.empty svg{width:60px;height:60px;display:block;margin:0 auto 16px;stroke:#acc8d9;fill:none;stroke-width:1.3}.photo-label{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#ffffffdc;border-radius:20px;padding:6px 12px;font-size:10px;color:#7393a6;white-space:nowrap}.panel{flex-shrink:0;background:white;padding:0 0 calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;box-shadow:0 -5px 22px #7191a510;position:relative}.tabs{display:flex;padding:7px 22px 0;gap:12px;border-bottom:1px solid #edf3f7}.tab{flex:1;height:49px;border:0;background:none;color:#91a4b0;position:relative;font-size:16px;font-weight:650}.tab[aria-selected=true]{color:#2996c8}.tab[aria-selected=true]:after{content:"";height:3px;border-radius:4px;background:#49acd8;position:absolute;bottom:0;left:25%;right:25%}.selection{padding:14px 22px 11px;font-size:12px;display:flex;align-items:center;justify-content:space-between}.selection strong{font-weight:650}.selection span{color:#9cafbc;font-size:10px}.colors{display:flex;overflow-x:auto;gap:13px;padding:2px 22px 12px;scrollbar-width:none}.colors::-webkit-scrollbar{display:none}.swatch{flex:0 0 66px;padding:0;border:0;background:none;display:flex;align-items:center;flex-direction:column;gap:9px;font-size:11px;color:#788e9e}.chip{width:62px;height:62px;background:var(--c);border-radius:17px;display:grid;place-items:center;position:relative;box-shadow:inset 0 0 0 1px #00000005}.swatch[aria-pressed=true] .chip{outline:2px solid #42a6d3;outline-offset:3px}.swatch[aria-pressed=true] .chip:after{content:"âœ“";font-size:28px;color:white;text-shadow:0 1px 4px #0005}.swatch[aria-pressed=true]{color:#2d8db9;font-weight:700}.note{text-align:center;font-size:10px;color:#a5b5bf;margin:3px 0 0}.overlay{position:fixed;inset:0;background:#0007;z-index:10;display:flex;align-items:flex-end;justify-content:center}.overlay[hidden],.camera[hidden]{display:none}.sheet{width:100%;max-width:560px;padding:15px 16px calc(16px + env(safe-area-inset-bottom));background:#fff;border-radius:22px 22px 0 0;display:grid;gap:8px}.sheet button{height:50px;border:0;border-radius:13px;background:#edf7fd;font-size:15px;font-weight:650}.sheet button:last-child{background:white;color:#8a9da9}.camera{position:fixed;inset:0;background:#111;z-index:20;display:flex;flex-direction:column}.camera video{flex:1;min-height:0;width:100%;object-fit:contain}.cam-head,.cam-foot{display:flex;justify-content:space-between;align-items:center;padding:16px max(20px,env(safe-area-inset-left));color:white}.cam-head button,.cam-foot button{background:#ffffff20;border:0;border-radius:22px;padding:11px 17px;color:#fff}.cam-foot{padding-bottom:calc(20px + env(safe-area-inset-bottom));justify-content:center}.cam-foot #shutter{width:68px;height:68px;border:5px solid #aaa;background:white;border-radius:50%;padding:0}.status{font-size:12px;color:#b8c9d3;text-align:center}
+
+/* L1: v18.8 toolbar geometry, pale pink theme, bottom design rail and upper color sheet */
+html,body{background:#fff;color:#493a41;overflow:hidden;overscroll-behavior:none}
+.app{max-width:none;padding-top:env(safe-area-inset-top);background:#fcf7f9;position:relative}
+header{height:58px;gap:9px;padding:8px 13px;justify-content:flex-start;background:#fff;border-bottom:1px solid #f1e8eb;z-index:4}
+.tool{width:42px;height:42px;border:0;border-radius:13px;background:#fff0f5;color:#e9a1bb;display:grid;place-items:center;padding:0}
+.tool svg{width:24px;height:24px;display:block;fill:none;stroke:#e9a1bb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.save{margin-left:auto}
+.stage{margin:8px auto;width:min(calc(100vw - 16px),calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.8));max-height:calc(100% - 150px);aspect-ratio:4/5;border-radius:18px;background:#eee8ea;flex:1}
+.empty{color:#ad959f}.empty svg{stroke:#d6b5c4}.photo-label{color:#a17d8d}
+.panel{height:calc(76px + env(safe-area-inset-bottom));padding:0 0 env(safe-area-inset-bottom);border-radius:0;box-shadow:none;background:#fff;z-index:3;position:relative}
+.tabs{height:76px;align-items:center;justify-content:center;gap:8px;padding:3px 12px 5px;border:0}
+.tab{flex:0 0 auto;width:auto;min-width:76px;height:34px;border-radius:9px;padding:0 17px;background:#fff;border:1px solid #ead8de;font-size:12px;font-weight:700;color:#967b87}
+.tab[aria-selected=true]{background:#fff0f5;border-color:#df7596;color:#c66d8f}
+.tab[aria-selected=true]:after{display:none}
+#color-panel{position:absolute;bottom:76px;left:0;right:0;border-radius:22px 22px 0 0;background:rgba(255,255,255,.98);box-shadow:0 -8px 28px #00000014;padding:8px 0 6px}
+#color-panel[hidden]{display:none}
+#color-panel:before{content:"";display:block;width:42px;height:5px;border-radius:5px;background:#e6d8de;margin:0 auto 4px}
+.selection{padding:5px 14px 9px}.selection strong{font-size:12px}.selection span{color:#b69ca8}
+.colors{gap:12px;padding:5px 14px 12px}.swatch{color:#947a86}.swatch[aria-pressed=true]{color:#c66d8f}
+.swatch[aria-pressed=true] .chip{outline-color:#e39bb5}
+.note{display:none}.sheet button{background:#fff0f5}.sheet button:last-child{color:#997f8c}
+
+.camview{position:fixed;inset:0;background:#000;z-index:999999;display:none}
+.camview.show{display:block}
+.camview video,.camview canvas{width:100%;height:100%;object-fit:cover}
+.camview video{transform-origin:center center;will-change:transform}
+.camview{border:0!important;outline:0!important}
+.camview:after{display:none!important}
+.grid{position:absolute;inset:0;pointer-events:none;display:none;background:linear-gradient(to right,transparent calc(25% - .18px),rgba(255,255,255,.62) calc(25% - .18px),rgba(255,255,255,.62) calc(25% + .18px),transparent calc(25% + .18px),transparent calc(50% - .45px),rgba(255,255,255,.92) calc(50% - .45px),rgba(255,255,255,.92) calc(50% + .45px),transparent calc(50% + .45px),transparent calc(75% - .18px),rgba(255,255,255,.62) calc(75% - .18px),rgba(255,255,255,.62) calc(75% + .18px),transparent calc(75% + .18px)),linear-gradient(to bottom,transparent calc(33.333% - .18px),rgba(255,255,255,.62) calc(33.333% - .18px),rgba(255,255,255,.62) calc(33.333% + .18px),transparent calc(33.333% + .18px))}
+.grid.on{display:block}
+.grid:after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border:.7px solid rgba(255,255,255,.9);border-radius:50%}
+.camctl{position:absolute;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px}
+.camctl button{width:58px;height:58px;border-radius:50%;border:2px solid #fff;background:#ffffff33;color:#fff;font-size:22px}
+.camctl .shot{background:#fff;border:6px solid #ffffff66}
+.camclose{position:absolute;top:22px;left:18px;border:0;background:#0006;color:#fff;border-radius:18px;padding:6px 10px;font-size:13px}
+.gridbtn{position:absolute;top:22px;right:18px;border:1px solid #fff8;background:#0006;color:#fff;border-radius:18px;padding:6px 10px;font-size:13px}
+.flipcam{position:absolute;right:22px;bottom:calc(35px + env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;border:1px solid #fff8;background:#0006;color:#fff;font-size:24px}
+.stage{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+.stage img{transform-origin:center center;will-change:transform;pointer-events:none;-webkit-user-drag:none}
+.camview{touch-action:none;overscroll-behavior:none}
+.camview .camclose,.camview .gridbtn{top:calc(22px + env(safe-area-inset-top))}
+#color-panel{bottom:calc(76px + env(safe-area-inset-bottom))}
+
+/* L1 top-pinned lip controls: expand colors downward over the upper photo. */
+.app{padding-bottom:env(safe-area-inset-bottom)}
+header{order:0;flex-shrink:0}
+.panel{order:1;flex-shrink:0;height:48px;padding:0;z-index:5;border-bottom:1px solid #f1e5eb}
+.tabs{height:48px;gap:0;padding:0 13px;align-items:stretch}
+.tab{flex:1;min-width:0;width:auto;height:48px;border:0;border-radius:0;background:#fff;color:#9d8790;font-size:14px;padding:0 10px;position:relative}
+.tab[aria-selected=true]{background:#fff;color:#d57d9f;border:0}
+.tab[aria-selected=true]:after{display:block;content:"";position:absolute;left:32%;right:32%;bottom:0;height:3px;border-radius:3px;background:#e7a1bc}
+#color-panel{top:100%;bottom:auto;left:0;right:0;border-radius:0 0 22px 22px;box-shadow:0 8px 22px #7b4c5d14;padding-top:9px}
+#color-panel:before{display:none}
+.stage{order:2;max-height:calc(100% - 122px);width:min(calc(100vw - 16px),calc((100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.8))}
+
+#lipOverlay{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:center;will-change:transform}
+.lip-detection{position:absolute;top:12px;left:12px;right:12px;pointer-events:none;font-size:11px;color:#966378;background:#ffffffeb;border-radius:12px;padding:8px 10px;line-height:1.5}
+.lip-retry,.lip-compare{position:absolute;border:1px solid #ead5df;background:#fffffff0;color:#b76c8b;border-radius:16px;padding:8px 12px;font-size:11px;z-index:2}
+.lip-retry{top:66px;left:12px}.lip-compare{right:12px;bottom:12px}.lip-compare[aria-pressed=true]{background:#f9dce8}
+.lip-strength{display:flex;align-items:center;gap:10px;padding:0 16px 10px;font-size:11px;color:#b78096}
+.lip-strength input{flex:1;min-width:0;accent-color:#dd94b0}.lip-strength output{min-width:32px;text-align:right}
+.photo-label{display:none}
+
+#lipBoundary{position:absolute;inset:0;width:100%;height:100%;transform-origin:center;pointer-events:none;overflow:visible}
+#lipBoundary .lip-node{pointer-events:all;touch-action:none;cursor:move}
+#lipBoundary path{pointer-events:none}
+.boundary-tools{position:absolute;bottom:12px;left:12px;display:flex;gap:5px;z-index:3}
+.boundary-tools[hidden]{display:none}
+.boundary-tools button{border:1px solid #e6c4d2;border-radius:15px;background:#fffefa;color:#bf7190;padding:8px 10px;font-size:10px}
+.boundary-tools button[hidden]{display:none}
+
+.boundary-footer{order:3;flex-shrink:0;background:#fff;padding:7px 20px 10px;z-index:8}
+.boundary-footer[hidden]{display:none}.boundary-footer p{text-align:center;font-size:11px;color:#a28a95;margin:3px 0 6px}
+.boundary-footer>div{display:flex;align-items:center;justify-content:space-between}
+.boundary-footer button{border:0;background:none;font-size:30px;color:#c67c99;width:46px;height:42px}
+.boundary-footer strong{font-size:14px;font-weight:500;color:#9d7185}
+.app.boundary-edit header,.app.boundary-edit .panel{display:none}
+.app.boundary-edit .stage{width:100%;max-height:none;margin:0;border-radius:0;aspect-ratio:auto}
+.app.boundary-edit .lip-detection,.app.boundary-edit .lip-compare,.app.boundary-edit .photo-label{display:none}
+.app.boundary-edit .boundary-tools{bottom:8px;left:8px}.app.boundary-edit #boundaryToggle{display:none}
+
+.boundary-tools{position:relative;order:3;left:auto;bottom:auto;flex-shrink:0;min-height:46px;align-items:center;justify-content:center;background:#fff;border-top:1px solid #f2e5eb}
+.boundary-tools #boundaryToggle{font-size:12px;padding:8px 20px;background:#fff0f5}
+.app.boundary-edit .boundary-tools{position:absolute;left:8px;bottom:calc(100px + env(safe-area-inset-bottom));min-height:0;border:0;background:transparent}
+
+#lipLens{position:fixed;display:none;pointer-events:none;z-index:2147483645;width:124px;height:124px;border:2px solid white;border-radius:50%;overflow:hidden;box-shadow:0 2px 9px #0007;background:white;transform:translate(-50%,-50%)}
+#lipLens canvas{width:120px;height:120px;display:block}
+
+.lip-detection{position:relative;order:3;top:auto;left:auto;right:auto;flex-shrink:0;margin:0;padding:8px 14px;border-radius:0;text-align:center;background:#fff4f8;color:#a86582;font-size:11px;min-height:32px;z-index:6}
+.lip-detection[hidden]{display:none}.boundary-tools button:disabled{opacity:.6}
+/* Compact preview palette; the brand catalogue retains eight columns. */
+#colors{gap:8px;padding:5px 12px 9px}
+#colors .swatch{flex:0 0 calc((100% - 40px)/6);min-width:0;gap:5px;font-size:9px;line-height:1.35}
+#colors .chip{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
+#colors .swatch>span:last-child{display:block;width:100%;min-width:0}
+#colors .swatch>span:last-child>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8px;line-height:1.4;letter-spacing:-.2px}
+#colors .swatch[aria-pressed=true] .chip:after{font-size:23px}
+.selection{padding:10px 14px 8px}
+#lipBlending{border:1px solid #ecd2de;border-radius:14px;background:#fff3f8;color:#b66c8c;padding:4px 11px;font-size:10px;line-height:1.4}
+#lipCompare{font-size:10px;padding:6px 10px;min-height:0;border-radius:18px;right:10px;bottom:10px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#lipCompare{font-size:9px;padding:4px 7px;line-height:1.25;border-width:1px;right:8px;bottom:8px}
+#color-panel .colors{padding-top:11px}
+.blend-empty{border:1.5px solid #dea0b8;color:#bd7896;font-size:10px;background:white!important}
+.palette-dragging{opacity:.6;transform:scale(1.05)}.palette-drop-target .chip{outline:2px dashed #cc7c9e;outline-offset:2px}
+.lip-blend-dialog{position:fixed;inset:0;z-index:65;width:min(100%,560px);margin:auto;background:#fffbfd;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));gap:10px;color:#795566}
+.lip-blend-dialog header{background:transparent;height:42px;padding:0;border-bottom:1px solid #f0e0e8;flex-shrink:0}
+.lip-blend-dialog button:not(.swatch):not(.blend-result){background:#f9eaf1;border:1px solid #ebcfdd;border-radius:16px;padding:7px 13px;color:#a76885;font-size:12px}
+.blend-top{display:flex;gap:8px;align-items:center;padding:10px 0}.blend-chosen-wrap{flex:1;min-width:0}#blendChosen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#blendChosen .swatch{min-width:0;width:100%;gap:4px;font-size:8px}#blendChosen .chip{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
+#blendChosen .swatch>span:last-of-type>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8px}
+#blendChosen small{font-size:9px;color:#a87d90}.drop-badge{position:absolute;bottom:5px;right:6px;color:white;font-size:13px;font-weight:700;text-shadow:0 1px 3px #0009}
+.blend-equals{font-size:20px;color:#c58ca6}.blend-result{flex:0 0 65px;min-width:0;padding:0;border:0;background:transparent;color:#ac6d8b;font-size:10px;display:flex;flex-direction:column;gap:7px;align-items:center}
+.blend-result .chip{width:61px;height:61px;border-radius:13px;border:1px solid #ead3de}.blend-result:disabled{opacity:.45}
+#blendEmpty{text-align:center;font-size:12px;color:#b38c9d;line-height:1.8}.blend-ratio{text-align:center;font-size:12px;color:#a16b83;min-height:18px}
+.blend-drop-editor{background:#f9edf3;padding:10px;border-radius:14px;font-size:11px}.blend-drop-editor>span{display:block;margin-bottom:7px}.blend-drop-editor>div{display:flex;align-items:center;justify-content:center;gap:8px}
+#blendDropCount{width:42px;padding:6px;text-align:center;border:1px solid #e7c9d8;border-radius:8px;background:white;font-size:14px;color:#89566f}
+.blend-palette-title{font-size:13px;border-top:1px solid #eddae4;padding-top:14px}.blend-palette-title small{font-size:9px;font-weight:400;display:block;margin-top:6px}
+#blendMessage{font-size:11px;color:#b3597f;margin:0;min-height:14px}
+#blendPalette{overflow:auto;flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px 7px;align-content:start;padding:5px}
+#blendPalette .swatch{width:100%;min-width:0;gap:5px;font-size:8px}#blendPalette .chip{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
+#blendPalette .swatch>span:last-child{width:100%}#blendPalette .swatch>span:last-child>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8px;line-height:1.4}
+#blendComplete:disabled{opacity:.4;cursor:default}
+
+#manualLip{display:none!important}
+.boundary-tools{justify-content:space-between;gap:8px;padding:0 14px}
+#lipErasePanel{position:fixed;left:8px;right:8px;bottom:calc(46px + env(safe-area-inset-bottom));flex:none;background:#fff;border:1px solid #efd9e3;border-radius:15px;padding:10px;margin:0;color:#ad6c89;z-index:8}
+#lipErasePreview{height:56px;display:grid;place-items:center;background:#fff9fc;border-radius:10px;margin-bottom:4px}
+#lipEraseDot{border-radius:50%;flex-shrink:0}
+#lipErasePanel .r{display:grid;grid-template-columns:76px 1fr 44px;gap:7px;align-items:center;margin:7px 0;font-size:11px}
+#lipErasePanel input[type=range]{width:100%;accent-color:#d98bab;touch-action:none}
+#lipErasePanel .a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+#lipErasePanel .a button{height:31px;min-width:0;padding:0 3px;border:1px solid #ebccda;background:#fff3f8;color:#b47391;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+#lipErasePanel .a button.selected{background:#f9dfeb;border:2px solid #d98bab;color:#b36086}
+#lipEraseCursor{position:fixed;pointer-events:none;z-index:90;transform:translate(-50%,-50%);border:1.5px solid #d98bab;box-shadow:0 0 0 1px #fffd;border-radius:50%;display:none;box-sizing:border-box}
+#lipEraseLens{position:fixed;width:160px;height:160px;border:2px solid white;border-radius:50%;overflow:hidden;pointer-events:none;z-index:91;transform:translate(-50%,-50%);box-shadow:0 2px 8px #0006;background:white;display:none}
+#lipEraseLens canvas{display:block;width:160px;height:160px}
+#lipGlobalUndo{position:absolute;z-index:5;bottom:8px;left:8px;padding:4px 7px;border:1px solid #ecd2de;background:#fff9fc;color:#b47391;border-radius:18px;font-size:9px;line-height:1.25}
+#lipGlobalUndo:disabled{opacity:.45}
+#lipGlobalUndo::before{content:'';position:absolute;inset:-8px -4px}
+#lipGlobalUndo,#leUndo,#boundaryUndo{touch-action:manipulation}
+.app.lip-erasing .panel,.app.lip-erasing #color-panel,.app.lip-erasing .palette-tools,.app.lip-erasing #boundaryTools{display:none!important}
+.app.lip-erasing #lipBoundary{pointer-events:none!important}
+.app.lip-erasing .stage{touch-action:none}
+/* Match the two lip tools and keep brush controls above the mouth. */
+.boundary-tools #boundaryToggle,.boundary-tools #lipEraseToggle{box-sizing:border-box;width:110px;height:32px;padding:8px 10px;font-size:10px;line-height:14px;border:1px solid #e6c4d2;border-radius:15px;background:#fffefa;color:#bf7190;font-weight:400;white-space:nowrap}
+#lipErasePanel{top:calc(env(safe-area-inset-top) + 66px);bottom:auto;max-height:calc(100dvh - 100px - env(safe-area-inset-top));overflow-y:auto}
+/* Boundary editing owns touch gestures and shows only its local undo. */
+.app.boundary-edit #lipGlobalUndo{display:none!important}
+#lipBoundary,#lipBoundary .lip-node{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+.empty-palette-prompt{width:100%;border:0;border-radius:12px;background:#fff3f8;color:#b66c8c;padding:18px 12px;font:inherit;font-size:13px;text-align:center;cursor:pointer}
+
+.boundary-footer .mouth-mode{justify-content:center;gap:7px;margin:2px 0 6px;font-size:11px}.boundary-footer .mouth-mode button{width:auto;height:28px;padding:4px 10px;font-size:11px;border:1px solid #e8c7d5;border-radius:12px}.mouth-mode button[aria-pressed=true]{background:#f9dce8}
+button{touch-action:manipulation}
+#colors{touch-action:pan-x;overflow-y:hidden;overscroll-behavior:none;overflow-anchor:none}
+#colors .swatch{touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+</style><style>
+[hidden]{display:none!important}.palette-tools{display:flex;justify-content:center;gap:12px;padding:12px}.palette-tools button,.pal button:not(.swatch){border:0;border-radius:12px;padding:12px;background:#fcebf2;color:#85566c}.pal{position:fixed;z-index:50;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);background:white;border-radius:22px 22px 0 0;padding:15px 15px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -5px 30px #0003;max-height:72dvh;display:flex;flex-direction:column;gap:12px}.pal header{height:auto;background:white;padding:0;gap:8px}.pal header strong{flex:1}.pal-list{overflow:auto;min-height:80px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px;padding:8px}.pal .swatch{width:100%;font-size:10px;overflow-wrap:anywhere}.pal-picked{display:flex;overflow:auto;gap:12px;padding:8px;min-height:100px;border-top:1px solid #eee}.pal-picked .swatch{min-width:75px;width:75px}.pal select,.pal input:not([type=color]){padding:10px;border:1px solid #e4cdd6;border-radius:9px;width:100%;font:inherit}.pal-row{display:flex;gap:8px;align-items:center}.pal input[type=color]{height:46px;width:90px}.pal small{color:#947080}#customMaker{z-index:51;max-height:45dvh}#paletteBuilder{height:70dvh}#makerPhoto{max-width:100%;max-height:90px;object-fit:contain;cursor:crosshair}body.sampling .stage{outline:3px solid #d080a0;outline-offset:-3px}#photoGrid{z-index:2}.pal-status{font-size:12px;color:#9b4769}
+</style><style id="palette-layout-v2">
+.palette-tools{order:10;flex:0 0 38px;position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);width:100%;height:38px;background:#fff;border-top:1px solid #f4edef;display:flex;align-items:center;justify-content:space-between;gap:0;padding:0 26px;z-index:6}
+.palette-tools button{height:26px;padding:0 9px;border:1px solid #efd2de;border-radius:13px;background:#fff2f7;color:#cb83a1;font-size:11px;font-weight:700;line-height:24px;white-space:nowrap}
+.palette-tools button[aria-pressed=true]{background:#fbe2ed;border-color:#de9cb8}
+#paletteBuilder{top:0;bottom:0;width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top));gap:10px}
+#brandFilter{display:none}#paletteBuilder header{flex-shrink:0}#catalog{flex:1;min-height:0;grid-template-columns:repeat(8,minmax(0,1fr));align-content:start;gap:14px 4px;padding:7px 1px}
+#picked{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-content:start;gap:14px 4px;flex:0 0 auto;min-height:60px;max-height:26dvh;overflow:auto;padding:8px 1px}
+#catalog .swatch,#picked .swatch{width:100%;min-width:0;gap:5px;font-size:8px;line-height:1.3;flex:none}
+#catalog .chip,#picked .chip{width:100%;height:auto;aspect-ratio:1;border-radius:5px}
+#catalog .swatch>span:last-child,#picked .swatch>span:last-child{width:100%;display:block}
+#catalog .swatch>span:last-child>span,#picked .swatch>span:last-child>span{display:block;white-space:nowrap;font-size:clamp(5px,1.5vw,11px);letter-spacing:-.3px}
+#catalog .swatch[aria-pressed=true] .chip:after,#picked .swatch[aria-pressed=true] .chip:after{font-size:18px}
+.app{padding-bottom:calc(38px + env(safe-area-inset-bottom))}
+.app.boundary-edit .palette-tools{display:none}
+.app.boundary-edit{padding-bottom:env(safe-area-inset-bottom)}
+#paletteBuilder #brandFilter{display:none}
+#paletteBuilder header{min-height:42px}
+#paletteBuilder header strong{font-size:16px;white-space:nowrap}
+#paletteBuilder header button{font-size:12px;white-space:nowrap;padding:9px}
+#catalog,#picked{scrollbar-width:thin;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#catalog .swatch,#picked .swatch{overflow:visible}
+#catalog .swatch>span:last-child>span,#picked .swatch>span:last-child>span{overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+#catalog .swatch:focus-visible,#picked .swatch:focus-visible{outline:2px solid #d87fa0;outline-offset:2px}
+</style><style id="palette-brand-headings">
+#catalog .catalog-brand{grid-column:1/-1;margin:8px 0 0;padding:9px 2px 6px;border-bottom:1px solid #efdde5;color:#a96e88;font-size:14px;font-weight:700;line-height:1.4}
+#catalog .catalog-brand:first-child{margin-top:0}
+</style><style id="blend-compact">
+.lip-blend-dialog{gap:4px;padding-top:calc(6px + env(safe-area-inset-top))}
+.lip-blend-dialog header{justify-content:space-between;height:38px}
+.blend-header-actions{display:flex;gap:6px;margin-left:auto}
+.blend-top{padding:3px 0;gap:6px}
+#blendEmpty{margin:4px 0;line-height:1.4}
+.blend-ratio{font-size:11px;min-height:0;line-height:1.3;margin:0}
+.blend-ratio:empty,#blendMessage:empty{display:none}
+.blend-drop-editor{padding:6px 8px}
+.blend-drop-editor>span{margin-bottom:3px}
+.blend-drop-editor>div{gap:6px}
+.blend-palette-title{padding-top:6px;display:flex;align-items:center;gap:8px}
+.blend-palette-title small{display:inline;margin:0}
+#blendPalette{padding:2px;gap:10px 7px}
+#blendChosen .swatch{gap:2px}
+#blendChosen small{line-height:1.2}
+</style><style id="camera-controls-transfer">
+#camview .camctl{pointer-events:none}
+#camview .camctl button{pointer-events:auto}
+#camview .flipcam{z-index:3;pointer-events:auto;touch-action:manipulation}
+#camview{z-index:2147483647!important;isolation:isolate}
+#camview .camclose,#camview .gridbtn,#camview .camctl{z-index:3}
+</style>
+<script src="lip-color-render.js?v=1"></script></head><body>
+<main class="app"><div style="flex-shrink:0;background:#fff0f5;color:#a86582;text-align:center;font-size:11px;padding:6px;order:0">ì…ìˆ  AI ì •ë°€ ì‹œí—˜ Â· ì°¨íŠ¸ ê¸°ì¤€ ì»¬ëŸ¬ Â· ìƒ‰ìƒ ê²½ê³„ ë³´ì • OFF</div><header><button class="tool" id="home" type="button" aria-label="í™ˆìœ¼ë¡œ ëŒì•„ê°€ê¸°" title="í™ˆìœ¼ë¡œ ëŒì•„ê°€ê¸°" onclick="location.href='https://hybfp7np45-sketch.github.io/hwajang-suri/H6/index.html'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="camera" aria-label="ì´¬ì˜"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="upload" aria-label="ì‚¬ì§„ ë¶ˆëŸ¬ì˜¤ê¸°"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="ì €ì¥"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button></header>
+<section class="stage" aria-label="ì‚¬ì§„ ë¯¸ë¦¬ë³´ê¸°"><div class="empty" id="empty"><svg viewBox="0 0 64 64"><rect x="9" y="7" width="46" height="50" rx="9"/><circle cx="24" cy="23" r="5"/><path d="m10 48 15-15 10 10 9-9 11 12"/></svg>ì‚¬ì§„ì„ ì´¬ì˜í•˜ê±°ë‚˜<br>ì‚¬ì§„ì„ ë¶ˆëŸ¬ì˜¤ì„¸ìš”</div><img id="photo" alt="ë¶ˆëŸ¬ì˜¨ ê³ ê° ì‚¬ì§„"><div id="photoGrid" class="grid"></div><canvas id="lipOverlay" aria-hidden="true"></canvas><svg id="lipBoundary" aria-label="ì…ìˆ  ê²½ê³„ ì¡°ì •" xmlns="http://www.w3.org/2000/svg"></svg><button class="lip-retry" id="lipRetry" hidden>ë‹¤ì‹œ ì¸ì‹</button><button id="lipGlobalUndo" class="lip-global-undo" hidden>ë˜ëŒë¦¬ê¸°</button><button class="lip-compare" id="lipCompare" hidden aria-pressed="false">ì›ë³¸ ë¹„êµ</button><span class="photo-label" id="photoLabel" hidden>ì›ë³¸ ì‚¬ì§„</span></section>
+<section class="panel"><div class="tabs" role="tablist" aria-label="ì…ìˆ  ì»¬ëŸ¬ ì˜ì—­"><button class="tab" id="tab-tone" role="tab" aria-selected="false" aria-controls="color-panel" data-group="í†¤ì—…">í†¤ì—…</button><button class="tab" id="tab-base" role="tab" aria-selected="false" aria-controls="color-panel" data-group="ë² ì´ìŠ¤">ë² ì´ìŠ¤</button><button class="tab" id="tab-point" role="tab" aria-selected="false" aria-controls="color-panel" data-group="í¬ì¸íŠ¸">í¬ì¸íŠ¸</button></div><div id="color-panel" hidden role="tabpanel" aria-labelledby="tab-tone"><div class="colors" id="colors"></div><label class="lip-strength">ì§„í•˜ê¸° <input id="lipStrength" type="range" min="0" max="100" value="65" aria-label="ì…ìˆ  ì»¬ëŸ¬ ì§„í•˜ê¸°"><output id="lipStrengthValue">65%</output></label></div></section><div class="lip-detection" id="lipDetection" role="status" aria-live="polite" hidden></div><div class="boundary-tools" id="boundaryTools" hidden><button id="boundaryToggle">ì…ìˆ  ì˜ì—­ ì¡°ì •</button><button id="lipEraseToggle">ì…ìˆ  ì˜ì—­ ì§€ìš°ê¸°</button><button id="manualLip" hidden>ì§ì ‘ ì˜ì—­ ì§€ì •</button><button id="boundaryUndo" hidden>ë˜ëŒë¦¬ê¸°</button><button id="boundaryReset" hidden>ìë™ ê²½ê³„</button></div><div class="boundary-footer" id="boundaryFooter" hidden><div class="mouth-mode" role="group" aria-label="ì… ëª¨ì–‘"><span>ì… ëª¨ì–‘</span><button type="button" data-mouth-mode="auto" aria-pressed="true">ìë™</button><button type="button" data-mouth-mode="closed" aria-pressed="false">ì… ë‹¤ë¬¾</button><button type="button" data-mouth-mode="open" aria-pressed="false">ì… ë²Œë¦¼</button></div><p><span style="color:#dc658f">â— ìœ—ì…ìˆ </span> Â· <span style="color:#249fbb">â— ì•„ë«ì…ìˆ </span> â€” ì ì„ ì›€ì§ì—¬ ê²½ê³„ë¥¼ ë§ì¶° ì£¼ì„¸ìš”</p><div><button id="boundaryCancel" aria-label="ê²½ê³„ ì¡°ì • ì·¨ì†Œ">Ã—</button><strong>ì…ìˆ  ê²½ê³„ ì¡°ì •</strong><button id="boundaryDone" aria-label="ê²½ê³„ ì¡°ì • ì™„ë£Œ">âœ“</button></div></div><section id="lipErasePanel" hidden aria-label="ì…ìˆ  ì˜ì—­ ì§€ìš°ê¸°">
+<div id="lipErasePreview"><div id="lipEraseDot"></div></div>
+<div class="r"><span>ë¸ŒëŸ¬ì‹œ í¬ê¸°</span><input id="les" aria-label="ë¸ŒëŸ¬ì‹œ í¬ê¸°" type="range" min="1" max="50" step="1" value="40"><b id="lest">40px</b></div>
+<div class="r"><span>ê°€ì¥ìë¦¬ ê°•ë„</span><input id="leh" aria-label="ê°€ì¥ìë¦¬ ê°•ë„" type="range" min="0" max="100" value="55"><b id="leht">55%</b></div>
+<div class="r"><span>íˆ¬ëª…ë„</span><input id="leo" aria-label="ì§€ìš°ê°œ íˆ¬ëª…ë„" type="range" min="10" max="100" value="100"><b id="leot">100%</b></div>
+<div class="a" role="group" aria-label="ì…ìˆ  ì§€ìš°ê¸° ë„êµ¬"><button id="leErase" class="selected" aria-pressed="true">ì§€ìš°ê¸°</button><button id="leRestore" aria-pressed="false">ë³µì›</button><button id="leUndo">ë˜ëŒë¦¬ê¸°</button><button id="leDone">ì™„ë£Œ</button></div></section><div class="palette-tools"><button id="openPalette">ë‚´ íŒ”ë ˆíŠ¸ ë§Œë“¤ê¸°</button><button id="photoGridToggle" aria-pressed="false">ê²©ì OFF</button></div></main>
+<input type="file" accept="image/*" id="photos" hidden><input type="file" accept="image/*" id="files" hidden>
+<div class="overlay" id="picker" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="ì‚¬ì§„ ë¶ˆëŸ¬ì˜¤ê¸°"><button id="pickPhotos">ì‚¬ì§„ ë¶ˆëŸ¬ì˜¤ê¸°</button><button id="pickFiles">íŒŒì¼ ë¶ˆëŸ¬ì˜¤ê¸°</button><button id="cancelPick">ì·¨ì†Œ</button></div></div>
+<div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">ë‹«ê¸°</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="ì¹´ë©”ë¼ ì „í™˜">â†»</button><div class="camctl"><button class="shot" id="shot" aria-label="ì´¬ì˜"></button></div><canvas id="camcanvas" hidden></canvas></div><script>
+const $=id=>document.getElementById(id);
+let lipState={token:0,manualCorners:null,points:null,originalPoints:null,editing:false,history:[],applied:{},strength:65,compare:false,model:null,promise:null};
+const palettes={'í†¤ì—…':[],'ë² ì´ìŠ¤':[],'í¬ì¸íŠ¸':[]};
+let panelOpen=false;let group='í†¤ì—…',selected={'í†¤ì—…':null,'ë² ì´ìŠ¤':null,'í¬ì¸íŠ¸':null},photoURL=null;
+const blendSlots={'í†¤ì—…':null,'ë² ì´ìŠ¤':null,'í¬ì¸íŠ¸':null};
+let blendDraft=[],blendGroup='í†¤ì—…',dropEditor=null,suppressPaletteClick=false;
+function render(){
+ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(panelOpen&&t.dataset.group===group)));
+ const list=palettes[group],slot=blendSlots[group],colors=$('colors'),left=colors.scrollLeft;colors.replaceChildren();
+ $('lipStrength').closest('label').hidden=!list.length&&!slot;
+ if(!list.length){
+  const prompt=document.createElement('button');prompt.type='button';prompt.className='empty-palette-prompt';prompt.textContent='ë‚´ íŒ”ë ˆíŠ¸ë¥¼ ë§Œë“¤ì–´ ì£¼ì„¸ìš”';prompt.onclick=()=>$('openPalette').click();colors.append(prompt);return;
+ }
+ const b=makeColorButton('ë¸”ëœë”©',slot?.hex||'#ffffff',selected[group]===-1&&!!slot);
+ b.classList.add('blend-slot');b.title='ë¸”ëœë”© ì—´ê¸°';if(!slot){b.querySelector('.chip').textContent='ë¸”ëœë”©';b.querySelector('.chip').classList.add('blend-empty')}
+ b.onclick=openLipBlend;colors.append(b);
+ $('lipStrength').closest('label').hidden=!list.length&&!slot;
+ list.forEach(([name,color],i)=>{
+  const button=makeColorButton(name,color,i===selected[group]);button.dataset.paletteIndex=i;
+  button.onclick=()=>{if(suppressPaletteClick)return;pushLipUndo();selected[group]=i;lipState.applied[group]=color;
+   colors.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+   button.setAttribute('aria-pressed','true');paintLips()};
+  installPaletteReorder(button,i);colors.append(button);
+ });colors.scrollLeft=left;
+}
+function openLipBlend(){
+ blendGroup=group;blendDraft=(blendSlots[group]?.ingredients||[]).map(x=>({...x}));dropEditor=null;
+ $('lipBlendDialog').hidden=false;drawLipBlend();
+}
+function mixtureHex(){
+ const total=blendDraft.reduce((n,x)=>n+x.drops,0);if(!total)return null;
+ const channels=[0,1,2].map(k=>Math.round(255*Math.exp(blendDraft.reduce((n,x)=>n+x.drops/total*Math.log(Math.max(1,hexRGB(x.hex)[k])/255),0))));
+ return '#'+channels.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function drawLipBlend(){
+ const chosen=$('blendChosen'),palette=$('blendPalette'),total=blendDraft.reduce((n,x)=>n+x.drops,0);chosen.replaceChildren();palette.replaceChildren();
+ blendDraft.forEach((x,i)=>{
+  const b=makeColorButton(x.name,x.hex);b.classList.add('blend-ingredient');
+  const badge=document.createElement('span');badge.className='drop-badge';badge.textContent=x.drops;b.querySelector('.chip').append(badge);
+  const percent=document.createElement('small');percent.textContent=(100*x.drops/total).toFixed(1)+'%';b.append(percent);
+  b.onclick=()=>{dropEditor=i;drawLipBlend()};chosen.append(b);
+ });
+ $('blendEmpty').hidden=!!blendDraft.length;
+ const hex=mixtureHex(),result=$('blendResult');result.style.setProperty('--c',hex||'#fff');result.disabled=blendDraft.length<2;$('blendComplete').disabled=blendDraft.length<2;
+ $('blendRatio').textContent=blendDraft.length?blendDraft.map(x=>x.drops).join(' : ')+' Â· ì´ '+total+'ë°©ìš¸':'ì»¬ëŸ¬ë¥¼ 2~4ê°œ ì„ íƒí•´ ì£¼ì„¸ìš”';
+ myColors.forEach(x=>{
+  const active=blendDraft.some(c=>c.id===x.id),b=makeColorButton(x.name,x.hex,active);
+  b.onclick=()=>{const i=blendDraft.findIndex(c=>c.id===x.id);if(i>=0){blendDraft.splice(i,1);dropEditor=null}
+   else if(blendDraft.length<4){blendDraft.push({...x,drops:1});dropEditor=null}
+   else{$('blendMessage').textContent='ìµœëŒ€ 4ê°€ì§€ ì»¬ëŸ¬ê¹Œì§€ ì„ íƒí•  ìˆ˜ ìˆì–´ìš”';return}
+   $('blendMessage').textContent='';drawLipBlend();
+  };palette.append(b);
+ });
+ if(!myColors.length)palette.textContent='ë¨¼ì € ë‚´ íŒ”ë ˆíŠ¸ì— ì»¬ëŸ¬ë¥¼ ë‹´ì•„ ì£¼ì„¸ìš”.';
+ const editor=$('blendDropEditor');editor.hidden=dropEditor===null||!blendDraft[dropEditor];
+ if(!editor.hidden){$('blendDropName').textContent=blendDraft[dropEditor].name;$('blendDropCount').value=blendDraft[dropEditor].drops}
+}
+function changeBlendDrops(value){
+ if(dropEditor===null||!blendDraft[dropEditor])return;
+ blendDraft[dropEditor].drops=Math.max(1,Math.min(99,Math.round(Number(value)||1)));drawLipBlend();
+}
+function saveBlendResult(){
+ const hex=mixtureHex();if(!hex||blendDraft.length<2)return;
+ pushLipUndo();blendSlots[blendGroup]={hex,ingredients:blendDraft.map(x=>({...x}))};
+ selected[blendGroup]=-1;lipState.applied[blendGroup]=hex;$('lipBlendDialog').hidden=true;render();paintLips();
+}
+function installPaletteReorder(button,index){
+ let state=null,timer=null;
+ const clear=()=>{clearTimeout(timer);button.classList.remove('palette-dragging');document.querySelectorAll('.palette-drop-target').forEach(x=>x.classList.remove('palette-drop-target'))};
+ // Native horizontal scrolling owns a short swipe. A stationary long press owns reordering.
+ button.addEventLism«ëŒ+Š×®º+º$zzb¥çFVæW"‚wF÷V6†Ö÷fRrÆSÓç¶–b‡7FFSòæ7F—fRbfRæ6æ6VÆ&ÆR–Rç&WfVçDFVfVÇB‚—ÒÇ·76—fS¦fÇ6WÒ“°¢'WGFöâæöæ6öçFW‡FÖVçSÖSÓæRç&WfVçDFVfVÇB‚“°¢'WGFöâæFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆSÓç°¢–b†Ræ'WGFöâÓÓ—&WGW&ã°¢7FFS×¶–C¦Rçö–çFW$–BÇƒ¦Ræ6Æ–VçE‚Ç“¦Ræ6Æ–VçE’ÆÆ7Eƒ¦Ræ6Æ–VçE‚Æ7F—fS¦fÇ6RÆÖ÷fVC¦fÇ6RÇF&vWC¦–æFW‡Ó¶–b†Rçö–çFW%G—SÓÓÒvÖ÷W6Rr–'WGFöâç6WEö–çFW$6GW&R†Rçö–çFW$–B“°¢F–ÖW#×6WEF–ÖV÷WB‚‚“Óç¶–b‚7FFWÇÇ7FFRæÖ÷fVB—&WGW&ã·7FFRæ7F—fS×G'VS·7W&W75ÆWGFT6Æ–6³×G'VS¶'WGFöâæ6Æ74Æ—7BæFB‚wÆWGFRÖG&vv–ærr“¶æf–vF÷"çf–'&FSòâƒ#—ÒÃC3“°¢Ò“°¢'WGFöâæFDWfVçDÆ—7FVæW"‚wö–çFW&Ö÷fRrÆSÓç°¢–b‚7FFWÇÇ7FFRæ–BÓÖRçö–çFW$–B—&WGW&ã°¢6öç7BGƒÖRæ6Æ–VçE‚×7FFRæÆ7Eƒ·7FFRæÆ7EƒÖRæ6Æ–VçEƒ°¢–b‚7FFRæ7F—fR—°¢–b„ÖF‚æ‡—÷B†Ræ6Æ–VçE‚×7FFRç‚ÆRæ6Æ–VçE’×7FFRç’“ãr—·7FFRæÖ÷fVC×G'VS·7W&W75ÆWGFT6Æ–6³×G'VS¶6ÆV%F–ÖV÷WB‡F–ÖW"“¶–b†Rçö–çFW%G—SÓÓÒvÖ÷W6Rr’B‚v6öÆ÷'2r’ç67&öÆÄÆVgBÓÖG‡×&WGW&ã°¢Ğ¢Rç&WfVçDFVfVÇB‚“¶6öç7B&÷VæG3ÒB‚v6öÆ÷'2r’ævWD&÷VæF–æt6Æ–VçE&V7B‚“¶–b†Ræ6Æ–VçEƒÆ&÷VæG2æÆVgB³3’B‚v6öÆ÷'2r’ç67&öÆÄÆVgBÓÓ#¶VÇ6R–b†Ræ6Æ–VçEƒæ&÷VæG2ç&–v‡BÓ3’B‚v6öÆ÷'2r’ç67&öÆÄÆVgB³Ó#°¢ÆWBæV&W7CÖçVÆÂÆF—7Fæ6SÔ–æf–æ—G“°¢B‚v6öÆ÷'2r’çVW'•6VÆV7F÷$ÆÂ‚u¶FF×ÆWGFRÖ–æFW…Òr’æf÷$V6‚†æöFSÓç¶6öç7B#ÖæöFRævWD&÷VæF–æt6Æ–VçE&V7B‚’ÆCÔÖF‚æ'2†Ræ6Æ–VçE‚×"æÆVgB×"çv–GF‚ó"“¶æöFRæ6Æ74Æ—7Bç&VÖ÷fR‚wÆWGFRÖG&÷×F&vWBr“¶–b†CÆF—7Fæ6R—¶F—7Fæ6SÖC¶æV&W7CÖæöFW×Ò“°¢–b†æV&W7B—·7FFRçF&vWCÔçVÖ&W"†æV&W7BæFF6WBçÆWGFT–æFW‚“¶æV&W7Bæ6Æ74Æ—7BæFB‚wÆWGFRÖG&÷×F&vWBr—Ğ¢Ò“°¢6öç7Bf–æ—6ƒÖSÓç°¢–b‚7FFWÇÇ7FFRæ–BÓÖRçö–çFW$–B—&WGW&ã°¢6öç7B&–÷#×7FFS·7FFSÖçVÆÃ¶6ÆV"‚“°¢–b†RçG—SÓÓÒwö–çFW'Wrbg&–÷"æ7F—fRbg&–÷"çF&vWBÓÖ–æFW‚—°¢6öç7B6†÷6VãÔö&¦V7Bæg&öÔVçG&–W2„ö&¦V7Bæ¶W—2‡6VÆV7FVB’æÖ†³Óå¶²Ç6VÆV7FVE¶µÓÓÓÒÓöçVÆÃ¦×”6öÆ÷'5·6VÆV7FVE¶µÕÓòæ–EÒ’’Æ—FVÓÖ×”6öÆ÷'2ç7Æ–6R†–æFW‚Ã•³Ó¶×”6öÆ÷'2ç7Æ–6R‡&–÷"çF&vWBÃÆ—FVÒ“°¢G'—¶Æö6Å7F÷&vRç6WD—FVÒ‡ÆWGFT¶W’Ä¥4ôâç7G&–æv–g’†×”6öÆ÷'2’—Ö6F6‚†W'"—·Ğ¢7–æ4×•ÆWGFR‚“¶f÷"†6öç7B²öbö&¦V7Bæ¶W—2†6†÷6Vâ’—¶–b†6†÷6Vå¶µÒ—6VÆV7FVE¶µÓÖ×”6öÆ÷'2æf–æD–æFW‚‡ƒÓç‚æ–CÓÓÖ6†÷6Vå¶µÒ“¶VÇ6R–b†&ÆVæE6Æ÷G5¶µÒ—6VÆV7FVE¶µÓÒÓ×&VæFW"‚“°¢Ğ¢–b‡&–÷"æ7F—fWÇÇ&–÷"æÖ÷fVB—6WEF–ÖV÷WB‚‚“Óç·7W&W75ÆWGFT6Æ–6³ÖfÇ6WÒÃ“°¢Ó°¢f÷"†6öç7BæÖRöb²wö–çFW'WrÂwö–çFW&6æ6VÂrÂvÆ÷7Gö–çFW&6GW&RuÒ–'WGFöâæFDWfVçDÆ—7FVæW"†æÖRÆf–æ—6‚“°§Ğ¦gVæ7F–öâÖ¶T6öÆ÷$'WGFöâ†æÖRÆ6öÆ÷"Æ7F—fSÖfÇ6R—¶6öç7B#ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v'WGFöâr“¶"æ6Æ74æÖSÒw7vF6‚s¶"ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær†7F—fR’“¶6öç7B3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚w7âr“¶2æ6Æ74æÖSÒv6†—s¶2ç7G–ÆRç6WE&÷W'G’‚rÒÖ2rÆ6öÆ÷"“¶6öç7BãÖFö7VÖVçBæ7&VFTVÆVÖVçB‚w7âr“¶6öç7B'G3ÖæÖRæÖF6‚‚õâ‚â£ò•Ç2¥Â‚‚â£ò•Â’Bò—ÇÆæÖRæÖF6‚‚õâ…µÇƒÕÇƒteÒ³ò’…¾«ŞÙê5Òâ¢’Bò“¶–b‡'G2—¶6öç7BVãÖFö7VÖVçBæ7&VFTVÆVÖVçB‚w7âr’Æ¶óÖFö7VÖVçBæ7&VFTVÆVÖVçB‚w7âr“¶VâçFW‡D6öçFVçC×'G5³Ó¶¶òçFW‡D6öçFVçC×'G5³%Ó¶âæVæB†VâÆ¶ò—ÖVÇ6RâçFW‡D6öçFVçCÖæÖS¶"æVæB†2Æâ“·&WGW&â'Ğ¦Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚rçF"r’æf÷$V6‚‡CÓçBæöæ6Æ–6³Ò‚“Óç¶w&÷W×BæFF6WBæw&÷W·æVÄ÷Vã×G'VS²B‚v6öÆ÷"×æVÂr’æ†–FFVãÖfÇ6S·&VæFW"‚“²B‚v6öÆ÷'2r’ç67&öÆÄÆVgCÓÒ“·&VæFW"‚“°¦6öç7BÒB‚w†÷Fòr“°¦ÆWB†÷Fõ&WVW7CÓ°¦gVæ7F–öâ†÷FôW'&÷$ÖW76vR†bÆFWF–Â—°¢6öç7BG—SÒ†bçG—WÇÂ~ÉXÂÈ‰‚ÉxnÉØÂr’ÆæÖSÒ†bææÖWÇÂ~È*ÎÊxBr’Ç6—¦SÔÖF‚ç&÷VæB‚†bç6—¦WÇÃ’ó#B“°¢ÆW'B‚~È*ÎÊxNÉØB»h¹úÎÉŠNÊxº«¾ÙhÉkNÉ©BåÅÆîØÈÎÉÛÃ¢r¶æÖR²uÅÆîÙ‰^È¹Ó¢r·G—R²ròr·6—¦R²t´%ÅÆî¸º«8C¢r¶FWF–Â²uÅÆî«
+N¹úŞÈ¹ÎÉyÈIÂ¥r¹‰¸©Bä~ºÂÊÉê^ÙYÂÈ*ÎÊxNÉËÎºÂ¸ºNÈ¹ÂÈ¹Î¸øNÙ[BÊ;ÎÈKÉ©Bâr“°§Ğ¦7–æ2gVæ7F–öâÆöD„T”46öçfW'FW"‚—°¢–b‡G—Vöbv–æF÷ræ†V–3&ç“ÓÓÒvgVæ7F–öâr—&WGW&âv–æF÷ræ†V–3&ç“°¢–b‚v–æF÷råö†V–46öçfW'FW%&öÖ—6R—°¢v–æF÷råö†V–46öçfW'FW%&öÖ—6SÖæWr&öÖ—6R‚‡&W6öÇfRÇ&V¦V7B“Óç°¢6öç7B67&—CÖFö7VÖVçBæ7&VFTVÆVÖVçB‚w67&—Br“°¢67&—Bç7&3Òv‡GG3¢òö6Fâæ§6FVÆ—g"ææWBöçÒö†V–3&ç”ããBöF—7Bö†V–3&ç’æÖ–âæ§2s°¢67&—BæöæÆöCÒ‚“ÓçG—Vöbv–æF÷ræ†V–3&ç“ÓÓÒvgVæ7F–öâs÷&W6öÇfR‡v–æF÷ræ†V–3&ç’“§&V¦V7B†æWrW'&÷"‚~»8Ù™«‹ËH«‹Ù™BÈºNØÊ‚r’“°¢67&—BæöæW'&÷#Ò‚“Óç&V¦V7B†æWrW'&÷"‚~»8Ù™«‹¸ºNÉ«NºÎ¹9ÂÈºNØÊ‚¸JNØ«É¸ÎØÂ¹‰¸©BË›NË›NÉŠNØj»ˆÎ¹ÛÎÉ«ÊË
+¸º‚’r’“°¢Fö7VÖVçBæ†VBæVæD6†–ÆB‡67&—B“°¢Ò’æ6F6‚†W'#Óç·v–æF÷råö†V–46öçfW'FW%&öÖ—6SÖçVÆÃ·F‡&÷rW''Ò“°¢Ğ¢&WGW&âv–æF÷råö†V–46öçfW'FW%&öÖ—6S°§Ğ¦gVæ7F–öâ&ö&U†÷Fò‡7&2—°¢&WGW&âæWr&öÖ—6R‚‡&W6öÇfRÇ&V¦V7B“Óç°¢6öç7B–ÖvSÖæWr–ÖvR‚“°¢–ÖvRæöæÆöCÒ‚“Óæ–ÖvRææGW&Åv–GF‚bf–ÖvRææGW&Ä†V–v‡C÷&W6öÇfR‚“§&V¦V7B†æWrW'&÷"‚~ÉÛNºûÊxØÎ«‹Ù™^ÉÛ‚ÈºNØÊ‚r’“°¢–ÖvRæöæW'&÷#Ò‚“Óç&V¦V7B†æWrW'&÷"‚~ÉÛNºûÊx¹INËÙN¹J’ÈºNØÊ‚r’“°¢–ÖvRç7&3×7&3°¢Ò“°§Ğ¦gVæ7F–öâ&VE†÷FôFFU$Â†f–ÆR—°¢&WGW&âæWr&öÖ—6R‚‡&W6öÇfRÇ&V¦V7B“Óç°¢6öç7B&VFW#ÖæWrf–ÆU&VFW"‚“°¢&VFW"æöæÆöCÒ‚“Óç&W6öÇfR‡&VFW"ç&W7VÇB“°¢&VFW"æöæW'&÷#Ò‚“Óç&V¦V7B†æWrW'&÷"‚~ØÈÎÉÛÂÉÛŞ«‹ÈºNØÊ‚r’“°¢&VFW"ç&VD4FFU$Â†f–ÆR“°¢Ò“°§Ğ¦7–æ2gVæ7F–öâ6†÷t&Æö"†b—°¢6öç7B&WVW7CÒ²·†÷Fõ&WVW7C°¢ÆWBö&¦V7EU$ÃÖçVÆÃ°¢G'—°¢–b‚gÇÂbç6—¦R—F‡&÷ræWrW'&÷"‚~ØÈÎÉÛÂ¸ÛÉÛNØK«»˜NÉkBÉèÉØÂr“°¢–b‚õÂâ††V–7Æ†V–b’Bö’çFW7B†bææÖWÇÂrr—ÇÂö†V–7Æ†V–bö’çFW7B†bçG—R’—°¢6öç7B6öçfW'CÖv—BÆöD„T”46öçfW'FW"‚“°¢–b‡&WVW7BÓ×†÷Fõ&WVW7B—&WGW&ã°¢6öç7B÷WGWCÖv—B6öçfW'B‡¶&Æö#¦bÇFõG—S¢v–ÖvRö§VrrÇVÆ—G“£ã“'Ò“°¢6öç7B§VsÔ'&’æ—4'&’†÷WGWB“ö÷WGWE³Ó¦÷WGWC°¢–b‚§VwÇÂ§Vrç6—¦R—F‡&÷ræWrW'&÷"‚t„T”2¥rÉé¸ù»8Ù™‚ÈºNØÊ‚r“°¢cÖ§Vs°¢Ğ¢–b‡&WVW7BÓ×†÷Fõ&WVW7B—&WGW&ã°¢ö&¦V7EU$ÃÕU$Âæ7&VFTö&¦V7EU$Â†b“°¢ÆWB7&3Öö&¦V7EU$Ã°¢G'—¶v—B&ö&U†÷Fò‡7&2—Ö6F6‚†W'&÷"—°¢–b‡&WVW7BÓ×†÷Fõ&WVW7B—&WGW&ã°¢7&3Öv—B&VE†÷FôFFU$Â†b“°¢v—B&ö&U†÷Fò‡7&2“°¢Ğ¢–b‡&WVW7BÓ×†÷Fõ&WVW7B—&WGW&ã°¢6öç7B&Wf–÷W5U$Ã×†÷FõU$Ã°¢æöæÆöCÒ‚“Óç·G'—·&W6WDÆöFVE†÷Fò‚—Ö6F6‚†W'&÷"—¶ÆW'B‚~È*ÎÊxBÙÎÈ¹ÂÙ¸BÉŠNºYƒ¢r¶W'&÷"æÖW76vR—×Ó°¢æöæW'&÷#Ò‚“Óç¶–b‡&WVW7CÓÓ×†÷Fõ&WVW7B—†÷FôW'&÷$ÖW76vR†bÂ~Ù™Nº›BÉÛNºûÊxÙÎÈ¹ÂÈºNØÊ‚r—Ó°¢†÷FõU$Ã×7&3µç7&3×7&3°¢–b‡7&3ÓÓÖö&¦V7EU$Â–ö&¦V7EU$ÃÖçVÆÃ°¢–b‡&Wf–÷W5U$Âbg&Wf–÷W5U$Âç7F'G5v—F‚‚v&Æö#¢r’•U$Âç&Wfö¶Tö&¦V7EU$Â‡&Wf–÷W5U$Â“°¢Ö6F6‚†W'&÷"—¶–b‡&WVW7CÓÓ×†÷Fõ&WVW7B—†÷FôW'&÷$ÖW76vR†gÇÇ·ÒÆW'&÷"æÖW76vR—Ğ¢f–æÆÇ—¶–b†ö&¦V7EU$Â•U$Âç&Wfö¶Tö&¦V7EU$Â†ö&¦V7EU$Â—Ğ§Ğ¦7–æ2gVæ7F–öâÆöB†b—¶–b‚b—&WGW&ã·G'—¶v—B6†÷t&Æö"†b—Ö6F6‚†R—·†÷FôW'&÷$ÖW76vR†bÂ~ÉˆÉ›ƒ¢r²†RbfRæÖW76vWÇÆR’—×Ğ¢B‚wWÆöBr’æöæ6Æ–6³Ò‚“Óç¶6öç7B“ÒB‚w†÷F÷2r“¶’çfÇVSÒrs·G'—¶–b‡G—Vöb’ç6†÷u–6¶W#ÓÓÒvgVæ7F–öâr—¶’ç6†÷u–6¶W"‚“·&WGW&ç×Ö6F6‚…ò—·Ö’æ6Æ–6²‚—Ó°¢B‚w–6µ†÷F÷2r’æöæ6Æ–6³Ö7–æ2‚“Óç²B‚w–6¶W"r’æ†–FFVã×G'VS°¢G'—°¢–b‡v–æF÷rç6†÷t÷Väf–ÆU–6¶W"—°¢6öç7B¶…ÓÖv—B6†÷t÷Väf–ÆU–6¶W"‡¶×VÇF—ÆS¦fÇ6RÇG—W3¥·¶FW67&—F–öã¢~È*ÎÊxBrÆ66WC§²v–ÖvRò¢s¥²ræ§rrÂræ§VrrÂrçærrÂræ†V–2rÂrçvV'u××Õ×Ò“°¢–b†‚—¶6öç7BcÖv—B‚ævWDf–ÆR‚“¶ÆöB†b—Ğ¢ÖVÇ6W²B‚w†÷F÷2r’æ6Æ–6²‚—Ğ¢Ö6F6‚†R—¶–b†RbfRææÖRÓÒt&÷'DW'&÷"r’B‚w†÷F÷2r’æ6Æ–6²‚—Ğ§Ó°¢B‚w–6´f–ÆW2r’æöæ6Æ–6³Ò‚“Óç²B‚w–6¶W"r’æ†–FFVã×G'VS¶6öç7B“ÒB‚vf–ÆW2r“¶’çfÇVSÒrs·G'—¶–b‡G—Vöb’ç6†÷u–6¶W#ÓÓÒvgVæ7F–öâr—¶’ç6†÷u–6¶W"‚“·&WGW&ç×Ö6F6‚…ò—·Ö’æ6Æ–6²‚—Ó°¢B‚v6æ6VÅ–6²r’æöæ6Æ–6³Ò‚“Óç²B‚w–6¶W"r’æ†–FFVã×G'VWÓ²B‚w†÷F÷2r’æöæ6†ævSÖSÓç¶6öç7BcÖRçF&vWBæf–ÆW2bfRçF&vWBæf–ÆW5³Ó¶–b†b–ÆöB†b“¶RçF&vWBçfÇVSÒrwÓ²B‚vf–ÆW2r’æöæ6†ævSÖSÓç¶6öç7BcÖRçF&vWBæf–ÆW2bfRçF&vWBæf–ÆW5³Ó¶–b†b–ÆöB†b“¶RçF&vWBçfÇVSÒrwÓ° ¦gVæ7F–öâ&W6WDÆöFVE†÷Fò‚—·v–æF÷ræVF—E&WÆ“òæ&Vv–â…“·&W6WDÆ—†÷Fõv÷&²‚“·&W6WEf–Wr‚“µç7G–ÆRæF—7Æ“Òv&Æö6²s²B‚vV×G’r’æ†–FFVã×G'VS²B‚w†÷FôÆ&VÂr’æ†–FFVã×G'VS¶FWFV7DÆ—2‚“·Ğ¦gVæ7F–öâ6†÷u†÷Fò†&Æö"—·&WGW&â6†÷t&Æö"†&Æö"—Ğ¢B‚w–6¶W"r’æöæ6Æ–6³ÖSÓç¶–b†RçF&vWCÓÓÒB‚w–6¶W"r’’B‚w–6¶W"r’æ†–FFVã×G'VWÓ° ¦ÆWB7G&VÓÖçVÆÂÆf6–æsÒvVçf—&öæÖVçBrÆ6Õ¦ööÓÓÆ6Õ–æ6ƒÖçVÆÂÆ7W'&VçDFWf–6T–CÖçVÆÃ°¦6öç7B7cÒB‚v6×f–Wrr’Çf–FVóÒB‚v6×f–FVòr’Æw&–CÒB‚vw&–Br“°¦ÆWB6ÖW&6W76–öãÓÆ6ÖW&'W7“ÖfÇ6S°¦6öç7B¶æ÷vä6ÖW&3×·W6W#¦çVÆÂÆVçf—&öæÖVçC¦çVÆÇÓ°¦gVæ7F–öâÇ”6Õ¦ööÒ‚—·f–FVòç7G–ÆRçG&ç6f÷&ÓÒw66ÆR‚r¶6Õ¦ööÒ²r’66ÆU‚‚r²†f6–æsÓÓÒwW6W"sòÓ£’²r’wĞ¢òòÖF6‚F†R6VçFW&VBö&¦V7BÖf—C¦6÷fW"&Wf–WrÂ–æ6ÇVF–ær–æ6‚¦ööÒà¦gVæ7F–öâ6ÖW&6GW&U&V7B‡grÇf‚Æ'rÆ&‚Ç¢—°¢6öç7B66ÆSÔÖF‚æÖ‚†'r÷grÆ&‚÷f‚’§£°¢6öç7B7sÖ'r÷66ÆRÇ6ƒÖ&‚÷66ÆS°¢&WGW&â·7ƒ¢‡gr×7r’ó"Ç7“¢‡f‚×6‚’ó"Ç7rÇ6‡Ó°§Ğ¦gVæ7F–öâF—7÷6T6ÖW&‡2—·3òævWEG&6·2‚’æf÷$V6‚‡CÓçBç7F÷‚’—Ğ¦7–æ2gVæ7F–öâ7F÷6Õ7G&VÒ‚—¶6öç7BöÆC×7G&VÓ·7G&VÓÖçVÆÃ·f–FVòçW6R‚“·f–FVòç7&4ö&¦V7CÖçVÆÃ¶F—7÷6T6ÖW&†öÆB“¶v—BæWr&öÖ—6R‡#Óç6WEF–ÖV÷WB‡"Ãƒ’—Ğ¦gVæ7F–öâ6ÖW&6öçG&öÇ2†'W7’—¶6ÖW&'W7“Ö'W7“²B‚vfÆ—6Òr’æF—6&ÆVCÖ'W7“²B‚w6†÷Br’æF—6&ÆVCÖ'W7“²B‚vfÆ—6Òr’ç6WDGG&–'WFR‚v&–Ö'W7’rÅ7G&–ær†'W7’’—Ğ¦gVæ7F–öâ6ÖW&6WGF–æw2‡2—·&WGW&â3òævWEf–FVõG&6·2‚•³ÓòævWE6WGF–æw3òâ‚—ÇÇ·×Ğ¦gVæ7F–öâ6ÖW&F—&V7F–öâ‡2—¶6öç7BC×3òævWEf–FVõG&6·2‚•³ÒÇ6WGF–æw3Ö6ÖW&6WGF–æw2‡2“¶–b…²wW6W"rÂvVçf—&öæÖVçBuÒæ–æ6ÇVFW2‡6WGF–æw2æf6–ætÖöFR’—&WGW&â6WGF–æw2æf6–ætÖöFS¶6öç7BÆ&VÃ×CòæÆ&VÇÇÂrs¶–b‚ög&öçGÇW6W'ÎX˜Ş™Ú'ÎÊNº›Bö’çFW7B†Æ&VÂ’—&WGW&âwW6W"s¶–b‚ö&6·Ç&V'ÆVçf—&öæÖVçGÎ[èÎ™Ú'ÎÙ¸Nº›Bö’çFW7B†Æ&VÂ’—&WGW&âvVçf—&öæÖVçBs·&WGW&âçVÆÇĞ¦7–æ2gVæ7F–öâ6ÖW&FWf–6W2‚—·G'—·&WGW&â†v—Bæf–vF÷"æÖVF–FWf–6W2æVçVÖW&FTFWf–6W2‚’’æf–ÇFW"†CÓæBæ¶–æCÓÓÒwf–FVö–çWBr—Ö6F6‚…ò—·&WGW&åµ××Ğ¦gVæ7F–öâ6ÖW&6æ6VÆÆVB‚—·&WGW&âæWrDôÔW†6WF–öâ‚t6ÖW&6Æ÷6VBrÂt&÷'DW'&÷"r—Ğ¦7–æ2gVæ7F–öâ7V—&T6ÖW&†6öç7G&–çG2Ç6W76–öâ—°¢6öç7B3Öv—Bæf–vF÷"æÖVF–FWf–6W2ævWEW6W$ÖVF–‡·f–FVó¦6öç7G&–çG2ÆVF–ó¦fÇ6WÒ“°¢–b‡6W76–öâÓÖ6ÖW&6W76–öâ—¶F—7÷6T6ÖW&‡2“·F‡&÷r6ÖW&6æ6VÆÆVB‚—Ğ¢&WGW&â3°§Ğ¦7–æ2gVæ7F–öâ&WVW7Df6–ær‡F&vWBÇ6W76–öâÆöÆD–CÖçVÆÂÇ&VfW'&VD–CÖçVÆÂ—°¢òò–FVÂ6öç7G&–çG2ÆöæR6â6–ÆVçFÇ’&WGW&âÆ÷r×&W6öÇWF–öâ7G&VÒà¢òòG'’&VÂ7W÷'FVBÖöFW2–â&÷F‚6Vç6÷"÷&–VçFF–öç2&Vf÷&RÆÆ÷v–ærfÆÆ&6²à¢6öç7B6—¦S×·v–GFƒ§¶–FVÃ£3ƒCÒÆ†V–v‡C§¶–FVÃ£#c×Ó°¢6öç7B66WF&ÆS×3Óç¶6öç7BÖöFSÖ6ÖW&F—&V7F–öâ‡2’Æ–CÖ6ÖW&6WGF–æw2‡2’æFWf–6T–C·&WGW&âÖöFSöÖöFSÓÓ×F&vWC¢†öÆD–Bbf–CÓÓÖöÆD–B—Ó°¢7–æ2gVæ7F–öâGFV×B†6öç7G&–çG2—°¢–b‡6W76–öâÓÖ6ÖW&6W76–öâ—F‡&÷r6ÖW&6æ6VÆÆVB‚“°¢G'—¶6öç7B3Öv—B7V—&T6ÖW&†6öç7G&–çG2Ç6W76–öâ“¶–b†66WF&ÆR‡2’—&WGW&â3¶F—7÷6T6ÖW&‡2—Ö6F6‚†R—¶–b‡6W76–öâÓÖ6ÖW&6W76–öçÇÅ²tæ÷DÆÆ÷vVDW'&÷"rÂu6V7W&—G”W'&÷"uÒæ–æ6ÇVFW2†RææÖR’—F‡&÷rS·Ğ¢&WGW&âçVÆÃ°¢Ğ¢ÆWBæW‡C°¢6öç7B6fVC×&VfW'&VD–GÇÆ¶æ÷vä6ÖW&5·F&vWEÓ°¢6öç7B6VÆV7F÷#×6fVC÷¶FWf–6T–C§¶W†7C§6fVG×Ó§¶f6–ætÖöFS§¶W†7C§F&vWG×Ó°¢6öç7B7W÷'FVCÖæf–vF÷"æÖVF–FWf–6W2ævWE7W÷'FVD6öç7G&–çG3òâ‚—ÇÇ·Ó°¢f÷"†6öç7B·v–GF‚Æ†V–v‡EÒöbµ³3ƒCÃ#cÒÅ³#cÃ3ƒCÒÅ³“#ÃƒÒÅ³ƒÃ“#ÕÒ—°¢æW‡CÖv—BGFV×B‡²ââç6VÆV7F÷"Çv–GFƒ§¶W†7C§v–GF‡ÒÆ†V–v‡C§¶W†7C¦†V–v‡GÒÂâââ‡7W÷'FVBç&W6—¦TÖöFS÷·&W6—¦TÖöFS¢væöæRwÓ§·Ò—Ò“°¢–b†æW‡B—&WGW&âæW‡C°¢Ğ¢–b‡6fVB—¶æW‡CÖv—BGFV×B‡¶FWf–6T–C§¶W†7C§6fVGÒÂââç6—¦WÒ“¶–b†æW‡B—&WGW&âæW‡C·Ğ¢òò&VÆV6RF†R&Wf–÷W2G&6²&Vf÷&R6ÆÆ–ærF†—2gVæ7F–öââ&WV—&RF†Rf6–æp¢òòF—&V7F–öâf—'7C²â–FVÂF—&V7F–öâÖ’6–ÆVçFÇ’&V÷VâF†R6ÖR6ÖW&à¢f÷"†6öç7B6öç7G&–çG2öb·¶f6–ætÖöFS§¶W†7C§F&vWGÒÂââç6—¦WÒÇ¶f6–ætÖöFS§¶W†7C§F&vWG×ÕÒ—¶æW‡CÖv—BGFV×B†6öç7G&–çG2“¶–b†æW‡B—&WGW&âæW‡C·Ğ¢6öç7BFWf–6W3Öv—B6ÖW&FWf–6W2‚“°¢6öç7BvçFVC×F&vWCÓÓÒwW6W"sòög&öçGÇW6W'ÎX˜Ş™Ú'ÎÊNº›Bö“¢ö&6·Ç&V'ÆVçf—&öæÖVçGÎ[èÎ™Ú'ÎÙ¸Nº›Bö“°¢6öç7B÷÷6—FS×F&vWCÓÓÒwW6W"sòö&6·Ç&V'ÆVçf—&öæÖVçGÎ[èÎ™Ú'ÎÙ¸Nº›Bö“¢ög&öçGÇW6W'ÎX˜Ş™Ú'ÎÊNº›Bö“°¢6öç7B6æF–FFW3ÖFWf–6W2æf–ÇFW"†CÓæBæFWf–6T–BbfBæFWf–6T–BÓÖöÆD–Bbb÷÷6—FRçFW7B†BæÆ&VÂ’’ç6÷'B‚†Æ"“ÓäçVÖ&W"‡vçFVBçFW7B†"æÆ&VÂ’’ÔçVÖ&W"‡vçFVBçFW7B†æÆ&VÂ’’“°¢f÷"†6öç7BBöb6æF–FFW2—¶æW‡CÖv—BGFV×B‡¶FWf–6T–C§¶W†7C¦BæFWf–6T–GÒÂââç6—¦WÒ“¶–b†æW‡B—&WGW&âæW‡C·Ğ¢æW‡CÖv—BGFV×B‡¶f6–ætÖöFS§¶–FVÃ§F&vWGÒÂââç6—¦WÒ“°¢–b‚æW‡B—F‡&÷ræWrW'&÷"‚tæò6ÖW&f÷"r·F&vWB“°¢&WGW&âæW‡C°§Ğ¦7–æ2gVæ7F–öâGF6„6ÖW&†æW‡BÇF&vWBÇ6W76–öâ—°¢–b‡6W76–öâÓÖ6ÖW&6W76–öâ—¶F—7÷6T6ÖW&†æW‡B“·F‡&÷r6ÖW&6æ6VÆÆVB‚—Ğ¢7G&VÓÖæW‡C·f–FVòç6WDGG&–'WFR‚wÆ—6–æÆ–æRrÂrr“·f–FVòæ×WFVC×G'VS·f–FVòç7&4ö&¦V7CÖæW‡C°¢G'—¶v—Bf–FVòçÆ’‚—Ö6F6‚†R—¶–b‡7G&VÓÓÓÖæW‡B—·7G&VÓÖçVÆÃ·f–FVòç7&4ö&¦Ú±î¸Â¸­yêë¢°k¢G§¦*^ect=null;}disposeCamera(next);throw e}
+ if(session!==cameraSession){disposeCamera(next);throw cameraCancelled()}
+ facing=cameraDirection(next)||target;currentDeviceId=cameraSettings(next).deviceId||null;
+ if(currentDeviceId)knownCameras[facing]=currentDeviceId;
+ camZoom=1;camPinch=null;applyCamZoom();
+ $('flipcam').setAttribute('aria-label',facing==='user'?'í›„ë©´ ì¹´ë©”ë¼ë¡œ ì „í™˜':'ì „ë©´ ì¹´ë©”ë¼ë¡œ ì „í™˜');
+}
+async function openCam(){
+ if(cameraBusy)return;
+ const session=++cameraSession;cameraControls(true);
+ cv.style.display='block';cv.classList.add('show');$('gridbtn').textContent=grid.classList.contains('on')?'Guide OFF':'Guide ON';
+ try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('mediaDevices unavailable');await stopCamStream();const next=await requestFacing(facing,session);await attachCamera(next,facing,session)}catch(e){if(session===cameraSession){alert('ì¹´ë©”ë¼ë¥¼ ì—´ ìˆ˜ ì—†ì–´ìš”. ì¹´ë©”ë¼ ê¶Œí•œì„ í™•ì¸í•´ ì£¼ì„¸ìš”.');closeCam()}}finally{if(session===cameraSession)cameraControls(false)}
+}
+$('camera').onclick=openCam;
+$('flipcam').onclick=async e=>{
+ e.preventDefault();e.stopPropagation();if(cameraBusy||!stream)return;
+ const session=cameraSession,previous=cameraDirection(stream)||facing,oldId=currentDeviceId,target=previous==='environment'?'user':'environment';
+ cameraControls(true);
+ try{await stopCamStream();const next=await requestFacing(target,session,oldId);await attachCamera(next,target,session)}catch(e){
+  if(session!==cameraSession)return;
+  try{await stopCamStream();const restored=await requestFacing(previous,session,null,oldId);await attachCamera(restored,previous,session)}catch(_){if(session!==cameraSession)return;closeCam()}
+  if(session===cameraSession)alert('ë‹¤ë¥¸ ë°©í–¥ì˜ ì¹´ë©”ë¼ë¥¼ ì—´ì§€ ëª»í•´ ì´ì „ ì¹´ë©”ë¼ë¡œ ëŒì•„ì™”ì–´ìš”.');
+ }finally{if(session===cameraSession)cameraControls(false)}
+};
+$('gridbtn').onclick=()=>{grid.classList.toggle('on');$('gridbtn').textContent=grid.classList.contains('on')?'Guide OFF':'Guide ON'};
+function closeCam(){++cameraSession;cameraControls(false);cv.classList.remove('show');cv.style.display='none';video.style.transform='scale(1)';camPinch=null;currentDeviceId=null;stopCamStream()}$('camclose').onclick=closeCam;
+video.addEventListener('touchstart',e=>{if(e.touches.length===2){const a=e.touches[0],b=e.touches[1];camPinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:camZoom};e.preventDefault()}},{passive:false});
+video.addEventListener('touchmove',e=>{if(e.touches.length===2&&camPinch){const a=e.touches[0],b=e.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);camZoom=Math.max(1,Math.min(4,camPinch.z*d/camPinch.d));applyCamZoom();e.preventDefault()}},{passive:false});
+video.addEventListener('touchend',e=>{if(e.touches.length<2)camPinch=null},{passive:false});
+async function cameraPhotoSource(track,vw,vh){
+ // Still exposure can contain more detail than the live video track.
+ if(!window.ImageCapture)return null;
+ let url;
+ try{
+  const capture=new ImageCapture(track),settings={};
+  try{const caps=await capture.getPhotoCapabilities();if(caps.imageWidth?.max)settings.imageWidth=caps.imageWidth.max}catch(_){}
+  const blob=await capture.takePhoto(settings);
+  const image=new Image();url=URL.createObjectURL(blob);image.src=url;await image.decode();
+  const iw=image.naturalWidth,ih=image.naturalHeight;
+  // Reject differently oriented output rather than rotate or stretch the preview.
+  if((iw>ih)!==(vw>vh)||iw*ih<vw*vh){URL.revokeObjectURL(url);return null}
+  return {image,release:()=>URL.revokeObjectURL(url)};
+ }catch(_){if(url)URL.revokeObjectURL(url);return null}
+}
+$('shot').onclick=async()=>{
+ if(cameraBusy||!stream||!video.videoWidth||!video.videoHeight)return;
+ const c=$('camcanvas'),ctx=c.getContext('2d'),vw=video.videoWidth,vh=video.videoHeight;
+ const bw=video.clientWidth,bh=video.clientHeight;
+ if(!ctx||!bw||!bh)return;
+ const crop=cameraCaptureRect(vw,vh,bw,bh,camZoom),session=cameraSession,mirror=facing==='user';
+ cameraControls(true);
+ const still=await cameraPhotoSource(stream.getVideoTracks()[0],vw,vh);
+ if(session!==cameraSession){still?.release();return}
+ // Center-crop the still to the video field ratio first, then apply the exact
+ // same viewport crop and mirror. Never enlarge a smaller capture artificially.
+ const source=still?.image||video,iw=source.naturalWidth||vw,ih=source.naturalHeight||vh;
+ const base=cameraCaptureRect(iw,ih,vw,vh,1);
+ const sx=base.sx+crop.sx/vw*base.sw,sy=base.sy+crop.sy/vh*base.sh;
+ const sw=crop.sw/vw*base.sw,sh=crop.sh/vh*base.sh;
+ c.width=Math.max(1,Math.round(sw));c.height=Math.max(1,Math.round(sh));
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.save();
+ if(mirror){ctx.translate(c.width,0);ctx.scale(-1,1)}
+ ctx.drawImage(source,sx,sy,sw,sh,0,0,c.width,c.height);
+ ctx.restore();
+ still?.release();
+ c.toBlob(blob=>{
+  if(session!==cameraSession)return;
+  if(!blob){cameraControls(false);alert('ì´¬ì˜í•œ ì‚¬ì§„ì„ ë¶ˆëŸ¬ì˜¤ì§€ ëª»í–ˆì–´ìš”. ë‹¤ì‹œ ì´¬ì˜í•´ ì£¼ì„¸ìš”.');return}
+  showBlob(blob);closeCam();
+ },'image/png');
+};
+
+
+$('save').onclick=async()=>{
+ if(!photoURL){alert('ì‚¬ì§„ì„ ë¨¼ì € ë¶ˆëŸ¬ì˜¤ê±°ë‚˜ ì´¬ì˜í•´ ì£¼ì„¸ìš”.');return}
+ const c=document.createElement('canvas');c.width=P.naturalWidth;c.height=P.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(P,0,0);
+ if(lipState.points)ctx.drawImage($('lipOverlay'),0,0);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.98));if(!blob){alert('ì‚¬ì§„ì„ ì €ì¥í•˜ì§€ ëª»í–ˆì–´ìš”.');return}
+ const name='hwajang-suri-lip-'+Date.now()+'.jpg',f=new File([blob],name,{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);
+};
+
+window.addEventListener('pagehide',()=>stopCamStream());document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('picker').hidden=true;closeCam()}});
+
+const stage=document.querySelector('.stage'),touches=new Map(),gestureMoved=new Map();
+let zoom=1,panX=0,panY=0,pinch=null,lastTap=0;
+function setWorld(){const t='translate('+panX+'px,'+panY+'px) scale('+zoom+')';$('photo').style.transform=t;$('lipOverlay').style.transform=t;$('lipBoundary').style.transform=t;drawBoundary()}
+function resetView(){zoom=1;panX=0;panY=0;pinch=null;touches.clear();gestureMoved.clear();setWorld()}
+stage.addEventListener('pointerdown',e=>{
+ if(!photoURL||e.target.closest('button')||lipState.editing&&e.target.closest('.lip-node'))return;
+ touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});gestureMoved.set(e.pointerId,false);
+ try{stage.setPointerCapture(e.pointerId)}catch(_){}
+ if(touches.size===2){
+ const p=[...touches.values()],dx=p[1].x-p[0].x,dy=p[1].y-p[0].y;
+ pinch={dist:Math.max(1,Math.hypot(dx,dy)),zoom,panX,panY,cx:(p[0].x+p[1].x)/2,cy:(p[0].y+p[1].y)/2};lastTap=0;e.preventDefault();
+ }
+});
+stage.addEventListener('pointermove',e=>{
+ const t=touches.get(e.pointerId);if(!t)return;t.x=e.clientX;t.y=e.clientY;
+ if(Math.hypot(t.x-t.startX,t.y-t.startY)>7)gestureMoved.set(e.pointerId,true);
+ if(touches.size===2&&pinch){
+ const p=[...touches.values()],dist=Math.max(1,Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y));
+ const cx=(p[0].x+p[1].x)/2,cy=(p[0].y+p[1].y)/2;
+ zoom=Math.max(1,Math.min(lipState.editing?12:4,pinch.zoom*dist/pinch.dist));panX=pinch.panX+(cx-pinch.cx);panY=pinch.panY+(cy-pinch.cy);setWorld();e.preventDefault();
+ }
+});
+function endPhotoPointer(e){
+ if(!touches.has(e.pointerId))return;
+ const wasTwo=!!pinch||touches.size>1,moved=gestureMoved.get(e.pointerId);
+ touches.delete(e.pointerId);gestureMoved.delete(e.pointerId);if(touches.size<2)pinch=null;
+ if(!wasTwo&&!moved&&e.type!=='pointercancel'){const now=Date.now();if(now-lastTap<330){panelOpen=false;$('color-panel').hidden=true;render();lastTap=0}else lastTap=now}else lastTap=0;
+}
+stage.addEventListener('pointerup',endPhotoPointer);stage.addEventListener('pointercancel',endPhotoPointer);
+stage.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+['contextmenu','selectstart','dragstart'].forEach(ev=>stage.addEventListener(ev,e=>e.preventDefault()));
+
+const LIP_OUTER=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146];
+const LIP_INNER=[78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95];
+let mouthMode='auto',boundaryMouthBackup='auto';
+function lipMouthClosed(points,w,h,mode=mouthMode){
+ if(mode==='closed')return true;if(mode==='open')return false;
+ const width=Math.hypot((points[78].x-points[308].x)*w,(points[78].y-points[308].y)*h);if(width<1)return false;
+ const gaps=[];for(let i=1;i<10;i++){const a=points[LIP_INNER[i]],b=points[LIP_INNER[20-i]];gaps.push(Math.hypot((a.x-b.x)*w,(a.y-b.y)*h)/width)}
+ gaps.sort((a,b)=>a-b);return gaps[4]<=.012&&gaps[8]<=.025;
+}
+function lipContourPoints(points,w,h,mode=mouthMode){
+ if(!lipMouthClosed(points,w,h,mode))return points;
+ const result=points.map(p=>({...p}));for(let i=1;i<10;i++){const a=LIP_INNER[i],b=LIP_INNER[20-i],mid={x:(points[a].x+points[b].x)/2,y:(points[a].y+points[b].y)/2};result[a]={...result[a],...mid};result[b]={...result[b],...mid}}return result;
+}
+function syncMouthMode(){document.querySelectorAll('[data-mouth-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mouthMode===mouthMode)))}
+function lipStatus(text){$('lipDetection').hidden=false;$('lipDetection').textContent=text}
+async function getLipModel(){
+ if(lipState.model)return lipState.model;
+ if(!lipState.promise)lipState.promise=(async()=>{
+ const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+ const {FaceLandmarker,FilesetResolver}=await import(root+'/vision_bundle.mjs');
+ const files=await FilesetResolver.forVisionTasks(root+'/wasm');
+ const model=await FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.5,minFacePresenceConfidence:.5});
+ lipState.model=model;return model;
+ })().catch(e=>{lipState.promise=null;throw e});
+ return lipState.promise;
+}
+
+function loadLipScript(url,ready){
+ if(ready())return Promise.resolve();
+ return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.crossOrigin='anonymous';const timer=setTimeout(()=>{script.remove();reject(new Error('SCRIPT_TIMEOUT'))},25000);script.onload=()=>{clearTimeout(timer);ready()?resolve():reject(new Error('SCRIPT_INIT'))};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('SCRIPT_LOAD'))};document.head.append(script)});
+}
+let alternativeLipModel=null,alternativeLipPromise=null;
+async function alternativeLipDetect(input){
+ if(!alternativeLipPromise)alternativeLipPromise=(async()=>{
+ await loadLipScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',()=>!!window.tf);
+ await window.tf.setBackend('cpu');await window.tf.ready();
+ await loadLipScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/face-detection@1.0.3/dist/face-detection.min.js',()=>!!window.faceDetection);
+ await loadLipScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection@1.0.6/dist/face-landmarks-detection.min.js',()=>!!window.faceLandmarksDetection);
+ alternativeLipModel=await window.faceLandmarksDetection.createDetector(window.faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh,{runtime:'tfjs',refineLandmarks:false,maxFaces:1});
+ return alternativeLipModel;
+ })().catch(e=>{alternativeLipPromise=null;throw e});
+ const model=await alternativeLipPromise,faces=await model.estimateFaces(input,{flipHorizontal:false,staticImageMode:true});
+ return faces[0]?.keypoints.map(p=>({x:p.x/input.width,y:p.y/input.height,z:(p.z||0)/input.width}));
+}
+let lipWorker=null,lipWorkerSeq=0;
+function stopLipWorker(){if(lipWorker){lipWorker.terminate();lipWorker=null}}
+async function automaticLipPoints(input,token){
+ stopLipWorker();
+ const code="self.onmessage=async e=>{\n const {id,width,height,pixels}=e.data;let model;\n try{\n const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';\n const {FaceLandmarker,FilesetResolver}=await import(root+'/vision_bundle.mjs');\n const files=await FilesetResolver.forVisionTasks(root+'/wasm');\n const canvas=new OffscreenCanvas(width,height),ctx=canvas.getContext('2d'),rgb=new Uint8Array(pixels),rgba=new Uint8ClampedArray(width*height*4);\n for(let i=0,j=0;i<rgb.length;i+=3,j+=4){rgba[j]=rgb[i];rgba[j+1]=rgb[i+1];rgba[j+2]=rgb[i+2];rgba[j+3]=255}\n ctx.putImageData(new ImageData(rgba,width,height),0,0);\n model=await FaceLandmarker.createFromOptions(files,{canvas:new OffscreenCanvas(1,1),baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.4,minFacePresenceConfidence:.4});\n const result=model.detect(canvas);self.postMessage({id,points:result.faceLandmarks?.[0]||null});\n }catch(err){self.postMessage({id,error:String(err.message||err)})}finally{try{model?.close()}catch(_){}}\n};",u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));lipWorker=new Worker(u);URL.revokeObjectURL(u);
+ const worker=lipWorker,id=++lipWorkerSeq,rgba=input.getContext('2d').getImageData(0,0,input.width,input.height).data,rgb=new Uint8Array(input.width*input.height*3);
+ for(let i=0,j=0;i<rgba.length;i+=4){rgb[j++]=rgba[i];rgb[j++]=rgba[i+1];rgb[j++]=rgba[i+2]}
+ return await new Promise((resolve,reject)=>{
+ const timer=setTimeout(()=>{worker.terminate();if(lipWorker===worker)lipWorker=null;reject(new Error('ì¸ì‹ ì‹œê°„ ì´ˆê³¼'))},25000);
+ worker.onmessage=e=>{if(e.data.id!==id)return;clearTimeout(timer);worker.terminate();if(lipWorker===worker)lipWorker=null;if(e.data.error)reject(new Error(e.data.error));else if(!e.data.points)reject(new Error('NO_FACE'));else resolve(e.data.points)};
+ worker.onerror=e=>{clearTimeout(timer);worker.terminate();if(lipWorker===worker)lipWorker=null;reject(new Error(e.message||'ì…ìˆ  ì¸ì‹ ì‹¤í–‰ ì‹¤íŒ¨'))};
+ worker.postMessage({id,width:input.width,height:input.height,pixels:rgb.buffer},[rgb.buffer]);
+ });
+}
+// A second AI pass on an original-resolution FACE crop. No colour comparison,
+// contour expansion, mirroring or left-specific displacement is used.
+function lipFaceCrop(points,w,h){
+ const face=points.slice(0,468).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+ if(face.length<100)return null;
+ const left=Math.min(...face.map(p=>p.x))*w,right=Math.max(...face.map(p=>p.x))*w,top=Math.min(...face.map(p=>p.y))*h,bottom=Math.max(...face.map(p=>p.y))*h;
+ const fw=right-left,fh=bottom-top;if(fw<20||fh<20)return null;
+ const x=Math.max(0,Math.floor(left-fw*.25)),y=Math.max(0,Math.floor(top-fh*.22));
+ const cw=Math.min(w,Math.ceil(right+fw*.25))-x,ch=Math.min(h,Math.ceil(bottom+fh*.22))-y;
+ return {x,y,w:cw,h:ch};
+}
+function remapLipCrop(points,crop,w,h){return points.map(p=>({...p,x:(crop.x+p.x*crop.w)/w,y:(crop.y+p.y*crop.h)/h,z:(p.z||0)*crop.w/w}))}
+function validLipRefinement(first,next,w,h){
+ if(!next||next.length<468)return false;
+ const ids=[...LIP_OUTER,...LIP_INNER];
+ if(ids.some(i=>!next[i]||!Number.isFinite(next[i].x)||!Number.isFinite(next[i].y)||next[i].x<0||next[i].x>1||next[i].y<0||next[i].y>1))return false;
+ const width=ps=>Math.hypot((ps[61].x-ps[291].x)*w,(ps[61].y-ps[291].y)*h),base=width(first),ratio=width(next)/base;
+ return base>1&&ratio>.75&&ratio<1.25&&ids.every(i=>Math.hypot((first[i].x-next[i].x)*w,(first[i].y-next[i].y)*h)<base*.12);
+}
+async function refineLipsWithFaceCrop(points,token,source){
+ if(token!==lipState.token||source!==P.src)return points;
+ const crop=lipFaceCrop(points,P.naturalWidth,P.naturalHeight);if(!crop)return points;
+ const c=document.createElement('canvas'),r=Math.min(1,1200/Math.max(crop.w,crop.h));c.width=Math.max(1,Math.round(crop.w*r));c.height=Math.max(1,Math.round(crop.h*r));
+ c.getContext('2d').drawImage(P,crop.x,crop.y,crop.w,crop.h,0,0,c.width,c.height);
+ lipStatus('ì–¼êµ´ì„ í™•ëŒ€í•´ AIë¡œ ë‹¤ì‹œ ì¸ì‹ ì¤‘ì´ì—ìš”.');
+ try{
+  const result=await automaticLipPoints(c,token);
+  if(token!==lipState.token||source!==P.src)return points;
+  const next=remapLipCrop(result,crop,P.naturalWidth,P.naturalHeight);
+  if(!validLipRefinement(points,next,P.naturalWidth,P.naturalHeight)){console.info('Face-crop pass rejected: retain first AI result');return points}
+  return points.map((p,i)=>LIP_OUTER.includes(i)||LIP_INNER.includes(i)?{...next[i]}:{...p});
+ }catch(e){console.warn('Face-crop AI unavailable: retain first AI result',e);return points}
+}
+
+// Local geometric trial correction requested for the screen-left lower outline.
+// Uses landmark geometry only; no image pixels, colour comparison, or mirroring.
+// Apply once to automatic results. Editing and reset use this same corrected contour.
+function correctLowerLeftLipOutline(points,w,h){
+ const result=points.map(p=>({...p}));
+ if(!(w>0&&h>0)||LIP_OUTER.some(id=>!points[id]||!Number.isFinite(points[id].x)||!Number.isFinite(points[id].y)))return result;
+ const outer=LIP_OUTER.map(id=>({x:points[id].x*w,y:points[id].y*h}));
+ const left=Math.min(outer[0].x,outer[10].x),right=Math.max(outer[0].x,outer[10].x),width=right-left;
+ const height=Math.max(...outer.map(p=>p.y))-Math.min(...outer.map(p=>p.y));
+ if(width<2||height<1)return result;
+ const center={x:outer.reduce((sum,p)=>sum+p.x,0)/20,y:outer.reduce((sum,p)=>sum+p.y,0)/20};
+ const amount=Math.min(width*.032,height*.16);
+ for(let i=11;i<20;i++){
+  const p=outer[i],u=(p.x-left)/width;if(u<=0||u>=.5)continue;
+  const weight=Math.sin(Math.PI*u/.5)**2,prev=outer[(i+19)%20],next=outer[(i+1)%20];
+  let nx=next.y-prev.y,ny=prev.x-next.x;const length=Math.hypot(nx,ny);if(length<1e-6)continue;
+  nx/=length;ny/=length;if(nx*(p.x-center.x)+ny*(p.y-center.y)<0){nx=-nx;ny=-ny}
+  result[LIP_OUTER[i]].x+=nx*amount*weight/w;result[LIP_OUTER[i]].y+=ny*amount*weight/h;
+ }
+ return result;
+}
+
+async function detectLips(){
+ stopLipWorker();mouthMode='auto';syncMouthMode();const token=++lipState.token,source=P.src;lipState.manualCorners=null;$('boundaryToggle').disabled=false;$('boundaryToggle').textContent='ì…ìˆ  ì˜ì—­ ì§ì ‘ ì§€ì •';$('manualLip').hidden=false;lipState.points=null;lipState.originalPoints=null;lipState.history=[];lipState.editing=false;$('boundaryTools').hidden=false;$('lipBoundary').replaceChildren();lipState.compare=false;$('lipCompare').hidden=true;$('lipCompare').setAttribute('aria-pressed','false');$('lipRetry').hidden=true;
+ const overlay=$('lipOverlay');overlay.width=P.naturalWidth;overlay.height=P.naturalHeight;overlay.style.visibility='visible';lipStatus('ì…ìˆ  ìë™ ì¸ì‹ ì¤‘ Â· ê¸°ë‹¤ë¦¬ì§€ ì•Šê³  ì•„ë˜ ë²„íŠ¼ìœ¼ë¡œ ì§ì ‘ ì§€ì •í•  ìˆ˜ë„ ìˆì–´ìš”.');
+ try{
+ const input=document.createElement('canvas'),ratio=Math.min(1,800/Math.max(P.naturalWidth,P.naturalHeight));input.width=Math.round(P.naturalWidth*ratio);input.height=Math.round(P.naturalHeight*ratio);input.getContext('2d').drawImage(P,0,0,input.width,input.height);
+ await new Promise(r=>requestAnimationFrame(r));
+ let points=await automaticLipPoints(input,token);if(token!==lipState.token||source!==P.src)return;if(!points)throw new Error('NO_FACE');
+ points=await refineLipsWithFaceCrop(points,token,source);if(token!==lipState.token||source!==P.src)return;
+ // Apply the bounded lower-left geometric correction once after AI refinement.
+ const expanded=correctLowerLeftLipOutline(points,P.naturalWidth,P.naturalHeight);lipState.points=expanded;lipState.originalPoints=expanded.map(p=>({...p}));$('boundaryToggle').disabled=false;$('boundaryTools').hidden=false;syncBoundaryButtons();$('lipCompare').hidden=false;lipStatus('AI ì¸ì‹ + ì™¼ìª½ ì•„ë˜ ìœ¤ê³½ ë³´ì • ì™„ë£Œ Â· ìƒ‰ìƒ ê²½ê³„ ë³´ì • OFF Â· ìœ„ì—ì„œ ì»¬ëŸ¬ë¥¼ ì„ íƒí•´ ì£¼ì„¸ìš”.');try{paintLips()}catch(err){console.error('ì…ìˆ  ì»¬ëŸ¬ í‘œì‹œ ì˜¤ë¥˜',err);lipStatus('ì…ìˆ ì€ ì¸ì‹í–ˆì–´ìš”. ì»¬ëŸ¬ë¥¼ ë‹¤ì‹œ ì„ íƒí•´ ì£¼ì„¸ìš”.')}
+ }catch(e){if(token!==lipState.token)return;lipState.points=null;$('boundaryToggle').disabled=false;$('manualLip').hidden=false;$('boundaryTools').hidden=false;syncBoundaryButtons();lipStatus(e.message==='NO_FACE'?'ì…ìˆ ì„ ì°¾ì§€ ëª»í–ˆì–´ìš”. ì…ìˆ ì´ ì„ ëª…í•˜ê²Œ ë³´ì´ëŠ” ì–¼êµ´ ì‚¬ì§„ìœ¼ë¡œ ë‹¤ì‹œ ì‹œë„í•´ ì£¼ì„¸ìš”.':'ì…ìˆ  ì¸ì‹ ê¸°ëŠ¥ì„ ë¶ˆëŸ¬ì˜¤ì§€ ëª»í–ˆì–´ìš”. ì¸í„°ë„· ì—°ê²°ì„ í™•ì¸í•œ ë’¤ ë‹¤ì‹œ ì¸ì‹í•´ ì£¼ì„¸ìš”.');$('lipRetry').hidden=false;console.warn('Lip detection:',e)}
+}
+function lipCurveSegments(ids,points,w,h,ox=0,oy=0){
+ const p=ids.map(id=>({x:points[id].x*w-ox,y:points[id].y*h-oy})),n=p.length;
+ return p.map((a,i)=>{const prev=p[(i+n-1)%n],b=p[(i+1)%n],next=p[(i+2)%n],k=.9/6;
+ return {a,b,c1:{x:a.x+(b.x-prev.x)*k,y:a.y+(b.y-prev.y)*k},c2:{x:b.x-(next.x-a.x)*k,y:b.y-(next.y-a.y)*k}}});
+}
+function lipPolygon(ctx,ids,points,w,h,ox,oy){const parts=lipCurveSegments(ids,points,w,h,ox,oy);ctx.moveTo(parts[0].a.x,parts[0].a.y);for(const p of parts)ctx.bezierCurveTo(p.c1.x,p.c1.y,p.c2.x,p.c2.y,p.b.x,p.b.y);ctx.closePath()}
+function lipCurvePath(ids,points,w,h){const p=lipCurveSegments(ids,points,w,h);return 'M'+p[0].a.x+' '+p[0].a.y+p.map(q=>' C'+q.c1.x+' '+q.c1.y+' '+q.c2.x+' '+q.c2.y+' '+q.b.x+' '+q.b.y).join('')+' Z'}
+function featherLipMask(rgba,w,h,radius,edgeStrength=0){
+ const d=new Float32Array(w*h),far=w+h,diag=Math.SQRT2;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;d[i]=(rgba[i*4+3]<128||x===0||y===0||x===w-1||y===h-1)?0:far}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=d[i];if(x)v=Math.min(v,d[i-1]+1);if(y){v=Math.min(v,d[i-w]+1);if(x)v=Math.min(v,d[i-w-1]+diag);if(x<w-1)v=Math.min(v,d[i-w+1]+diag)}d[i]=v}
+ for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let v=d[i];if(x<w-1)v=Math.min(v,d[i+1]+1);if(y<h-1){v=Math.min(v,d[i+w]+1);if(x)v=Math.min(v,d[i+w-1]+diag);if(x<w-1)v=Math.min(v,d[i+w+1]+diag)}d[i]=v}
+ for(let i=0;i<d.length;i++){const t=Math.max(0,Math.min(1,d[i]/Math.max(1,radius)));rgba[i*4+3]=Math.round(rgba[i*4+3]*(edgeStrength+(1-edgeStrength)*t*t*(3-2*t)))}
+ return rgba;
+}
+function hexRGB(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+function outerMarkerRadius(points,width){
+ const xs=LIP_OUTER.map(id=>points[id].x);
+ return (Math.max(...xs)-Math.min(...xs))*width*.012;
+}
+function softenLipAlphaAgain(rgba,w,h,sigma){
+ const radius=Math.max(1,Math.ceil(sigma*3)),kernel=new Float32Array(radius*2+1),tmp=new Float32Array(w*h),out=new Uint8ClampedArray(rgba);let sum=0;
+ for(let k=-radius;k<=radius;k++){const v=Math.exp(-(k*k)/(2*sigma*sigma));kernel[k+radius]=v;sum+=v}
+ for(let i=0;i<kernel.length;i++)kernel[i]/=sum;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let k=-radius;k<=radius;k++){const xx=x+k;if(xx>=0&&xx<w)v+=rgba[(y*w+xx)*4+3]*kernel[k+radius]}tmp[y*w+x]=v}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let k=-radius;k<=radius;k++){const yy=y+k;if(yy>=0&&yy<h)v+=tmp[yy*w+x]*kernel[k+radius]}out[(y*w+x)*4+3]=Math.round(v)}
+ return out;
+}
+// Symmetric, short transition at the mouth opening. Do not erase an extra
+// lip-side strip: the original inward-only feather exposed an uncoloured rim.
+function softenInnerLipMask(rgba,w,h,lipWidth,lipHeight){
+ const sigma=Math.max(.45,Math.min(lipWidth*.002,lipHeight*.012));
+ return softenLipAlphaAgain(rgba,w,h,sigma);
+}
+function makeInnerLipAccent(points,w,h,x0,y0,rw,rh){
+ // Follow the curved mouth seam and the local upper/lower lip thickness.
+ const bounds=ids=>{
+  const top=new Float32Array(rw).fill(Infinity),bottom=new Float32Array(rw).fill(-Infinity);
+  for(const q of lipCurveSegments(ids,points,w,h)){
+   let prev=q.a;
+   for(let j=1;j<=32;j++){
+    const t=j/32,v=1-t,next={x:v*v*v*q.a.x+3*v*v*t*q.c1.x+3*v*t*t*q.c2.x+t*t*t*q.b.x,y:v*v*v*q.a.y+3*v*v*t*q.c1.y+3*v*t*t*q.c2.y+t*t*t*q.b.y};
+    const lo=Math.max(0,Math.ceil(Math.min(prev.x,next.x)-x0-.5)),hi=Math.min(rw-1,Math.floor(Math.max(prev.x,next.x)-x0-.5));
+    for(let x=lo;x<=hi;x++){
+     const u=Math.abs(next.x-prev.x)<1e-6?.5:(x0+x+.5-prev.x)/(next.x-prev.x),y=prev.y+(next.y-prev.y)*u;
+     top[x]=Math.min(top[x],y);bottom[x]=Math.max(bottom[x],y);
+    }
+    prev=next;
+   }
+  }
+  return {top,bottom};
+ };
+ const outer=bounds(LIP_OUTER),inner=bounds(LIP_INNER),mask=new Float32Array(rw*rh);
+ const left=Math.min(...LIP_INNER.map(i=>points[i].x))*w,right=Math.max(...LIP_INNER.map(i=>points[i].x))*w;
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ for(let x=0;x<rw;x++){
+  if(!Number.isFinite(inner.top[x])||!Number.isFinite(outer.top[x]))continue;
+  const side=smooth(Math.min(x0+x+.5-left,right-x0-x-.5)/Math.max(1,(right-left)*.15));
+  for(let y=0;y<rh;y++){
+   const py=y0+y+.5,above=py<(inner.top[x]+inner.bottom[x])/2,seam=above?inner.top[x]:inner.bottom[x],edge=above?outer.top[x]:outer.bottom[x];
+   const depth=Math.max(0,(above?seam-py:py-seam)/Math.max(1,Math.abs(edge-seam)));
+   // Upper accent stays narrow; the thicker lower lip carries pigment farther down.
+   // Upper lip: no solid band; spread the fade across the entire 65% extent.
+   // Lower lip retains its approved 18% core and 90% extent.
+   const pointFade=above?Math.pow(Math.max(0,1-depth/.65),1.35):1-smooth((depth-.18)/(.90-.18));
+   mask[y*rw+x]=side*pointFade;
+  }
+ }
+ return mask;
+}
+function paintLips(){
+ if(!P.naturalWidth)return;
+ if(!lipState.points){const out=$('lipOverlay');out.getContext('2d').clearRect(0,0,out.width,out.height);return}
+ const w=P.naturalWidth,h=P.naturalHeight,points=lipContourPoints(lipState.points,w,h),out=$('lipOverlay'),ctx=out.getContext('2d');ctx.clearRect(0,0,w,h);
+ const active=['í†¤ì—…','ë² ì´ìŠ¤','í¬ì¸íŠ¸'].filter(kind=>lipState.applied[kind]).map(kind=>{const hex=lipState.applied[kind];return {kind,rgb:hexRGB(hex)}});if(!active.length){lipStatus('ì…ìˆ  ì˜ì—­ ì¤€ë¹„ ì™„ë£Œ Â· ìœ„ì—ì„œ ì»¬ëŸ¬ë¥¼ ì„ íƒí•´ ì£¼ì„¸ìš”.');return}
+ const ps=LIP_OUTER.map(i=>points[i]),lipWidth=(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)))*w,lipHeight=(Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)))*h;
+ const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2),x0=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.x))*w)-pad),y0=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.y))*h)-pad);
+ const rw=Math.min(w-x0,Math.ceil(Math.max(...ps.map(p=>p.x))*w)-x0+pad),rh=Math.min(h-y0,Math.ceil(Math.max(...ps.map(p=>p.y))*h)-y0+pad);if(rw<2||rh<2)return;
+ const makeMask=()=>{const c=document.createElement('canvas');c.width=rw;c.height=rh;return c};
+ const outer=makeMask(),m=outer.getContext('2d');m.beginPath();lipPolygon(m,LIP_OUTER,points,w,h,x0,y0);m.fillStyle='#fff';m.fill();
+ m.strokeStyle='#fff';m.lineWidth=2*outerMarkerRadius(points,w);m.lineJoin='round';m.stroke();
+ const rawOuter=m.getImageData(0,0,rw,rh).data;
+ // Sample 9 reaches 60% coverage at the outside edge of the visible handles.
+ const softOuter=featherLipMask(rawOuter,rw,rh,Math.max(1,lipHeight*.25),.60);
+ const inner=makeMask(),ic=inner.getContext('2d');ic.fillStyle='#fff';ic.fillRect(0,0,rw,rh);ic.globalCompositeOperation='destination-out';ic.beginPath();lipPolygon(ic,LIP_INNER,points,w,h,x0,y0);ic.fill();
+ const rawInner=ic.getImageData(0,0,rw,rh).data;
+ const statisticsInner=featherLipMask(new Uint8ClampedArray(rawInner),rw,rh,Math.max(1,lipWidth*.007));
+ const softInner=softenInnerLipMask(rawInner,rw,rh,lipWidth,lipHeight);
+ const c=makeMask(),z=c.getContext('2d');z.drawImage(P,x0,y0,rw,rh,0,0,rw,rh);const pixels=z.getImageData(0,0,rw,rh),data=pixels.data;
+ // Estimate only the median source lightness inside the existing AI mask.
+ // This statistic supplies texture, never boundary detection or expansion.
+ const lightness=new Float32Array(rw*rh),histogram=new Uint32Array(256);let count=0;
+ for(let i=0;i<data.length;i+=4){
+  const L=suriLipColor.rgbToOklab(data.subarray(i,i+3))[0];lightness[i/4]=L;
+  if(softOuter[i+3]>160&&statisticsInner[i+3]>160){histogram[Math.max(0,Math.min(255,Math.round(L*255)))]++;count++;}
+ }
+ let middle=0,total=0;for(;middle<255;middle++){total+=histogram[middle];if(total>=Math.max(1,count/2))break;}
+ const sourceMid=count?middle/255:.5;
+ // Full slider travel corresponds to 70% of the original pigment mix.
+ const layers=active.map(o=>({...o,shade:suriLipColor.createPigmentShader(o.rgb,sourceMid),
+  layerStrength:0.70*Math.max(0,Math.min(1,(lipStrengths[o.kind]??lipState.strength)/100))}));
+ const innerAccent=active.some(o=>o.kind==='í¬ì¸íŠ¸')?makeInnerLipAccent(points,w,h,x0,y0,rw,rh):null;
+ for(let i=0;i<data.length;i+=4){
+  let alpha=softOuter[i+3]/255*softInner[i+3]/255;if(alpha===0){data[i+3]=0;continue}
+  for(const {kind,shade,layerStrength} of layers){
+   let amount=layerStrength*lipLayerVisibility(kind,x0+(i/4)%rw,y0+Math.floor(i/4/rw),w,h);
+   if(kind==='í¬ì¸íŠ¸')amount*=innerAccent[i/4];
+   const target=shade(lightness[i/4]);
+   for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
+  }
+  data[i+3]=Math.round(alpha*255);
+ }
+ ctx.putImageData(pixels,x0,y0);out.style.visibility=lipState.compare?'hidden':'visible';lipStatus('ì…ìˆ  ì˜ì—­ì— ì»¬ëŸ¬ ì ìš© ì¤‘');
+}
+$('lipRetry').onclick=()=>detectLips();
+$('lipStrength').oninput=e=>{lipState.strength=Number(e.target.value);$('lipStrengthValue').value=lipState.strength+'%';paintLips()};
+function showLipOriginal(on){
+ lipState.compare=on;$('lipOverlay').style.visibility=on?'hidden':'visible';
+ $('lipCompare').setAttribute('aria-pressed',String(on));
+}
+$('lipCompare').onpointerdown=e=>{e.preventDefault();$('lipCompare').setPointerCapture(e.pointerId);showLipOriginal(true)};
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('lipCompare').addEventListener(event,()=>showLipOriginal(false));
+$('lipCompare').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();showLipOriginal(true)}};
+$('lipCompare').onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();showLipOriginal(false)}};
+$('lipCompare').onblur=()=>showLipOriginal(false);
+window.addEventListener('blur',()=>showLipOriginal(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)showLipOriginal(false)});
+$('lipCompare').oncontextmenu=e=>e.preventDefault();
+
+function syncBoundaryButtons(){
+ $('boundaryToggle').textContent=lipState.editing?'ê²½ê³„ ì™„ë£Œ':'ì…ìˆ  ì˜ì—­ ì¡°ì •';
+ $('boundaryUndo').hidden=!lipState.editing;$('boundaryReset').hidden=!lipState.editing;
+ $('boundaryUndo').disabled=!lipState.history.length;
+}
+let boundaryHandles=[];
+function boundaryHandlePosition(ids,index,points,w,h,screenScale){
+ const id=ids[index],p=points[id],upper=index<10,corner=index===0||index===10;
+ let dx=0;
+ if(ids===LIP_INNER&&!corner&&!lipMouthClosed(points,w,h)){
+  const other=points[ids[20-index]],gap=Math.hypot((p.x-other.x)*w,(p.y-other.y)*h)*screenScale;
+  if(gap<20)dx=(upper?-8:8)/screenScale;
+ }
+ if(lipDrag&&lipDrag.id===id)dx=lipDrag.visualDX;
+ return {id,x:p.x*w+dx,y:p.y*h,dx,color:corner?'#ffffff':upper?'#f17aa7':'#50c8e5',label:corner?'ì…ê¼¬ë¦¬':upper?'ìœ—ì…ìˆ ':'ì•„ë«ì…ìˆ '};
+}
+function drawBoundary(){
+ const svg=$('lipBoundary');boundaryHandles=[];if(!lipState.editing||!lipState.points){svg.replaceChildren();return}
+ const w=P.naturalWidth,h=P.naturalHeight,fit=Math.min(stage.clientWidth/w,stage.clientHeight/h),scale=fit*zoom,displayPoints=lipContourPoints(lipState.points,w,h),closed=lipMouthClosed(lipState.points,w,h);
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.replaceChildren();
+ for(const ids of [LIP_OUTER,LIP_INNER]){
+  for(let index=0;index<ids.length;index++){
+   if(closed&&ids===LIP_INNER&&index>10)continue;
+   const handle=boundaryHandlePosition(ids,index,displayPoints,w,h,scale),p=displayPoints[handle.id];boundaryHandles.push(handle);
+   if(handle.dx){const line=document.createElementNS(svg.namespaceURI,'line');line.setAttribute('x1',p.x*w);line.setAttribute('y1',p.y*h);line.setAttribute('x2',handle.x);line.setAttribute('y2',handle.y);line.setAttribute('stroke',handle.color);line.setAttribute('stroke-width',.8/scale);line.style.pointerEvents='none';svg.append(line)}
+   const node=document.createElementNS(svg.namespaceURI,'circle');node.setAttribute('cx',handle.x);node.setAttribute('cy',handle.y);node.setAttribute('r',12/scale);node.setAttribute('fill','transparent');node.setAttribute('class','lip-node');node.dataset.point=String(handle.id);node.setAttribute('aria-label',handle.label+(ids===LIP_INNER?' ì•ˆìª½':' ë°”ê¹¥')+' ì¡°ì ˆì ');svg.append(node);
+   const markerRadius=ids===LIP_OUTER?outerMarkerRadius(displayPoints,w):3.8/scale;
+   const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',handle.x);dot.setAttribute('cy',handle.y);dot.setAttribute('r',markerRadius*17/19);dot.setAttribute('fill',handle.color);dot.setAttribute('stroke','#ffffff');dot.setAttribute('stroke-width',markerRadius*4/19);dot.style.pointerEvents='none';svg.append(dot);
+  }
+ }
+}
+
+let lipDrag=null,boundaryBackup=null,boundaryView=null;
+// Cancel native WebKit sheet/scroll gestures before a node drag can start.
+for(const eventName of ['touchstart','touchmove']){
+ $('lipBoundary').addEventListener(eventName,e=>{
+  if(lipState.editing&&(lipDrag||e.target.closest('.lip-node'))&&e.cancelable)e.preventDefault();
+ },{passive:false,capture:true});
+}
+$('lipBoundary').addEventListener('pointerdown',e=>{
+ if(e.target.dataset.point===undefined)return;
+ const startPoint=manualPhotoPoint(e),fit=Math.min(stage.clientWidth/P.naturalWidth,stage.clientHeight/P.naturalHeight);
+ const nearest=boundaryHandles.reduce((best,p)=>{const d=Math.hypot(p.x-startPoint.x*P.naturalWidth,p.y-startPoint.y*P.naturalHeight)*fit*zoom;return !best||d<best.distance?{...p,distance:d}:best},null);
+ if(!nearest||nearest.distance>14)return;
+ const id=nearest.id;e.preventDefault();e.stopPropagation();
+ touches.clear();gestureMoved.clear();pinch=null;
+ lipDrag={id:Number(id),pointer:e.pointerId,visualDX:nearest.dx,closed:lipMouthClosed(lipState.points,P.naturalWidth,P.naturalHeight),offsetX:nearest.x/P.naturalWidth-nearest.dx/P.naturalWidth-startPoint.x,offsetY:nearest.y/P.naturalHeight-startPoint.y};showLipLens(e);$('lipBoundary').setPointerCapture(e.pointerId);syncBoundaryButtons();
+});
+$('lipBoundary').addEventListener('pointermove',e=>{
+ if(!lipDrag||lipDrag.pointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();
+ const rect=stage.getBoundingClientRect(),sw=stage.clientWidth,sh=stage.clientHeight,w=P.naturalWidth,h=P.naturalHeight,fit=Math.min(sw/w,sh/h),rw=w*fit,rh=h*fit;
+ const x=((e.clientX-rect.left-sw/2-panX)/zoom+sw/2-(sw-rw)/2)/rw;
+ const y=((e.clientY-rect.top-sh/2-panY)/zoom+sh/2-(sh-rh)/2)/rh;
+ const nextX=Math.max(0,Math.min(1,x+lipDrag.offsetX)),nextY=Math.max(0,Math.min(1,y+lipDrag.offsetY));
+ const previous=lipState.points[lipDrag.id];
+ if(Math.abs(nextX-previous.x)+Math.abs(nextY-previous.y)<1e-8)return;
+ if(!lipDrag.changed){lipState.history.push(captureLipWork());lipDrag.changed=true;syncBoundaryButtons()}
+ lipState.points[lipDrag.id]={...previous,x:nextX,y:nextY};
+ if(lipDrag.closed){const i=LIP_INNER.indexOf(lipDrag.id);if(i>0&&i!==10){const other=LIP_INNER[20-i];lipState.points[other]={...lipState.points[other],x:lipState.points[lipDrag.id].x,y:lipState.points[lipDrag.id].y}}}
+ drawBoundary();scheduleLipPaint();showLipLens(e);
+});
+function endBoundary(e){if(lipDrag&&lipDrag.pointer===e.pointerId){if(e.cancelable)e.preventDefault();lipDrag=null;hideLipLens();drawBoundary();e.stopPropagation()}}
+$('lipBoundary').addEventListener('pointerup',endBoundary);$('lipBoundary').addEventListener('pointercancel',endBoundary);
+function finishBoundary(accept){
+ hideLipLens();lipDrag=null;touches.clear();gestureMoved.clear();pinch=null;
+ if(accept){for(const edit of lipState.history)lipWorkHistory.push(edit)}
+ lipState.history=[];
+ if(!accept&&boundaryBackup){lipState.points=boundaryBackup.map(p=>({...p}));mouthMode=boundaryMouthBackup;syncMouthMode()}
+ lipState.editing=false;document.querySelector('.app').classList.remove('boundary-edit');$('boundaryFooter').hidden=true;
+ if(boundaryView){zoom=boundaryView.zoom;panX=boundaryView.panX;panY=boundaryView.panY}
+ syncBoundaryButtons();setWorld();paintLips();boundaryBackup=null;
+}
+$('boundaryToggle').onclick=()=>{
+ if(lipState.manualCorners){lipState.manualCorners=null;syncBoundaryButtons();lipStatus('ì§ì ‘ ì§€ì •ì„ ì·¨ì†Œí–ˆì–´ìš”. ë‹¤ì‹œ ì¸ì‹í•˜ê±°ë‚˜ ì…ìˆ  ì˜ì—­ ì¡°ì •ì„ ëˆŒëŸ¬ ì£¼ì„¸ìš”.');return}
+ if(!lipState.points){beginManualLip();return}
+ boundaryMouthBackup=mouthMode;boundaryBackup=lipState.points.map(p=>({...p}));boundaryView={zoom,panX,panY};lipState.editing=true;lipState.history=[];
+ document.querySelector('.app').classList.add('boundary-edit');$('boundaryFooter').hidden=false;syncBoundaryButtons();
+ requestAnimationFrame(()=>{if(!lipState.editing||!lipState.points)return;const ps=LIP_OUTER.map(i=>lipState.points[i]),cx=(Math.min(...ps.map(p=>p.x))+Math.max(...ps.map(p=>p.x)))/2,cy=(Math.min(...ps.map(p=>p.y))+Math.max(...ps.map(p=>p.y)))/2;
+ const sw=stage.clientWidth,sh=stage.clientHeight,fit=Math.min(sw/P.naturalWidth,sh/P.naturalHeight),rw=P.naturalWidth*fit,rh=P.naturalHeight*fit;
+ const lipW=Math.max(1,(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>pm«ëŒ+Š×®º+º$zzb¥âç‚’’’§'r’ÆÆ—ƒÔÖF‚æÖ‚ƒÂ„ÖF‚æÖ‚‚ââç2æÖ‡Óçç’’’ÔÖF‚æÖ–â‚ââç2æÖ‡Óçç’’’’§&‚“°¢¦ööÓÔÖF‚æÖ‚ƒÄÖF‚æÖ–âƒ"Ç7r¢ãƒ"öÆ—rÇ6‚¢ãSRöÆ—‚’“°¢åƒÒÒ†7‚ÒãR’§'r§¦ööÓ·å“ÒÒ†7’ÒãR’§&‚§¦ööÓ·6WEv÷&ÆB‚“°¢Ò“°§Ó°¢B‚v&÷VæF'”6æ6VÂr’æöæ6Æ–6³Ò‚“Óæf–æ—6„&÷VæF'’†fÇ6R“°¢B‚v&÷VæF'”FöæRr’æöæ6Æ–6³Ò‚“Óæf–æ—6„&÷VæF'’‡G'VR“°¢B‚v&÷VæF'•VæFòr’æöæ6Æ–6³Ò‚“Óç°¢6öç7BVF—CÖÆ—7FFRæ†—7F÷'’ç÷‚“°¢–b‚VF—B—&WGW&ã°¢Æ—7FFRçö–çG3ÖVF—Bçö–çG3¶Ö÷WF„ÖöFSÖVF—BæÖ÷WF„ÖöFS°¢7–æ4Ö÷WF„ÖöFR‚“¶G&t&÷VæF'’‚“·–çDÆ—2‚“·7–æ4&÷VæF'”'WGFöç2‚“°§Ó°¢B‚v&÷VæF'•&W6WBr’æöæ6Æ–6³Ò‚“Óç¶–b†Æ—7FFRæ÷&–v–æÅö–çG2—¶Æ—7FFRæ†—7F÷'’çW6‚†6GW&TÆ—v÷&²‚’“¶Æ—7FFRçö–çG3ÖÆ—7FFRæ÷&–v–æÅö–çG2æÖ‡Óâ‡²ââçÒ’“¶G&t&÷VæF'’‚“·–çDÆ—2‚“·7–æ4&÷VæF'”'WGFöç2‚—×Ó°§v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆG&t&÷VæF'’“° ¦ÆWBÆ—–çEVæF–æsÖfÇ6RÆÆ—ÆVç4g&ÖSÓÆÆ—ÆVç5F÷V6ƒÖçVÆÃ°¦gVæ7F–öâ66†VGVÆTÆ—–çB‚—¶–b†Æ—–çEVæF–ær—&WGW&ã¶Æ—–çEVæF–æs×G'VS·&WVW7Dæ–ÖF–öäg&ÖR‚‚“Óç¶Æ—–çEVæF–æsÖfÇ6S·–çDÆ—2‚“¶–b†Æ—ÆVç5F÷V6‚—&VæFW$Æ—ÆVç2‚—Ò—Ğ¦6öç7BÆ—ÆVç3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vF—br“¶Æ—ÆVç2æ–CÒvÆ—ÆVç2s¶6öç7BÆ—ÆVç46çf3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v6çf2r“¶Æ—ÆVç46çf2çv–GFƒÖÆ—ÆVç46çf2æ†V–v‡CÓ#ƒƒ¶Æ—ÆVç2æVæB†Æ—ÆVç46çf2“¶Fö7VÖVçBæ&öG’æVæB†Æ—ÆVç2“°¦gVæ7F–öâ†–FTÆ—ÆVç2‚—¶Æ—ÆVç5F÷V6ƒÖçVÆÃ¶Æ—ÆVç2ç7G–ÆRæF—7Æ“ÒvæöæRs¶–b†Æ—ÆVç4g&ÖR—¶6æ6VÄæ–ÖF–öäg&ÖR†Æ—ÆVç4g&ÖR“¶Æ—ÆVç4g&ÖSÓ×Ğ¦gVæ7F–öâ6†÷tÆ—ÆVç2†R—¶Æ—ÆVç5F÷V6ƒ×¶6Æ–VçEƒ¦Ræ6Æ–VçE‚Æ6Æ–VçE“¦Ræ6Æ–VçE—Ó¶–b‚Æ—ÆVç4g&ÖR–Æ—ÆVç4g&ÖS×&WVW7Dæ–ÖF–öäg&ÖR‚‚“Óç¶Æ—ÆVç4g&ÖSÓ·&VæFW$Æ—ÆVç2‚—Ò—Ğ¦gVæ7F–öâ&VæFW$Æ—ÆVç2‚—°¢–b‚Æ—ÆVç5F÷V6‡ÇÂÆ—G&wÇÂÆ—7FFRæVF—F–æwÇÂÆ—7FFRçö–çG2—¶†–FTÆ—ÆVç2‚“·&WGW&çĞ¢6öç7BCÖÆ—ÆVç5F÷V6‚ÇsÕææGW&Åv–GF‚ÆƒÕææGW&Ä†V–v‡BÆF—7Æ•ö–çG3ÖÆ—6öçF÷W%ö–çG2†Æ—7FFRçö–çG2ÇrÆ‚’ÇÖF—7Æ•ö–çG5¶Æ—G&ræ–EÒÆf—CÔÖF‚æÖ–â‡7FvRæ6Æ–VçEv–GF‚÷rÇ7FvRæ6Æ–VçD†V–v‡Bö‚“°¢6öç7B—ƒ×ç‚§rÆ—“×ç’¦‚Ç7&3Ócò‡¦ööÒ¦f—B’ÆãÖÆ—ÆVç46çf2çv–GF‚Æ3ÖÆ—ÆVç46çf2ævWD6öçFW‡B‚s&Br“°¢2æ6ÆV%&V7BƒÃÆâÆâ“¶2æf–ÆÅ7G–ÆSÒr6ffbs¶2æf–ÆÅ&V7BƒÃÆâÆâ“¶2æ–ÖvU6Öö÷F†–ætVæ&ÆVC×G'VS¶2æ–ÖvU6Öö÷F†–æuVÆ—G“Òv†–v‚s°¢2æG&t–ÖvR…Æ—‚×7&2ó"Æ—’×7&2ó"Ç7&2Ç7&2ÃÃÆâÆâ“°¢–b‚Æ—7FFRæ6ö×&R–2æG&t–ÖvR‚B‚vÆ—÷fW&Æ’r’Æ—‚×7&2ó"Æ—’×7&2ó"Ç7&2Ç7&2ÃÃÆâÆâ“°¢2ç6fR‚“¶2çG&ç6ÆFR†âó"Æâó"“¶2ç66ÆR†â÷7&2Æâ÷7&2“¶2çG&ç6ÆFR‚Ö—‚ÂÖ—’“¶2ç7G&ö¶U7G–ÆSÒr6Ss“f#Rs¶2æÆ–æUv–GFƒ×7&2öâ£"ãC°¢f÷"†6öç7B–G2öb´Ä•ôõUDU"ÄÄ•ô”ääU%Ò—¶2æ&Vv–åF‚‚“¶Æ—öÇ–vöâ†2Æ–G2ÆF—7Æ•ö–çG2ÇrÆ‚ÃÃ“¶2ç7G&ö¶R‚—Ö2ç&W7F÷&R‚“°¢2æ&Vv–åF‚‚“¶2æ&2†âó"Æâó"ÃrÃÄÖF‚å’£"“¶2æf–ÆÅ7G–ÆSÒr6ffbs¶2æf–ÆÂ‚“¶2ç7G&ö¶U7G–ÆSÒr6CssS–Bs¶2æÆ–æUv–GFƒÓ3¶2ç7G&ö¶R‚“°¢òòc‚ã‚ÆVç2Æ6VÖVçBæBæ–ÖF–öâÖg&ÖRG&6¶–ærà¢6öç7BÇƒÔÖF‚æÖ–â†–ææW%v–GF‚ÓcBÄÖF‚æÖ‚ƒcBÇBæ6Æ–VçE‚³ƒ"’’ÆÇ“ÔÖF‚æÖ–â†–ææW$†V–v‡BÓcBÄÖF‚æÖ‚ƒcBÇBæ6Æ–VçE’Ó#‚’“°¢Æ—ÆVç2ç7G–ÆRæÆVgCÖÇ‚²w‚s¶Æ—ÆVç2ç7G–ÆRçF÷ÖÇ’²w‚s¶Æ—ÆVç2ç7G–ÆRæF—7Æ“Òv&Æö6²s°§Ğ¦Fö7VÖVçBæFDWfVçDÆ—7FVæW"‚wF÷V6‡7F'BrÆSÓç¶–b†RçF÷V6†W2æÆVæwFƒã–†–FTÆ—ÆVç2‚—ÒÇ·76—fS§G'VWÒ“°¦Fö7VÖVçBæFDWfVçDÆ—7FVæW"‚wF÷V6†6æ6VÂrÆ†–FTÆ—ÆVç2Ç·76—fS§G'VWÒ“°§v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆ†–FTÆ—ÆVç2“° ¢B‚vÖçVÄÆ—r’æöæ6Æ–6³Ö&Vv–äÖçVÄÆ—°¦gVæ7F–öâ&Vv–äÖçVÄÆ—‚—°¢7F÷Æ—v÷&¶W"‚“²B‚v&÷VæF'•FövvÆRr’æF—6&ÆVCÖfÇ6S°¢B‚vÖçVÄÆ—r’æ†–FFVã×G'VS°¢Æ—7FFRçFö¶Vâ²³²B‚vÆ—&WG'’r’æ†–FFVã×G'VS¶Æ—7FFRæÖçVÄ6÷&æW'3ÕµÓ·æVÄ÷VãÖfÇ6S²B‚v6öÆ÷"×æVÂr’æ†–FFVã×G'VS·&VæFW"‚“·&W6WEf–Wr‚“°¢Æ—7FGW2‚~Éé¸ù’ÉÛÈ¹Ò¸ÈÈºÊxÊ	ÊxÊ	^Ù[NÉ©BâÈ*ÎÊxNÉyÈIÂÉ›ÎÊ«ÒÉè^«ÊÎºjÎº[ÂÙYÂ»(‚¸ˆÎ¹úÂÊ;ÎÈKÉ©Bâr“°¢B‚v&÷VæF'•FövvÆRr’çFW‡D6öçFVçCÒ~ÊxÊ	RËzÈhÂs°§Ğ¦gVæ7F–öâÖçVÅ†÷Fõö–çB†R—°¢6öç7B&V7C×7FvRævWD&÷VæF–æt6Æ–VçE&V7B‚’Ç7s×7FvRæ6Æ–VçEv–GF‚Ç6ƒ×7FvRæ6Æ–VçD†V–v‡BÆf—CÔÖF‚æÖ–â‡7rõææGW&Åv–GF‚Ç6‚õææGW&Ä†V–v‡B’Ç'sÕææGW&Åv–GF‚¦f—BÇ&ƒÕææGW&Ä†V–v‡B¦f—C°¢&WGW&â·ƒ¤ÖF‚æÖ‚ƒÄÖF‚æÖ–âƒÂ‚†Ræ6Æ–VçE‚×&V7BæÆVgB×7ró"×å‚’÷¦ööÒ·7ró"Ò‡7r×'r’ó"’÷'r’’Ç“¤ÖF‚æÖ‚ƒÄÖF‚æÖ–âƒÂ‚†Ræ6Æ–VçE’×&V7BçF÷×6‚ó"×å’’÷¦ööÒ·6‚ó"Ò‡6‚×&‚’ó"’÷&‚’—Ó°§Ğ¦ÆWBÖçVÅF÷V6ƒÖçVÆÂÆÖçVÄ×VÇF—F÷V6ƒÖfÇ6S°§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆSÓç¶–b‚Æ—7FFRæÖçVÄ6÷&æW'2—&WGW&ã¶–b‡F÷V6†W2ç6—¦Sã—¶ÖçVÄ×VÇF—F÷V6ƒ×G'VS¶ÖçVÅF÷V6ƒÖçVÆÇÖVÇ6W¶ÖçVÄ×VÇF—F÷V6ƒÖfÇ6S¶ÖçVÅF÷V6ƒ×¶–C¦Rçö–çFW$–BÇƒ¦Ræ6Æ–VçE‚Ç“¦Ræ6Æ–VçE—××Ò“°§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&6æ6VÂrÂ‚“Óç¶ÖçVÅF÷V6ƒÖçVÆÃ¶ÖçVÄ×VÇF—F÷V6ƒ×G'VWÒ“°§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW'WrÆSÓç°¢–b‚Æ—7FFRæÖçVÄ6÷&æW'7ÇÆÖçVÄ×VÇF—F÷V6‡ÇÂÖçVÅF÷V6‡ÇÆÖçVÅF÷V6‚æ–BÓÖRçö–çFW$–GÇÄÖF‚æ‡—÷B†Ræ6Æ–VçE‚ÖÖçVÅF÷V6‚ç‚ÆRæ6Æ–VçE’ÖÖçVÅF÷V6‚ç’“ãr—&WGW&ã°¢ÖçVÅF÷V6ƒÖçVÆÃ°¢6öç7BÖÖçVÅ†÷Fõö–çB†R’Æ6÷&æW'3ÖÆ—7FFRæÖçVÄ6÷&æW'3°¢–b‚6÷&æW'2æÆVæwF‚—¶6÷&æW'2çW6‚‡“¶Æ—7FGW2‚~ÉÛNÊ	Â»	¸ÈÊ«ÒÉè^«ÊÎºjÎº[ÂÙYÂ»(‚¸ˆÎ¹úÂÊ;ÎÈKÉ©Bâr“·&WGW&çĞ¢6öç7BÖ6÷&æW'5³ÒÇsÕææGW&Åv–GF‚ÆƒÕææGW&Ä†V–v‡BÆGƒÒ‡ç‚Öç‚’§rÆG“Ò‡ç’Öç’’¦ƒ°¢–b„ÖF‚æ‡—÷B†G‚ÆG’“Ã#—¶Æ—7FGW2‚~Éè^«ÊÎºjÂ¹«;>ÉØBÊ«ˆ‚¸ÙB¹jÉkNÊx«(ÂÊxÊ	^Ù[BÊ;ÎÈKÉ©Bâr“·&WGW&çĞ¢W6„Æ—VæFò‚“°¢6öç7BFV×ÆFSÕµ³ÃÒÅ²ãrÂÒã%ÒÅ²ãbÂÒã#5ÒÅ²ã#bÂÒã3%ÒÅ²ã3’ÂÒã3•ÒÅ²ãRÂÒã3ÒÅ²ãcÂÒã3•ÒÅ²ãsBÂÒã3%ÒÅ²ãƒBÂÒã#5ÒÅ²ã“2ÂÒã%ÒÅ³ÃÒÅ²ã“BÂãUÒÅ²ãƒBÂã#•ÒÅ²ãs2ÂãCÒÅ²ãcÂãCeÒÅ²ãRÂãC…ÒÅ²ã3’ÂãCeÒÅ²ã#rÂãCÒÅ²ãbÂã#•ÒÅ²ãbÂãUÕÓ°¢6öç7Bö–çG3Ô'&’æg&öÒ‡¶ÆVæwFƒ£Cs‡ÒÂ‚“Óâ‡·ƒ¢ãRÇ“¢ãRÇ££Ò’“°¢6öç7BÖ¶SÒ‡RÇb“Óâ‡·ƒ¦ç‚²†G‚§RÖG’§b’÷rÇ“¦ç’²†G’§R¶G‚§b’ö‚Ç££Ò“°¢Ä•ôõUDU"æf÷$V6‚‚†–BÆ’“Óç·ö–çG5¶–EÓÖÖ¶R‡FV×ÆFU¶•Õ³ÒÇFV×ÆFU¶•Õ³Ò—Ò“°¢Ä•ô”ääU"æf÷$V6‚‚†–BÆ’“Óç¶6öç7BCÔÖF‚å’¶’¤ÖF‚å’£"ôÄ•ô”ääU"æÆVæwFƒ·ö–çG5¶–EÓÖÖ¶R‚ãR²ãC’¤ÖF‚æ6÷2‡B’Âã3R¤ÖF‚ç6–â‡B’—Ò“°¢6öç7BW‡æFVC×ö–çG2æÖ‡Óâ‡²ââçÒ’“¶Æ—7FFRçö–çG3ÖW‡æFVC¶Æ—7FFRæ÷&–v–æÅö–çG3ÖW‡æFVBæÖ‡Óâ‡²ââçÒ’“¶Æ—7FFRæÖçVÄ6÷&æW'3ÖçVÆÃ¶Æ—7FFRçFö¶Vâ²³²B‚vÆ—&WG'’r’æ†–FFVã×G'VS²B‚vÆ—6ö×&Rr’æ†–FFVãÖfÇ6S·7–æ4&÷VæF'”'WGFöç2‚“·–çDÆ—2‚“²B‚v&÷VæF'•FövvÆRr’æ6Æ–6²‚“°§Ò“° £Â÷67&—CãÇ6V7F–öâ–CÒ'ÆWGFT'V–ÆFW""6Æ73Ò'Â"†–FFVâ&öÆSÒ&F–Æör"&–ÖÆ&VÃÒ.¸+BØÉNºØ«‚ºxÎ¹:N«‹#ãÆ†VFW#ãÇ7G&öæsî¸+BØÉNºØ«‚ºxÎ¹:N«‹Â÷7G&öæsãÆ'WGFöâ–CÒ&÷VäÖ¶W"#îËºÎ¹úÂºxÎ¹:N«‹Âö'WGFöããÆ'WGFöâ–CÒ&6Æ÷6UÆWGFR#î¸º¾«‹Âö'WGFöããÂö†VFW#ãÇ6VÆV7B–CÒ&'&æDf–ÇFW""&–ÖÆ&VÃÒ.»ˆÎ¹éÎ¹9Â#ãÆ÷F–öâfÇVSÒ&ÆÂ#îÊNË+B»ˆÎ¹éÎ¹9ÃÂö÷F–öããÆ÷F–öâfÇVSÒ'W&Ö#åW&Ö&ÆVæBØèNºx‚“Âö÷F–öããÆ÷F–öâfÇVSÒ'F–æ#åF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB“Âö÷F–öããÆ÷F–öâfÇVSÒ&WfVæfÆò#äWfVæfÆòÉÛN»‰ÙHÎºÂ“Âö÷F–öããÆ÷F–öâfÇVSÒ&ÇW†R#äÅU„R¹úŞÈªB“Âö÷F–öããÂ÷6VÆV7CãÆF—b–CÒ&6FÆör"6Æ73Ò'ÂÖÆ—7B#ãÂöF—cãÇ7G&öæsîÈJØ9ŞÙYÂ¸+BØÉNºØ«‚+r¸ˆNº[Nº›BÊ	ÎÉ›ƒÂ÷7G&öæsãÆF—b–CÒ'–6¶VB"6Æ73Ò'Â×–6¶VB#ãÂöF—cãÆF—b–CÒ'ÆWGFU7FGW2"6Æ73Ò'Â×7FGW2"&öÆSÒ'7FGW2#ãÂöF—cãÆ'WGFöâ–CÒ&Ç•ÆWGFR#îÊÉª’É˜Nº8ÃÂö'WGFöããÂ÷6V7F–öãà£Ç6V7F–öâ–CÒ&7W7FöÔÖ¶W""6Æ73Ò'Â"†–FFVâ&öÆSÒ&F–Æör"&–ÖÆ&VÃÒ.ËºÎ¹úÂºxÎ¹:N«‹#ãÆ†VFW#ãÇ7G&öæsîËºÎ¹úÂºxÎ¹:N«‹Â÷7G&öæsãÆ'WGFöâ–CÒ&6Æ÷6TÖ¶W"#î¸øÎÉXN««‹Âö'WGFöããÂö†VFW#ãÆF—b6Æ73Ò'Â×&÷r#ãÆ–çWB–CÒ&7W7FöÔ6öÆ÷""G—SÒ&6öÆ÷""fÇVSÒ"63CVcs‚"&–ÖÆ&VÃÒ.ÊxÊ	È8’ÈJØ9Ò#ãÆ–çWB–CÒ&7W7FöÔ†W‚"fÇVSÒ"63CVcs‚"&–ÖÆ&VÃÒ$„U‚È8È8ËÙN¹9Â#ãÂöF—cãÆ–çWB–CÒ&7W7FöÔæÖR"Æ6V†öÆFW#Ò.ËºÎ¹úÂÉÛNºhB"&–ÖÆ&VÃÒ.ËºÎ¹úÂÉÛNºhB#ãÆF—b6Æ73Ò'Â×&÷r#ãÆ'WGFöâ–CÒ&ÆöD6öÆ÷%†÷Fò#îÈ*ÎÊxB»h¹úÎÉŠN«‹Âö'WGFöããÆ'WGFöâ–CÒ'6×ÆT6öÆ÷""&–×&W76VCÒ&fÇ6R#îÈªNØúÎÉÛN¹9ÃÂö'WGFöããÂöF—cãÆ–çWB–CÒ&6öÆ÷%†÷Fôf–ÆR"G—SÒ&f–ÆR"66WCÒ&–ÖvRò¢"†–FFVããÆ–Ör–CÒ&Ö¶W%†÷Fò"†–FFVâÇCÒ.È8’ËiNËiÎÉª’È*ÎÊxB#ãÇ6ÖÆÂ–CÒ&Ö¶W$†–çB#îÈ8ÉØBÊxÊ	«:º[N«¸)‚È*ÎÊxNÉyÈIÂÉ¹ÙY¸©B»h»hNÉØBËŞÉkBÊ;ÎÈKÉ©BãÂ÷6ÖÆÃãÆ'WGFöâ–CÒ&FD7W7FöÔ6öÆ÷"#î¸+BØÉNºØ«ÉyËiN«Âö'WGFöããÂ÷6V7F–öãà£Ç67&—Cà¦6öç7B–vÖVçD6FÆösÕ·²&–B#¢'W&Ö¤÷&ævR7'W6‚"Â&'&æB#¢'W&Ö"Â&æÖR#¢$÷&ævR7'W6‚ÉŠNºÎÊxØÎ¹úÎÈ¹Â’"Â&†W‚#¢"4T2"Â&6FVv÷'’#¢#2òÊIÙ™L+~»;NÊ	RËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥G&W2–æ²"Â&'&æB#¢'W&Ö"Â&æÖR#¢%G&W2–æ²Ø«ºÈªBÙYØÂ’"Â&†W‚#¢"44cS#SB"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤ÖWfR"Â&'&æB#¢'W&Ö"Â&æÖR#¢$ÖWfRºª»ˆÂ’"Â&†W‚#¢"4sD3’"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥76–öâ&VB"Â&'&æB#¢'W&Ö"Â&æÖR#¢%76–öâ&VBØÊÈY‚º¹9Â’"Â&†W‚#¢"4DC3B"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤&¦öö¶"Â&'&æB#¢'W&Ö"Â&æÖR#¢$&¦öö¶»	NÊ;ÎË›B’"Â&†W‚#¢"4c“S3ƒR"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥7vVWBÖVÆ—76"Â&'&æB#¢'W&Ö"Â&æÖR#¢%7vVWBÖVÆ—76ÈªNÉÈNØ«‚º™ÎºjÎÈ*Â’"Â&†W‚#¢"43ƒ3r"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤g&Væ6‚fæ7’"Â&'&æB#¢'W&Ö"Â&æÖR#¢$g&Væ6‚fæ7’ÙHNºÎË™‚ØÊÎÈ¹Â’"Â&†W‚#¢"4#C“CB"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥&÷–Â&VB"Â&'&æB#¢'W&Ö"Â&æÖR#¢%&÷–Â&VBºÎÉhBº¹9Â’"Â&†W‚#¢"43S#3""Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤&ÇW6†VB"Â&'&æB#¢'W&Ö"Â&æÖR#¢$&ÇW6†VB»‰N¹úÎÈ¹Î¹9Â’"Â&†W‚#¢"4D3CS42"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤ÇW6‚–æ²"Â&'&æB#¢'W&Ö"Â&æÖR#¢$ÇW6‚–æ²¹úÎÈ¹ÂÙYØÂ’"Â&†W‚#¢"4SƒSB"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤ÆG’'Vr"Â&'&æB#¢'W&Ö"Â&æÖR#¢$ÆG’'VrºÉÛN¹IB»(N«{‚’"Â&†W‚#¢"4C‚"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤7&VÖRFR–æ²"Â&'&æB#¢'W&Ö"Â&æÖR#¢$7&VÖRFR–æ²ØÎºkÂ¹9ÂÙYØÂ’"Â&†W‚#¢"4dD3D#"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥&7&W''’"Â&'&æB#¢'W&Ö"Â&æÖR#¢%&7&W''’¹ÛÎÊh»*ºjÂ’"Â&†W‚#¢"433#C"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥–ÆÆ÷wFÆ²"Â&'&æB#¢'W&Ö"Â&æÖR#¢%–ÆÆ÷wFÆ²ÙXNºÎÉ«ØjØÂ’"Â&†W‚#¢"3“cS$"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥v–ÆFfÆ÷vW""Â&'&æB#¢'W&Ö"Â&æÖR#¢%v–ÆFfÆ÷vW"É˜ÉÛÎ¹9ÎÙHÎ¹ÛÎÉ¸Â’"Â&†W‚#¢"3„S3s#B"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤FFRæ–v‡B"Â&'&æB#¢'W&Ö"Â&æÖR#¢$FFRæ–v‡B¸ÛÉÛNØ«‚¸)ÉÛNØ«‚’"Â&†W‚#¢"3”##"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥7V6‚"Â&'&æB#¢'W&Ö"Â&æÖR#¢%7V6‚ÈªNËûÎÈ¹Â’"Â&†W‚#¢"4Sdc#’"Â&6FVv÷'’#¢#2òÊIÙ™L+~»;NÊ	RËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤†Vâ'G’"Â&'&æB#¢'W&Ö"Â&æÖR#¢$†Vâ'G’Ùz‚ØÈÎØ»’"Â&†W‚#¢"4cC3SDB"Â&6FVv÷'’#¢#"ò–ævÉè«’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤ÆGFR"Â&'&æB#¢'W&Ö"Â&æÖR#¢$ÆGFR¹ÛÎØXÂ’"Â&†W‚#¢"4SS3’"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤çWFÖVr"Â&'&æB#¢'W&Ö"Â&æÖR#¢$çWFÖVr¸I¾º™N«{‚’"Â&†W‚#¢"3„34#""Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤÷&6†–B"Â&'&æB#¢'W&Ö"Â&æÖR#¢$÷&6†–BÉŠNØ*N¹9Â’"Â&†W‚#¢"3“ƒCc3"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤†öÆÇ—vööBVæ6‚"Â&'&æB#¢'W&Ö"Â&æÖR#¢$†öÆÇ—vööBVæ6‚ÙZºjÎÉ«¹9ÂØèË™‚’"Â&†W‚#¢"3tC""Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥FVæFW"6&ÖVÂ"Â&'&æB#¢'W&Ö"Â&æÖR#¢%FVæFW"6&ÖVÂØY¸ÙBË©¹úÎº™Â’"Â&†W‚#¢"4“ccT2"Â&6FVv÷'’#¢#"ò–ævÉè«’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤f–W'’gV6‡6–"Â&'&æB#¢'W&Ö"Â&æÖR#¢$f–W'’gV6‡6–ØÈÎÉÛNÉkNºjÂÙ:È¹ÎÉXB’"Â&†W‚#¢"4$Ccb"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤GW6·’7&–×6öâ"Â&'&æB#¢'W&Ö"Â&æÖR#¢$GW6·’7&–×6öâ¸ÙNÈªNØ*BØÎºkÎÈª‚’"Â&†W‚#¢"3“3S#r"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤6–ææÖöâ"Â&'&æB#¢'F–æ"Â&æÖR#¢$6–ææÖöâÈ¹Î¸)ºªÂ’"Â&†W‚#¢"4$dCcr"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤GW7G’–æ²"Â&'&æB#¢'F–æ"Â&æÖR#¢$GW7G’–æ²¸ÙNÈªNØ»ÙYØÂ’"Â&†W‚#¢"4#ƒTcR"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤çVFR"Â&'&æB#¢'F–æ"Â&æÖR#¢$çVFR¸ˆN¹9Â’"Â&†W‚#¢"43cTb"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥–æ²&÷6R"Â&'&æB#¢'F–æ"Â&æÖR#¢%–æ²&÷6RÙYØÂºÎÊh‚’"Â&†W‚#¢"4#“3ƒDb"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥v–æR"Â&'&æB#¢'F–æ"Â&æÖR#¢%v–æRÉ˜ÉÛ‚’"Â&†W‚#¢"3s33$b"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥–æ²6÷&Â"Â&'&æB#¢'F–æ"Â&æÖR#¢%–æ²6÷&ÂÙYØÂËÙN¹èB’"Â&†W‚#¢"4DSc3cB"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥W&fV7B–æ²"Â&'&æB#¢'F–æ"Â&æÖR#¢%W&fV7B–æ²ØÛÎØéØ«‚ÙYØÂ’"Â&†W‚#¢"4Cscst""Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤ÖvVçF"Â&'&æB#¢'F–æ"Â&æÖR#¢$ÖvVçFºxÊ
+Ø8’"Â&†W‚#¢"4#ƒCCd""Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤÷&ævR6÷&Â"Â&'&æB#¢'F–æ"Â&æÖR#¢$÷&ævR6÷&ÂÉŠNºÎÊxËÙN¹èB’"Â&†W‚#¢"4C“cSb"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥V6‚"Â&'&æB#¢'F–æ"Â&æÖR#¢%V6‚ÙKÎË™‚’"Â&†W‚#¢"4S#sss’"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤fÆÖR"Â&'&æB#¢'F–æ"Â&æÖR#¢$fÆÖRÙHÎºÉèB’"Â&†W‚#¢"443Cs$R"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥6ögB&VB"Â&'&æB#¢'F–æ"Â&æÖR#¢%6ögB&VBÈhÎÙHNØ«‚º¹9Â’"Â&†W‚#¢"3”3#C#B"Â&6FVv÷'’#¢#BòF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤&Bv—&Â"Â&'&æB#¢'W&Ö"Â&æÖR#¢$&Bv—&Â»¹9Â«‚’"Â&†W‚#¢"4SCDCc2"Â&6FVv÷'’#¢#"ò–ævÉè«’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤7&V×’6÷&Â"Â&'&æB#¢'W&Ö"Â&æÖR#¢$7&V×’6÷&ÂØÎºjÎºû‚ËÙN¹èB’"Â&†W‚#¢"4dDC"Â&6FVv÷'’#¢#"ò–ævÉè«’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥FV&÷6R"Â&'&æB#¢'W&Ö"Â&æÖR#¢%FV&÷6RØ»ºÎÊh‚’"Â&†W‚#¢"4SdsR"Â&6FVv÷'’#¢#"ò–ævÉè«’Éè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤6†VV·’"Â&'&æB#¢'W&Ö"Â&æÖR#¢$6†VV·’Ë™Ø*B’"Â&†W‚#¢"4#StCT"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤6ö6ò"Â&'&æB#¢'W&Ö"Â&æÖR#¢$6ö6òËÙNËÙB’"Â&†W‚#¢"4TC"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥7Væ¶—76VB"Â&'&æB#¢'W&Ö"Â&æÖR#¢%7Væ¶—76VBÈJØ*NÈªNØ«‚’"Â&†W‚#¢"43sssSb"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¥–æ²—§¦§¢"Â&'&æB#¢'W&Ö"Â&æÖR#¢%–æ²—§¦§¢ÙYØÂÙKÎÉéÊh‚’"Â&†W‚#¢"4#ƒ#CCb"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤6–ææÖöâ7F–6²"Â&'&æB#¢'W&Ö"Â&æÖR#¢$6–ææÖöâ7F–6²È¹Î¸)ºªÂÈªNØ»’"Â&†W‚#¢"43ƒs#Db"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢'W&Ö¤v÷W&BFöæW""Â&'&æB#¢'W&Ö"Â&æÖR#¢$v÷W&BFöæW"«:¹9ÂØj¸H‚’"Â&†W‚#¢"4#T#"Â&6FVv÷'’#¢#RòÊIÙ™L+~»;NÊ	RËºÎ¹úÂ¸ˆÈÛœ+~«‹Ø8’'ÒÇ²&–B#¢'W&Ö¥6ögB–VÆÆ÷r6÷'&V7F÷""Â&'&æB#¢'W&Ö"Â&æÖR#¢%6ögB–VÆÆ÷r6÷'&V7F÷"ÈhÎÙHNØ«‚É‰ºÎÉ«ËÙNºØK’"Â&†W‚#¢"4StSDb"Â&6FVv÷'’#¢#RòÊIÙ™L+~»;NÊ	RËºÎ¹úÂ¸ˆÈÛœ+~«‹Ø8’'ÒÇ²&–B#¢'W&Ö¥F–æ(	—2vöÆB7Vç&—6R"Â&'&æB#¢'F–æ"Â&æÖR#¢%F–æ(	—2vöÆB7Vç&—6RØ»¸)ÈªB«:¹9ÂÈJ¹ÛÎÉÛNÊh‚’"Â&†W‚#¢"3”CTS"Â&6FVv÷'’#¢#RòÊIÙ™L+~»;NÊ	RËºÎ¹úÂ¸ˆÈÛœ+~«‹Ø8’'ÒÇ²&–B#¢'W&Ö¥V×¶–â6÷'&V7F÷""Â&'&æB#¢'W&Ö"Â&æÖR#¢%V×¶–â6÷'&V7F÷"ØèÎØ*‚ËÙNºØK’"Â&†W‚#¢"4Ccc"Â&6FVv÷'’#¢#RòÊIÙ™L+~»;NÊ	RËºÎ¹úÂ¸ˆÈÛœ+~«‹Ø8’'ÒÇ²&–B#¢'W&Ö¤öÆ—fR6÷'&V7F÷""Â&'&æB#¢'W&Ö"Â&æÖR#¢$öÆ—fR6÷'&V7F÷"ÉŠÎºjÎ»ˆÂËÙNºØK’"Â&†W‚#¢"4Sƒ"Â&6FVv÷'’#¢#RòÊIÙ™L+~»;NÊ	RËºÎ¹úÂ¸ˆÈÛœ+~«‹Ø8’'ÒÇ²&–B#¢'W&Ö¥66æFÂ"Â&'&æB#¢'W&Ö"Â&æÖR#¢%66æFÂÈªNË©N¹:B’"Â&†W‚#¢"443$D"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¥&÷6R"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢%&÷6RºÎÊh‚’"Â&†W‚#¢"4ccSdR"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤ÖÆ–æ"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$ÖÆ–æºyºjÎ¸)‚’"Â&†W‚#¢"4$SCC"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤&&R"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$&&R»*ÉkB’"Â&†W‚#¢"4CƒS#Db"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¥–æ¶W""Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢%–æ¶W"ÙYËºB’"Â&†W‚#¢"3ƒcS2"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤ÖÆ&V2"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$ÖÆ&V2ºy»*’"Â&†W‚#¢"3“ƒc‚"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤6Æ’"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$6Æ’ØNºÉÛB’"Â&†W‚#¢"3“c’"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤ÖÆ–æ–6R"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$ÖÆ–æ–6RºyºjÎ¸)‚ÉXNÉÛNÈªB’"Â&†W‚#¢"43C#ƒ3b"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¥–VÆÆ÷r6Æ’"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢%–VÆÆ÷r6Æ’É‰ºÎÉ«ØNºÉÛB’"Â&†W‚#¢"4SC33B"Â&6FVv÷'’#¢#òÉè^ÈŠËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤æGW&Æ—7F"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$æGW&Æ—7F¸+NËiN¹ûNºjÎÈªNØ8’"Â&†W‚#¢"4#3“3"Â&6FVv÷'’#¢#"òG'VRÆ—2Ø«º:‚ºkŞÈªB’'ÒÇ²&–B#¢&WfVæfÆó¤F—'G’g&Væ6‚"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$F—'G’g&Væ6‚¸ÙNØ»ÙHNºÎË™‚’"Â&†W‚#¢"43S3b"Â&6FVv÷'’#¢#"òG'VRÆ—2Ø«º:‚ºkŞÈªB’'ÒÇ²&–B#¢&WfVæfÆó¥&÷–ÂÖWfR"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢%&÷–ÂÖWfRºÎÉhBºª»ˆÂ’"Â&†W‚#¢"4C3C4"Â&6FVv÷'’#¢#"òG'VRÆ—2Ø«º:‚ºkŞÈªB’'ÒÇ²&–B#¢&WfVæfÆó¤æWWG&Æ—¦W""Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$æWWG&Æ—¦W"¸›NØ«¹ûN¹ÛÎÉÛNÊ’"Â&†W‚#¢"43ƒ$b"Â&6FVv÷'’#¢#2òÊIÙ™L+~»;NÊ	RËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤–ÆÇVÖR"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$–ÆÇVÖRÉÛÎº;‚’"Â&†W‚#¢"4$3d"Â&6FVv÷'’#¢#2òÊIÙ™L+~»;NÊ	RËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤6öÆ÷&—¦W""Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$6öÆ÷&—¦W"ËºÎ¹úÎ¹ÛÎÉÛNÊ’"Â&†W‚#¢"43“ƒ"Â&6FVv÷'’#¢#2òÊIÙ™L+~»;NÊ	RËºÎ¹úÂ'ÒÇ²&–B#¢&WfVæfÆó¤ÇFW"v†—FR"Â&'&æB#¢&WfVæfÆò"Â&æÖR#¢$ÇFW"v†—FRÉŠÎØKÙ™NÉÛNØ«‚’"Â&†W‚#¢"4CdCdCb"Â&6FVv÷'’#¢#2òÊIÙ™L+~»;NÊ	RËºÎ¹úÂ'ÒÇ²&–B#¢&ÇW†S¥f–7F÷&–â&÷6R"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%f–7F÷&–â&÷6R»˜^ØjºjÎÉX‚ºÎÊh‚’"Â&†W‚#¢"4ƒDST"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤6÷GFöâ6æG’"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$6÷GFöâ6æG’ËÙNØ«ÂË©N¹IB’"Â&†W‚#¢"4d$3$$""Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤&W''’"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&W''’»*ºjÂ’"Â&†W‚#¢"3tS$C"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤ÖVÆ–&÷6R"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$ÖVÆ–&÷6RÉXNº™ÎºjÎÉXBºÎÊh‚’"Â&†W‚#¢"4SD3SR"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤7&æ&W''’"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$7&æ&W''’ØÎ¹éÎ»*ºjÂ’"Â&†W‚#¢"3ƒC""Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤6†W''’&VB"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$6†W''’&VBË+NºjÂº¹9Â’"Â&†W‚#¢"4$S"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥&÷6WvööB"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&÷6WvööBºÎÊhÉ«¹9Â’"Â&†W‚#¢"4#4#CB"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥&VBÆR"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&VBÆRº¹9ÂÉZÙHÂ’"Â&†W‚#¢"43"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥f–çFvRÖ&ööâ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%f–çFvRÖ&ööâ»˜Ø»Êxºxº:Â’"Â&†W‚#¢"3sc##b"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥f—f–B¶÷&Â"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%f—f–B¶÷&Â»˜N»˜N¹9ÂËÙN¹èB’"Â&†W‚#¢"4Dc4#Cb"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥&÷6R&÷–ÆR"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&÷6R&÷–ÆRºÎÊh‚ºÎÉhB’"Â&†W‚#¢"4#SDCS"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤†Vææ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$†VææÙzN¸)‚’"Â&†W‚#¢"4#CS“D""Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤&Æ÷76öÒ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&Æ÷76öÒ»‰N¹ÛÎÈÛ‚’"Â&†W‚#¢"4#sC#4""Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤†÷B–æ²"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$†÷B–æ²ÙZ²ÙYØÂ’"Â&†W‚#¢"4D3T#tb"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥–æ²vÆ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%–æ²vÆÙYØÂ«¹ÛÂ’"Â&†W‚#¢"4433S‚"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤&÷VFö—""Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&÷VFö—"»h¹ÉXB’"Â&†W‚#¢"3“3ƒ$b"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥6fg&öâ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%6fg&öâÈ*ÎÙHNº’"Â&†W‚#¢"4$DS#r"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥&÷VvR"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&÷VvRº:Êh‚’"Â&†W‚#¢"3„S3ƒ$""Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤6&F–æÂ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$6&F–æÂË›N¹IN¸I’"Â&†W‚#¢"4Csƒ#b"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥V6‚fV–Â"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%V6‚fV–ÂÙKÎË™‚»*ÉÛÂ’"Â&†W‚#¢"44#ƒc’"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥öÖVw&æFR"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%öÖVw&æFRØúÎº™N«{¹é¸¸Ø«‚’"Â&†W‚#¢"4c3"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¥7V&GVVB6–Vææ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%7V&GVVB6–VææÈIÎ»ˆÎ¹8¹9ÂÈ¹ÎÉy¸)‚’"Â&†W‚#¢"4$cƒC‚"Â&6FVv÷'’#¢#òÅU„RÄ•4ôÄõU%2'ÒÇ²&–B#¢&ÇW†S¤F—'G’g&Væ6‚"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$F—'G’g&Væ6‚¸ÙNØ»ÙHNºÎË™‚’"Â&†W‚#¢"43S3b"Â&6FVv÷'’#¢#"òÅU„RUdTädÄòE%TRÄ•2'ÒÇ²&–B#¢&ÇW†S¥&ö6²&÷6R"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&ö6²&÷6RºÒºÎÊh‚’"Â&†W‚#¢"43##r"Â&6FVv÷'’#¢#"òÅU„RUdTädÄòE%TRÄ•2'ÒÇ²&–B#¢&ÇW†S¤F—fæ—¦W""Â&'&æB#¢&ÇW†R"Â&æÖR#¢$F—fæ—¦W"¹IN»	N¸)ÉÛNÊ’"Â&†W‚#¢"43CsTb"Â&6FVv÷'’#¢#"òÅU„RUdTädÄòE%TRÄ•2'ÒÇ²&–B#¢&ÇW†S¤æGW&Æ—7F"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$æGW&Æ—7F¸+NËiN¹ûNºjÎÈªNØ8’"Â&†W‚#¢"4#3“3"Â&6FVv÷'’#¢#"òÅU„RUdTädÄòE%TRÄ•2'ÒÇ²&–B#¢&ÇW†S¥&öÖæ6R"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&öÖæ6RºÎºzÈªB’"Â&†W‚#¢"4S3CCdR"Â&6FVv÷'’#¢#"òÅU„RUdTädÄòE%TRÄ•2'ÒÇ²&–B#¢&ÇW†S¥&÷–ÂÖWfR"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%&÷–ÂÖWfRºÎÉhBºª»ˆÂ’"Â&†W‚#¢"4C3C4"Â&6FVv÷'’#¢#"òÅU„RUdTädÄòE%TRÄ•2'ÒÇ²&–B#¢&ÇW†S¤Ö&Æò"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$Ö&ÆòºyºÂ’"Â&†W‚#¢"4C#C“S’"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¥÷’"Â&'&æB#¢&ÇW†R"Â&æÖR#¢%÷’ØúÎÙKÂ’"Â&†W‚#¢"43"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¤†¦R"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$†¦RÙzNÉÛNÊh‚’"Â&†W‚#¢"3CS$’"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¤vÆÒ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$vÆÒ«ˆ¹ê‚’"Â&†W‚#¢"4C33d2"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¤v–â"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$v–âÊxB’"Â&†W‚#¢"4SS4#4R"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¤¦÷’"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$¦÷’ÊÉÛB’"Â&†W‚#¢"4#"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¤ÆÆ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$ÆÆ¹èN¹ÛÂ’"Â&†W‚#¢"44#C32"Â&6FVv÷'’#¢#2ò45TÅDTBTä„ä4R'ÒÇ²&–B#¢&ÇW†S¤÷&ævRVVÂ"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$÷&ævRVVÂÉŠNºÎÊxÙXB’"Â&†W‚#¢"4D4c"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤×WFVB÷&ævR"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$×WFVB÷&ævRºêNØ»¹9ÂÉŠNºÎÊx’"Â&†W‚#¢"4#SsCR"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤ÖöB"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$ÖöBºª¹9Â’"Â&†W‚#¢"4dTcsS"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤&6R"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&6R»*ÉÛNÈªB’"Â&†W‚#¢"4ddD3"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤&6R""Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&6R"»*ÉÛNÈªB"’"Â&†W‚#¢"4dCtc"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤ÖöB""Â&'&æB#¢&ÇW†R"Â&æÖR#¢$ÖöB"ºª¹9Â"’"Â&†W‚#¢"4cc“s2"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤ÖöB2"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$ÖöB2ºª¹9Â2’"Â&†W‚#¢"4cC”T""Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤&6R2"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&6R2»*ÉÛNÈªB2’"Â&†W‚#¢"4T#3Sb"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÒÇ²&–B#¢&ÇW†S¤&6RB"Â&'&æB#¢&ÇW†R"Â&æÖR#¢$&6RB»*ÉÛNÈªBB’"Â&†W‚#¢"44#C32"Â&6FVv÷'’#¢#BòäUUE$Ä•¤U%2²ÔôD”d”U%2'ÕÓ° ¦6öç7BÆWGFT¶W“Òw7W&’äÃæ×•ÆWGFRçcs¶ÆWB×”6öÆ÷'3ÕµÒÆG&gCÕµÒÇ6×Æ–æsÖfÇ6RÆÖ¶W%U$ÃÖçVÆÃ°§G'—¶6öç7BcÔ¥4ôâç'6R†Æö6Å7F÷&vRævWD—FVÒ‡ÆWGFT¶W’—ÇÂuµÒr“¶–b„'&’æ—4'&’‡b’–×”6öÆ÷'3×bæf–ÇFW"‡ƒÓç‚bgG—Vöb‚æ–CÓÓÒw7G&–ærrbgG—Vöb‚ææÖSÓÓÒw7G&–ærrbbõâ5³Ó–Öe×³gÒBö’çFW7B‡‚æ†W‚’—Ö6F6‚†R—·Ğ¦gVæ7F–öâ7–æ4×•ÆWGFR‚—¶f÷"†6öç7B¶W’öbö&¦V7Bæ¶W—2‡ÆWGFW2’—·ÆWGFW5¶¶W•ÓÖ×”6öÆ÷'2æÖ‡ƒÓå·‚ææÖRÇ‚æ†W…Ò“¶–b‡6VÆV7FVE¶¶W•ÒÖçVÆÂ—6VÆV7FVE¶¶W•ÓÔÖF‚æÖ–â‡6VÆV7FVE¶¶W•ÒÄÖF‚æÖ‚ƒÆ×”6öÆ÷'2æÆVæwF‚Ó’—×&VæFW"‚—Ğ¦gVæ7F–öâG&t6FÆör‚—°¢6öç7B6FÆösÒB‚v6FÆörr’Ç67&öÆÃÖ6FÆörç67&öÆÅF÷°¢6FÆörç&WÆ6T6†–ÆG&Vâ‚“°¢f÷"†6öç7B¶'&æBÆÆ&VÅÒöbµ²wW&ÖrÂuW&Ö&ÆVæBØèNºx‚’uÒÅ²wF–ærÂuF–æFf–W2Ø»¸)‚¸ÛÉÛN»˜NÈªB’uÒÅ²vWfVæfÆòrÂtWfVæfÆòÉÛN»‰ÙHÎºÂ’uÒÅ²vÇW†RrÂtÅU„R¹úŞÈªB’uÕÒ—°¢6öç7BF—FÆSÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vƒ"r“·F—FÆRæ6Æ74æÖSÒv6FÆörÖ'&æBs·F—FÆRçFW‡D6öçFVçCÖÆ&VÃ¶6FÆöræVæB‡F—FÆR“°¢–vÖVçD6FÆöræf–ÇFW"‡ƒÓç‚æ'&æCÓÓÖ'&æB’æf÷$V6‚‡ƒÓç°¢6öç7B'WGFöãÖÖ¶T6öÆ÷$'WGFöâ‡‚ææÖRÇ‚æ†W‚ÆG&gBç6öÖR†3Óæ2æ–CÓÓ×‚æ–B’“¶'WGFöâçF—FÆS×‚ææÖS°¢'WGFöâæöæ6Æ–6³Ò‚“Óç¶6öç7B“ÖG&gBæf–æD–æFW‚†3Óæ2æ–CÓÓ×‚æ–B“¶–b†“Ã–G&gBçW6‚‡²ââç‡Ò“¶VÇ6RG&gBç7Æ–6R†’Ã“¶G&t6FÆör‚—Ó°¢6FÆöræVæB†'WGFöâ“°¢Ò“°¢Ğ¢6FÆörç67&öÆÅF÷×67&öÆÃ°¢B‚w–6¶VBr’ç&WÆ6T6†–ÆG&Vâ‚“°¢G&gBæf÷$V6‚‚‡‚Æ’“Óç¶6öç7B'WGFöãÖÖ¶T6öÆ÷$'WGFöâ‡‚ææÖRÇ‚æ†W‚“¶'WGFöâæöæ6Æ–6³Ò‚“Óç¶G&gBç7Æ–6R†’Ã“¶G&t6FÆör‚—Ó²B‚w–6¶VBr’æVæB†'WGFöâ—Ò“°§Ğ¢B‚v÷VåÆWGFRr’æöæ6Æ–6³Ò‚“Óç¶G&gCÖ×”6öÆ÷'2æÖ‡ƒÓâ‡²ââç‡Ò’“²B‚wÆWGFT'V–ÆFW"r’æ†–FFVãÖfÇ6S²B‚wÆWGFU7FGW2r’çFW‡D6öçFVçCÒrs¶G&t6FÆör‚—Ó²B‚v'&æDf–ÇFW"r’æöæ6†ævSÖG&t6FÆös²B‚v6Æ÷6UÆWGFRr’æöæ6Æ–6³Ò‚“Óç²B‚wÆWGFT'V–ÆFW"r’æ†–FFVã×G'VWÓ°¢B‚vÇ•ÆWGFRr’æöæ6Æ–6³Ò‚“Óç·G'—¶Æö6Å7F÷&vRç6WD—FVÒ‡ÆWGFT¶W’Ä¥4ôâç7G&–æv–g’†G&gB’—Ö6F6‚†R—²B‚wÆWGFU7FGW2r’çFW‡D6öçFVçCÒ~ÊÉêR«;^«NÉØBÙ™^ÉÛÙ[BÊ;ÎÈKÉ©BâØÉNºØ«º[ÂÊÉê^ÙYÊxº«¾ÙhÉkNÉ©Bâs·&WGW&çÖ×”6öÆ÷'3ÖG&gBæÖ‡ƒÓâ‡²ââç‡Ò’“·7–æ4×•ÆWGFR‚“²B‚wÆWGFT'V–ÆFW"r’æ†–FFVã×G'VWÓ°¦gVæ7F–öâ7F÷6×Æ–ær‚—·6×Æ–æsÖfÇ6S¶Fö7VÖVçBæ&öG’æ6Æ74Æ—7Bç&VÖ÷fR‚w6×Æ–ærr“²B‚w6×ÆT6öÆ÷"r’ç6WDGG&–'WFR‚v&–×&W76VBrÂvfÇ6Rr—Ğ¦gVæ7F–öâ6Æ÷6TÖ¶W"‚—·7F÷6×Æ–ær‚“²B‚v7W7FöÔÖ¶W"r’æ†–FFVã×G'VS²B‚wÆWGFT'V–ÆFW"r’æ†–FFVãÖfÇ6S¶G&t6FÆör‚—Ğ¢B‚v÷VäÖ¶W"r’æöæ6Æ–6³Ò‚“Óç²B‚wÆWGFT'V–ÆFW"r’æ†–FFVã×G'VS²B‚v7W7FöÔÖ¶W"r’æ†–FFVãÖfÇ6WÓ²B‚v6Æ÷6TÖ¶W"r’æöæ6Æ–6³Ö6Æ÷6TÖ¶W#°¦gVæ7F–öâ6WD7W7FöÔ6öÆ÷"††W‚—²B‚v7W7FöÔ6öÆ÷"r’çfÇVSÖ†Wƒ²B‚v7W7FöÔ†W‚r’çfÇVSÖ†W‡Ğ¢B‚v7W7FöÔ6öÆ÷"r’æöæ–çWCÖSÓç6WD7W7FöÔ6öÆ÷"†RçF&vWBçfÇVR“²B‚v7W7FöÔ†W‚r’æöæ6†ævSÖSÓç¶–b‚õâ5³Ó–Öe×³gÒBö’çFW7B†RçF&vWBçfÇVR’—6WD7W7FöÔ6öÆ÷"†RçF&vWBçfÇVR“¶VÇ6RRçF&vWBçfÇVSÒB‚v7W7FöÔ6öÆ÷"r’çfÇVWÓ°¢B‚vFD7W7FöÔ6öÆ÷"r’æöæ6Æ–6³Ò‚“Óç¶6öç7BæÖSÒB‚v7W7FöÔæÖRr’çfÇVRçG&–Ò‚—ÇÂ~¸+BËºÎ¹úÂr²†G&gBæf–ÇFW"‡ƒÓç‚æ'&æCÓÓÒv7W7FöÒr’æÆVæwF‚³“¶G&gBçW6‚‡¶–C¢v7W7FöÓ¢r´FFRææ÷r‚’²s¢r´ÖF‚ç&æFöÒ‚’Æ'&æC¢v7W7FöÒrÆæÖRÆ†Wƒ¢B‚v7W7FöÔ6öÆ÷"r’çfÇVWÒ“²B‚v7W7FöÔæÖRr’çfÇVSÒrs¶6Æ÷6TÖ¶W"‚—Ó°¢B‚vÆöD6öÆ÷%†÷Fòr’æöæ6Æ–6³Ò‚“ÓâB‚v6öÆ÷%†÷Fôf–ÆRr’æ6Æ–6²‚“²B‚v6öÆ÷%†÷Fôf–ÆRr’æöæ6†ævSÖSÓç¶6öç7BcÖRçF&vWBæf–ÆW5³Ó¶–b‚b—&WGW&ã¶–b†Ö¶W%U$Â•U$Âç&Wfö¶Tö&¦V7EU$Â†Ö¶W%U$Â“¶Ö¶W%U$ÃÕU$Âæ7&VFTö&¦V7EU$Â†b“¶6öç7B–ÖsÒB‚vÖ¶W%†÷Fòr“¶–ÖræöæÆöCÒ‚“Óç¶–Öræ†–FFVãÖfÇ6WÓ¶–ÖræöæW'&÷#Ò‚“Óç²B‚vÖ¶W$†–çBr’çFW‡D6öçFVçCÒ~È*ÎÊxNÉØB»h¹úÎÉŠNÊxº«¾ÙhÉkNÉ©Bâ¥r¹‰¸©Bä~ºÂ¸ºNÈ¹ÂÈ¹Î¸øNÙ[BÊ;ÎÈKÉ©BâwÓ¶–Örç7&3ÖÖ¶W%U$Ã¶RçF&vWBçfÇVSÒrwÓ°¢B‚w6×ÆT6öÆ÷"r’æöæ6Æ–6³Ò‚“Óç·6×Æ–æsÒ6×Æ–æs¶Fö7VÖVçBæ&öG’æ6Æ74Æ—7BçFövvÆR‚w6×Æ–ærrÇ6×Æ–ær“²B‚w6×ÆT6öÆ÷"r’ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær‡6×Æ–ær’“²B‚vÖ¶W$†–çBr’çFW‡D6öçFVçC×6×Æ–æsò~È*ÎÊxB¹‰¸©B»h¹úÎÉŠ‚È8ÉyÈIÂÉ¹ÙY¸©B»h»hNÉØBËŞÉkBÊ;ÎÈKÉ©Bâs¢~È8ÉØBÊxÊ	«:º[N«¸)‚È*ÎÊxNÉyÈIÂÉ¹ÙY¸©B»h»hNÉØBËŞÉkBÊ;ÎÈKÉ©BâwÓ°¦gVæ7F–öâ—†VÄB†–ÖrÆRÇG&ç6f÷&ÖVCÖfÇ6R—¶6öç7B#Ö–ÖrævWD&÷VæF–æt6Æ–VçE&V7B‚’Ç66ÆSÔÖF‚æÖ–â‡"çv–GF‚ö–ÖrææGW&Åv–GF‚Ç"æ†V–v‡Bö–ÖrææGW&Ä†V–v‡B’ÇsÖ–ÖrææGW&Åv–GF‚§66ÆRÆƒÖ–ÖrææGW&Ä†V–v‡B§66ÆRÇƒÒ†Ræ6Æ–VçE‚×"æÆVgBÒ‡"çv–GF‚×r’ó"’÷66ÆRÇ“Ò†Ræ6Æ–VçE’×"çF÷Ò‡"æ†V–v‡BÖ‚’ó"’÷66ÆS¶–b‡ƒÃÇÇ“ÃÇÇƒãÖ–ÖrææGW&Åv–GF‡ÇÇ“ãÖ–ÖrææGW&Ä†V–v‡B—&WGW&ã¶6öç7B3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v6çf2r“¶2çv–GFƒÖ2æ†V–v‡CÓ¶6öç7B7GƒÖ2ævWD6öçFW‡B‚s&Br“¶7G‚æG&t–ÖvR†–ÖrÄÖF‚æfÆö÷"‡‚’ÄÖF‚æfÆö÷"‡’’ÃÃÃÃÃÃ“¶6öç7BcÖ7G‚ævWD–ÖvTFFƒÃÃÃ’æFF·6WD7W7FöÔ6öÆ÷"‚r2rµ²ââçeÒç6Æ–6RƒÃ2’æÖ†ãÓæâçFõ7G&–ærƒb’çE7F'Bƒ"Âsr’’æ¦ö–â‚rr’“·7F÷6×Æ–ær‚“²B‚vÖ¶W$†–çBr’çFW‡D6öçFVçCÒ~ËŞÉØÈ8ÉØB«ÊÉ™NÉkNÉ©BâÉÛNºhNÉØBÊ	^ÙY«:ËiN«Ù[BÊ;ÎÈKÉ©BâwĞ¢B‚vÖ¶W%†÷Fòr’æöæ6Æ–6³ÖSÓç¶–b‡6×Æ–ær——†VÄB†Ræ7W'&VçEF&vWBÆR—Ó°¦6öç7B6×ÆU7FvSÖFö7VÖVçBçVW'•6VÆV7F÷"‚rç7FvRr“·6×ÆU7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆSÓç¶–b‚6×Æ–æwÇÂB‚v7W7FöÔÖ¶W"r’æ†–FFVâ—&WGW&ã¶Rç7F÷–ÖÖVF–FU&÷vF–öâ‚“¶Rç&WfVçDFVfVÇB‚“¶–b…ææGW&Åv–GF‚——†VÄB…ÆR—ÒÇG'VR“°¢B‚w†÷Fôw&–EFövvÆRr’æöæ6Æ–6³Ò‚“Óç¶6öç7BöãÒB‚w†÷Fôw&–Br’æ6Æ74Æ—7BçFövvÆR‚vöâr“²B‚w†÷Fôw&–EFövvÆRr’çFW‡D6öçFVçCÒ~«*Éér²†öãòtôâs¢tôdbr“²B‚w†÷Fôw&–EFövvÆRr’ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær†öâ’—Ó·7–æ4×•ÆWGFR‚“° £Â÷67&—CãÇ6V7F–öâ–CÒ&Æ—&ÆVæDF–Æör"6Æ73Ò&Æ—Ö&ÆVæBÖF–Æör"†–FFVâ&öÆSÒ&F–Æör"&–ÖÖöFÃÒ'G'VR"&–ÖÆ&VÃÒ.ËºÎ¹úÂ»‰N¹éÎ¹J’#à¢Æ†VFW#ãÇ7G&öæsî»‰N¹éÎ¹J“Â÷7G&öæsãÆF—b6Æ73Ò&&ÆVæBÖ†VFW"Ö7F–öç2#ãÆ'WGFöâ–CÒ&&ÆVæD6Æ÷6R#î¸º¾«‹Âö'WGFöããÆ'WGFöâ–CÒ&&ÆVæD6ö×ÆWFR#îÉ˜Nº8ÃÂö'WGFöããÂöF—cãÂö†VFW#à¢ÆF—b6Æ73Ò&&ÆVæB×F÷#ãÆF—b6Æ73Ò&&ÆVæBÖ6†÷6Vâ×w&#ãÆF—b–CÒ&&ÆVæD6†÷6Vâ#ãÂöF—cãÇ–CÒ&&ÆVæDV×G’#îÉXN¹é‚¸+BØÉNºØ«ÉyÈIÃÆ'#îËºÎ¹úÎº[ÂÈJØ9ŞÙ[BÊ;ÎÈKÉ©CÂ÷ãÂöF—cãÇ7â6Æ73Ò&&ÆVæBÖWVÇ2#îûÉÓÂ÷7ããÆ'WGFöâ–CÒ&&ÆVæE&W7VÇB"6Æ73Ò&&ÆVæB×&W7VÇB"F—6&ÆVCãÇ7â6Æ73Ò&6†—#ãÂ÷7ããÇ7ãîÉ˜NÈK+rÊÉª“Â÷7ããÂö'WGFöããÂöF—cà¢ÆF—b–CÒ&&ÆVæE&F–ò"6Æ73Ò&&ÆVæB×&F–ò#ãÂöF—cà¢ÆF—b–CÒ&&ÆVæDG&÷VF—F÷""6Æ73Ò&&ÆVæBÖG&÷ÖVF—F÷""†–FFVããÇ7â–CÒ&&ÆVæDG&÷æÖR#ãÂ÷7ããÆF—cãÆ'WGFöâ–CÒ&&ÆVæDG&÷Ö–çW2"&–ÖÆ&VÃÒ.ÙYÂ»
+É«‚»›Î«‹#î(‰#Âö'WGFöããÆ–çWB–CÒ&&ÆVæDG&÷6÷VçB"G—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#“’"–çWFÖöFSÒ&çVÖW&–2"&–ÖÆ&VÃÒ.»
+É«‚È‰‚#ãÇ7ãî»
+É«ƒÂ÷7ããÆ'WGFöâ–CÒ&&ÆVæDG&÷ÇW2"&–ÖÆ&VÃÒ.ÙYÂ»
+É«‚ËiN«#îûÈ³Âö'WGFöããÆ'WGFöâ–CÒ&&ÆVæDG&÷FöæR#îÉ˜Nº8ÃÂö'WGFöããÂöF—cãÂöF—cà¢Ç7G&öær6Æ73Ò&&ÆVæB×ÆWGFR×F—FÆR#î¸+BØÉNºØ«‚Ç6ÖÆÃîËYÎ¸ÈNÈ8’ÈJØ9ÓÂ÷6ÖÆÃãÂ÷7G&öæsãÇ–CÒ&&ÆVæDÖW76vR"&öÆSÒ'7FGW2#ãÂ÷ãÆF—b–CÒ&&ÆVæEÆWGFR#ãÂöF—cà¢Â÷6V7F–öãà¢Ç67&—Cà¢Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FFÖÖ÷WF‚ÖÖöFUÒr’æf÷$V6‚†#Óæ"æöæ6Æ–6³Ò‚“Óç°¢–b‚Æ—7FFRæVF—F–æwÇÆÖ÷WF„ÖöFSÓÓÖ"æFF6WBæÖ÷WF„ÖöFR—&WGW&ã°¢Æ—7FFRæ†—7F÷'’çW6‚†6GW&TÆ—v÷&²‚’“¶Ö÷WF„ÖöFSÖ"æFF6WBæÖ÷WF„ÖöFS°¢7–æ4Ö÷WF„ÖöFR‚“¶G&t&÷VæF'’‚“·–çDÆ—2‚“·7–æ4&÷VæF'”'WGFöç2‚“°¢Ò“°¢B‚v&ÆVæD6Æ÷6Rr’æöæ6Æ–6³Ò‚“Óç²B‚vÆ—&ÆVæDF–Æörr’æ†–FFVã×G'VWÓ°¢B‚v&ÆVæE&W7VÇBr’æöæ6Æ–6³×6fT&ÆVæE&W7VÇC°¢B‚v&ÆVæD6ö×ÆWFRr’æöæ6Æ–6³×6fT&ÆVæE&W7VÇC°¢B‚v&ÆVæDG&÷Ö–çW2r’æöæ6Æ–6³Ò‚“Óæ6†ævT&ÆVæDG&÷2†&ÆVæDG&gE¶G&÷VF—F÷%ÓòæG&÷2Ó“°¢B‚v&ÆVæDG&÷ÇW2r’æöæ6Æ–6³Ò‚“Óæ6†ævT&ÆVæDG&÷2†&ÆVæDG&gE¶G&÷VF—F÷%ÓòæG&÷2³“°¢B‚v&ÆVæDG&÷6÷VçBr’æöæ6†ævSÖSÓæ6†ævT&ÆVæDG&÷2†RçF&vWBçfÇVR“°¢B‚v&ÆVæDG&÷FöæRr’æöæ6Æ–6³Ò‚“Óç¶G&÷VF—F÷#ÖçVÆÃ¶G&tÆ—&ÆVæB‚—Ó°¢Fö7VÖVçBæFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆSÓç¶–b†Ræ¶W“ÓÓÒtW66Rr’B‚vÆ—&ÆVæDF–Æörr’æ†–FFVã×G'VWÒ“°¢Â÷67&—Cà£Ç67&—B–CÒ&Æ—ÖÆ–W"ÖW&6W"#à¦6öç7BÆ—W&6S×¶öã¦fÇ6RÆÖöFS¢vW&6RrÆw&÷W¢~ØjNÉxRrÆÖ6·3§·ÒÆ†—7F÷'“¥µÒÇö–çFW'3¦æWrÖ‚’Ç7G&ö¶S¦çVÆÂÆÆ7C¦çVÆÂÇ–æ6ƒ¦çVÆÂÆÆVç4g&ÖS£ÆÆVç5ö–çC¦çVÆÇÓ°¦6öç7BÆ—Ö6µ6—¦SÓ#C°¦gVæ7F–öâÖ¶TÆ—Ö6²‚—¶6öç7B&F–óÔÖF‚æÖ–âƒÆÆ—Ö6µ6—¦RôÖF‚æÖ‚…ææGW&Åv–GF‚ÅææGW&Ä†V–v‡B’“¶6öç7BsÔÖF‚æÖ‚ƒÄÖF‚ç&÷VæB…ææGW&Åv–GF‚§&F–ò’’ÆƒÔÖF‚æÖ‚ƒÄÖF‚ç&÷VæB…ææGW&Ä†V–v‡B§&F–ò’“·&WGW&â·rÆ‚ÆFF¦æWrV–çC„'&’‡r¦‚’æf–ÆÂƒ#SR—×Ğ¦gVæ7F–öâVç7W&TÆ—Ö6²†¶–æB—·&WGW&âÆ—W&6RæÖ6·5¶¶–æE×ÇÂ†Æ—W&6RæÖ6·5¶¶–æEÓÖÖ¶TÆ—Ö6²‚’—Ğ¦gVæ7F–öâÆ—Æ–W%f—6–&–Æ—G’†¶–æBÇ‚Ç’ÇrÆ‚—¶6öç7BÓÖÆ—W&6RæÖ6·5¶¶–æEÓ·&WGW&âÓöÒæFF´ÖF‚æÖ–â†Òæ‚ÓÄÖF‚æÖ‚ƒÄÖF‚æfÆö÷"‡’ö‚¦Òæ‚’’’¦Òçr´ÖF‚æÖ–â†ÒçrÓÄÖF‚æÖ‚ƒÄÖF‚æfÆö÷"‡‚÷r¦Òçr’’•Òó#SS£Ğ¦6öç7BÆ—v÷&´†—7F÷'“ÕµÒÆÆ—7G&VæwF‡3×²~ØjNÉxRs£cRÂ~»*ÉÛNÈªBs£cRÂ~ØúÎÉÛØ«‚s£cWÓ°¦gVæ7F–öâ6GW&TÆ—v÷&²‚—·&WGW&â¶Ö÷WF„ÖöFRÆÆ–VC§²ââæÆ—7FFRæÆ–VGÒÇ6VÆV7FVC§²ââç6VÆV7FVGÒÇ7G&VæwFƒ¦Æ—7FFRç7G&VæwF‚Ç7G&VæwF‡3§²ââæÆ—7G&VæwF‡7ÒÇö–çG3¦Æ—7FFRçö–çG3òæÖ‡Óâ‡²ââçÒ’’Ç6Æ÷G3¤¥4ôâç'6R„¥4ôâç7G&–æv–g’†&ÆVæE6Æ÷G2’’ÆÖ6·3§²ââæÆ—W&6RæÖ6·7××Ğ¦gVæ7F–öâW6„Æ—VæFò‚—¶–b…ææGW&Åv–GF‚—¶Æ—v÷&´†—7F÷'’çW6‚†6GW&TÆ—v÷&²‚’“·7–æ4Æ—VæFò‚—×Ğ¦gVæ7F–öâ7–æ4Æ—VæFò‚—¶6öç7B#ÒB‚vÆ—vÆö&ÅVæFòr“¶"æ†–FFVãÒææGW&Åv–GFƒ¶"æF—6&ÆVCÒÆ—v÷&´†—7F÷'’æÆVæwF‡Ğ¦gVæ7F–öâVæFôÆ—v÷&²‚—¶–b†Æ—W&6Ræöâ—·VæFôÆ—W&6R‚“·&WGW&çÖ6öç7B7CÖÆ—v÷&´†—7F÷'’ç÷‚“¶–b‚7B—&WGW&ã¶Ö÷WF„ÖöFS×7BæÖ÷WF„ÖöFWÇÂvWFòs·7–æ4Ö÷WF„ÖöFR‚“¶Æ—7FFRæÆ–VC×²ââç7BæÆ–VGÓ´ö&¦V7Bæ76–vâ‡6VÆV7FVBÇ7Bç6VÆV7FVB“´ö&¦V7Bæ76–vâ†Æ—7G&VæwF‡2Ç7Bç7G&VæwF‡2“¶Æ—7FFRç7G&VæwFƒÖÆ—7G&VæwF‡5¶w&÷WÓ¶Æ—7FFRçö–çG3×7Bçö–çG3òæÖ‡Óâ‡²ââçÒ’“´ö&¦V7Bæ76–vâ†&ÆVæE6Æ÷G2Ç7Bç6Æ÷G2“¶Æ—W&6RæÖ6·3×7BæÖ6·3²B‚vÆ—7G&VæwF‚r’çfÇVSÖÆ—7FFRç7G&VæwFƒ²B‚vÆ—7G&VæwF…fÇVRr’çfÇVSÖÆ—7FFRç7G&VæwF‚²rRs·&VæFW"‚“¶G&t&÷VæF'’‚“·–çDÆ—2‚“·7–æ4Æ—VæFò‚—Ğ¢B‚vÆ—vÆö&ÅVæFòr’æöæ6Æ–6³×VæFôÆ—v÷&³°¦gVæ7F–öâÆ—VFvU&öf–ÆR‡B—¶6öç7BƒÒ²B‚vÆV‚r’çfÇVRóÇ6ögCÔÖF‚æÖ‚ƒÃ×B’Æ†&Ev–GFƒÒãƒR¢ƒÖ‚’²ã"¦‚Æ†&C×CÃÓÖ†&Ev–GFƒó¤ÖF‚æÖ‚ƒÂƒ×B’ö†&Ev–GF‚’Æ&ÆVæCÖƒÃÒãSó¦ƒÃÒãsòã#R¢†‚ÒãR’òã#¢ã#R²ãsR¢†‚Òãr’òã3·&WGW&â6ögB¢ƒÖ&ÆVæB’¶†&B¦&ÆVæGĞ¦gVæ7F–öâÆ—''W6…T’‚—¶6öç7BCÒ²B‚vÆW2r’çfÇVRÆÒ²B‚vÆVòr’çfÇVRó¶f÷"†6öç7B¶–BÇFW‡EÒöbµ²vÆW7BrÆB²w‚uÒÅ²vÆV‡BrÂB‚vÆV‚r’çfÇVR²rRuÒÅ²vÆV÷BrÂB‚vÆVòr’çfÇVR²rRuÕÒ’B†–B’çFW‡D6öçFVçC×FW‡C¶6öç7B7F÷3ÕµÓ¶f÷"†ÆWB“Ó¶“ÃÓ¶’³Ó"—7F÷2çW6‚‚w&v&ƒ#rÃ3’ÃsÂr²†¢ãr¦Æ—VFvU&öf–ÆR†’ó’’çFôf—†VBƒR’²r’r¶’²rRr“¶6öç7BF÷CÒB‚vÆ—W&6TF÷Br“¶F÷Bç7G–ÆRçv–GFƒÖF÷Bç7G–ÆRæ†V–v‡CÖB²w‚s¶F÷Bç7G–ÆRæ&6¶w&÷VæCÒw&F–ÂÖw&F–VçB†6—&6ÆR6Æ÷6W7B×6–FRÂr·7F÷2æ¦ö–â‚rÂr’²r’s¶F÷Bç7G–ÆRæ&÷&FW#ÖÆ—W&6RæÖöFSÓÓÒw&W7F÷&RsòsãW‚6öÆ–B6Css–‚s¢væöæRwĞ¦f÷"†6öç7B–Böb²vÆW2rÂvÆV‚rÂvÆVòuÒ’B†–B’æöæ–çWCÖÆ—''W6…T“°¦gVæ7F–öâ6WDÆ—''W6„ÖöFR†ÖöFR—¶Æ—W&6RæÖöFSÖÖöFS¶f÷"†6öç7B¶–BÆÕÒöbµ²vÆTW&6RrÂvW&6RuÒÅ²vÆU&W7F÷&RrÂw&W7F÷&RuÕÒ—²B†–B’æ6Æ74Æ—7BçFövvÆR‚w6VÆV7FVBrÆÖöFSÓÓÖÒ“²B†–B’ç6WDGG&–'WFR‚v&–×&W76VBrÅ7G&–ær†ÖöFSÓÓÖÒ’—ÖÆ—''W6…T’‚—Ğ¢B‚vÆTW&6Rr’æöæ6Æ–6³Ò‚“Óç6WDÆ—''W6„ÖöFR‚vW&6Rr“²B‚vÆU&W7F÷&Rr’æöæ6Æ–6³Ò‚“Óç6WDÆ—''W6„ÖöFR‚w&W7F÷&Rr“°¦gVæ7F–öâ÷VäÆ—W&6R‚—°¢–b‚Æ—7FFRçö–çG2—¶Æ—7FGW2‚~º‹ÎÊÈ*ÎÊxNÉÙ‚Éè^ÈŠÉˆÉzŞÉØBÉêÉXBÊ;ÎÈKÉ©Bâr“·&WGW&çĞ¢–b‚Æ—7FFRæÆ–VE¶w&÷WÒ—¶Æ—7FGW2‚~º‹ÎÊr¶w&÷W²rËºÎ¹úÎº[ÂÈJØ9ŞÙ[BÊ;ÎÈKÉ©Bâr“·&WGW&çĞ¢–b†Æ—7FFRæVF—F–ær–f–æ—6„&÷VæF'’‡G'VR“°¢Æ—W&6Ræöã×G'VS¶Æ—W&6Ræw&÷WÖw&÷W¶Æ—W&6Ræ†—7F÷'“ÕµÓ¶Æ—W&6Rçö–çFW'2æ6ÆV"‚“¶Æ—W&6Rç7G&ö¶SÖçVÆÃ¶Æ—W&6RæÆ7CÖçVÆÃ¶Æ—W&6Rç–æ6ƒÖçVÆÃ¶Vç7W&TÆ—Ö6²†w&÷W“°¢Fö7VÖVçBçVW'•6VÆV7F÷"‚rær’æ6Æ74Æ—7BæFB‚vÆ—ÖW&6–ærr“²B‚vÆ—W&6UæVÂr’æ†–FFVãÖfÇ6S·6WDÆ—''W6„ÖöFR‚vW&6Rr“²B‚vÆUVæFòr’æF—6&ÆVC×G'VS°§Ğ¦gVæ7F–öâ6Æ÷6TÆ—W&6R‚—¶VæDÆ—W&6U7G&ö¶R‚“¶Æ—W&6RæöãÖfÇ6S¶Æ—W&6Rçö–çFW'2æ6ÆV"‚“¶Æ—W&6Rç–æ6ƒÖçVÆÃ¶Fö7VÖVçBçVW'•6VÆV7F÷"‚rær’æ6Æ74Æ—7Bç&VÖ÷fR‚vÆ—ÖW&6–ærr“²B‚vÆ—W&6UæVÂr’æ†–FFVã×G'VS¶†–FTÆ—W&6TÆVç2‚“·7–æ4Æ—VæFò‚—Ğ¢B‚vÆ—W&6UFövvÆRr’æöæ6Æ–6³Ö÷VäÆ—W&6S²B‚vÆTFöæRr’æöæ6Æ–6³Ö6Æ÷6TÆ—W&6S°¦gVæ7F–öâVæFôÆ—W&6R‚—¶VæDÆ—W&6U7G&ö¶R‚“¶6öç7B7CÖÆ—W&6Ræ†—7F÷'’ç÷‚“¶–b‡7B—¶–b†Æ—v÷&´†—7F÷'’æB‚Ó“ÓÓ×7Bçv÷&²–Æ—v÷&´†—7F÷'’ç÷‚“¶Æ—W&6RæÖ6·5¶Æ—W&6Ræw&÷WÓ×7BæÖ6³·–çDÆ—2‚“·7–æ4Æ—VæFò‚—ÒB‚vÆUVæFòr’æF—6&ÆVCÒÆ—W&6Ræ†—7F÷'’æÆVæwFƒ¶†–FTÆ—W&6TÆVç2‚—Ğ¢B‚vÆUVæFòr’æöæ6Æ–6³×VæFôÆ—W&6S°¦gVæ7F–öâW&6U†÷Fõö–çB†R—¶6öç7B&V7C×7FvRævWD&÷VæF–æt6Æ–VçE&V7B‚’Ç7s×7FvRæ6Æ–VçEv–GF‚Ç6ƒ×7FvRæ6Æ–VçD†V–v‡BÇsÕææGW&Åv–GF‚ÆƒÕææGW&Ä†V–v‡BÆf—CÔÖF‚æÖ–â‡7r÷rÇ6‚ö‚’Ç's×r¦f—BÇ&ƒÖ‚¦f—C·&WGW&ç·ƒ¢‚†Ræ6Æ–VçE‚×&V7BæÆVgB×7ró"×å‚’÷¦ööÒ·7ró"Ò‡7r×'r’ó"’÷'rÇ“¢‚†Ræ6Æ–VçE’×&V7BçF÷×6‚ó"×å’’÷¦ööÒ·6‚ó"Ò‡6‚×&‚’ó"’÷&‚Æ7ƒ¦Ræ6Æ–VçE‚Æ7“¦Ræ6Æ–VçE—×Ğ¦gVæ7F–öâ&Vv–äÆ—W&6U7G&ö¶R†R—·W6„Æ—VæFò‚“¶6öç7BÓÖVç7W&TÆ—Ö6²†Æ—W&6Ræw&÷W“°¢Æ—W&6Ræ†—7F÷'’çW6‚‡¶Ö6³¦ÒÇv÷&³¦Æ—v÷&´†—7F÷'’æB‚Ó—Ò“°¢Æ—W&6RæÖ6·5¶Æ—W&6Ræw&÷WÓ×·s¦ÒçrÆƒ¦Òæ‚ÆFF¦ÒæFFç6Æ–6R‚—Ó°¢Æ—W&6Rç7G&ö¶S×¶&6S¦ÒæFFÓ¶Æ—W&6RæÆ7CÖçVÆÃ²B‚vÆUVæFòr’æF—6&ÆVCÖfÇ6S¶Æ—W&6TÆ–æR†W&6U†÷Fõö–çB†R’“·6†÷tÆ—W&6TÆVç2†R—Ğ¦gVæ7F–öâÆ—W&6TF"‡—°¢6öç7BÓÖVç7W&TÆ—Ö6²†Æ—W&6Ræw&÷W’Æ&6SÖÆ—W&6Rç7G&ö¶Sòæ&6S¶–b‚&6R—&WGW&ã°¢6öç7Bf—CÔÖF‚æÖ–â‡7FvRæ6Æ–VçEv–GF‚õææGW&Åv–GF‚Ç7FvRæ6Æ–VçD†V–v‡BõææGW&Ä†V–v‡B’Ç'ƒÒ²B‚vÆW2r’çfÇVRó"÷¦ööÒöf—BõææGW&Åv–GF‚¦ÒçrÇ'“Ò²B‚vÆW2r’çfÇVRó"÷¦ööÒöf—BõææGW&Ä†V–v‡B¦Òæ‚Çƒ×ç‚¦ÒçrÇ“×ç’¦Òæƒ°¢6öç7BƒÔÖF‚æÖ‚ƒÄÖF‚æfÆö÷"‡‚×'‚’’ÇƒÔÖF‚æÖ–â†ÒçrÄÖF‚æ6V–Â‡‚·'‚’’Ç“ÔÖF‚æÖ‚ƒÄÖF‚æfÆö÷"‡’×'’’’Ç“ÔÖF‚æÖ–â†Òæ‚ÄÖF‚æ6V–Â‡’·'’’’Æ÷6—G“Ò²B‚vÆVòr’çfÇVRó°¢f÷"†ÆWB“×“·“Ç“·’²²–f÷"†ÆWBƒ×ƒ·ƒÇƒ·‚²²—¶6öç7B#ÔÖF‚æ‡—÷B‚‡‚²ãR×‚’÷'‚Â‡’²ãR×’’÷'’“¶–b‡#ãÓ–6öçF–çVS¶6öç7B“×’¦Òçr·‚ÇCÖ÷6—G’¦Æ—VFvU&öf–ÆR‡"“¶–b†Æ—W&6RæÖöFSÓÓÒw&W7F÷&Rr–ÒæFF¶•ÓÔÖF‚æÖ‚†ÒæFF¶•ÒÄÖF‚ç&÷VæB†&6U¶•Ò²ƒ#SRÖ&6U¶•Ò’§B’“¶VÇ6RÒæFF¶•ÓÔÖF‚æÖ–â†ÒæFF¶•ÒÄÖF‚ç&÷VæB†&6U¶•Ò¢ƒ×B’’—Ğ§Ğ¦gVæ7F–öâÆ—W&6TÆ–æR‡—¶6öç7BÖÆ—W&6RæÆ7C¶–b‚–Æ—W&6TF"‡“¶VÇ6W¶6öç7BãÔÖF‚æÖ‚ƒÄÖF‚æ6V–Â„ÖF‚æ‡—÷B‡æ7‚×æ7‚Çæ7’×æ7’’ôÖF‚æÖ‚ƒÂ²B‚vÆW2r’çfÇVR¢ã‚’’“¶f÷"†ÆWB“Ó¶“ÃÖã¶’²²—¶6öç7BCÖ’öã¶Æ—W&6TF"‡·ƒ§ç‚²‡ç‚×ç‚’§BÇ“§ç’²‡ç’×ç’’§GÒ—×ÖÆ—W&6RæÆ7C×·66†VGVÆTÆ—–çB‚—Ğ¦gVæ7F–öâVæDÆ—W&6U7G&ö¶R‚—¶Æ—W&6Rç7G&ö¶SÖçVÆÃ¶Æ—W&6RæÆ7CÖçVÆÃ¶†–FTÆ—W&6TÆVç2‚—Ğ§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆSÓç°¢–b‚Æ—W&6RæöçÇÆRçF&vWBæ6Æ÷6W7B‚v'WGFöâr’—&WGW&ã¶Rç&WfVçDFVfVÇB‚“¶Rç7F÷–ÖÖVF–FU&÷vF–öâ‚“°¢Æ—W&6Rçö–çFW'2ç6WB†Rçö–çFW$–BÇ·ƒ¦Ræ6Æ–VçE‚Ç“¦Ræ6Æ–VçE—Ò“·7FvRç6WEö–çFW$6GW&R†Rçö–çFW$–B“°¢–b†Æ—W&6Rçö–çFW'2ç6—¦SÓÓÓ—¶&Vv–äÆ—W&6U7G&ö¶R†R—Ğ¢VÇ6W°¢òò&öÆÂ&6²F†Rf—'7BF÷V6‚v†VâGvòÖf–ævW"¦ööÒ7F'G2à¢–b†Æ—W&6Rç7G&ö¶R—¶6öç7B&WcÖÆ—W&6Ræ†—7F÷'’ç÷‚“¶–b‡&Wb–Æ—W&6RæÖ6·5¶Æ—W&6Ræw&÷WÓ×&WbæÖ6³¶Æ—v÷&´†—7F÷'’ç÷‚“·7–æ4Æ—VæFò‚“·–çDÆ—2‚—Ğ¢VæDÆ—W&6U7G&ö¶R‚“¶6öç7BÕ²ââæÆ—W&6Rçö–çFW'2çfÇVW2‚•Ó¶Æ—W&6Rç–æ6ƒ×¶F—7Fæ6S¤ÖF‚æÖ‚ƒÄÖF‚æ‡—÷B‡³Òç‚×³Òç‚Ç³Òç’×³Òç’’’Ç¦ööÒÇå‚Çå’Çƒ¢‡³Òç‚·³Òç‚’ó"Ç“¢‡³Òç’·³Òç’’ó'Ó°¢Ğ§ÒÇG'VR“°§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&Ö÷fRrÆSÓç°¢–b‚Æ—W&6RæöçÇÂÆ—W&6Rçö–çFW'2æ†2†Rçö–çFW$–B’—&WGW&ã¶Rç&WfVçDFVfVÇB‚“¶Rç7F÷–ÖÖVF–FU&÷vF–öâ‚“¶Æ—W&6Rçö–çFW'2ç6WB†Rçö–çFW$–BÇ·ƒ¦Ræ6Æ–VçE‚Ç“¦Ræ6Æ–VçE—Ò“°¢–b†Æ—W&6Rçö–çFW'2ç6—¦SãÓ"bfÆ—W&6Rç–æ6‚—¶6öç7BÕ²ââæÆ—W&6Rçö–çFW'2çfÇVW2‚•ÒÇ7CÖÆ—W&6Rç–æ6ƒ·¦ööÓÔÖF‚æÖ‚ƒÄÖF‚æÖ–âƒ‚Ç7Bç¦ööÒ¤ÖF‚æ‡—÷B‡³Òç‚×³Òç‚Ç³Òç’×³Òç’’÷7BæF—7Fæ6R’“·åƒ×7Bçå‚²‡³Òç‚·³Òç‚’ó"×7Bçƒ·å“×7Bçå’²‡³Òç’·³Òç’’ó"×7Bç“·6WEv÷&ÆB‚“·&WGW&çĞ¢–b†Æ—W&6Rç7G&ö¶R—¶Æ—W&6TÆ–æR†W&6U†÷Fõö–çB†R’“·6†÷tÆ—W&6TÆVç2†R—Ğ§ÒÇG'VR“°¦gVæ7F–öâVæDÆ—W&6Uö–çFW"†R—¶–b‚Æ—W&6RæöçÇÂÆ—W&6Rçö–çFW'2æ†2†Rçö–çFW$–B’—&WGW&ã¶Rç&WfVçDFVfVÇB‚“¶Rç7F÷–ÖÖVF–FU&÷vF–öâ‚“¶Æ—W&6Rçö–çFW'2æFVÆWFR†Rçö–çFW$–B“¶VæDÆ—W&6U7G&ö¶R‚“¶–b‚Æ—W&6Rçö–çFW'2ç6—¦R–Æ—W&6Rç–æ6ƒÖçVÆÇĞ§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW'WrÆVæDÆ—W&6Uö–çFW"ÇG'VR“·7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&6æ6VÂrÆVæDÆ—W&6Uö–çFW"ÇG'VR“°¦6öç7BW&6T7W'6÷#ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vF—br“¶W&6T7W'6÷"æ–CÒvÆ—W&6T7W'6÷"s¶Fö7VÖVçBæ&öG’æVæB†W&6T7W'6÷"“°¦6öç7BW&6TÆVç3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vF—br“¶W&6TÆVç2æ–CÒvÆ—W&6TÆVç2s¶6öç7BW&6TÆVç46çf3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v6çf2r“¶W&6TÆVç46çf2çv–GFƒÖW&6TÆVç46çf2æ†V–v‡CÓCƒ¶W&6TÆVç2æVæB†W&6TÆVç46çf2“¶Fö7VÖVçBæ&öG’æVæB†W&6TÆVç2“°¦gVæ7F–öâ†–FTÆ—W&6TÆVç2‚—¶W&6T7W'6÷"ç7G–ÆRæF—7Æ“ÖW&6TÆVç2ç7G–ÆRæF—7Æ“ÒvæöæRs¶Æ—W&6RæÆVç5ö–çCÖçVÆÇĞ¦gVæ7F–öâ6†÷tÆ—W&6TÆVç2†R—¶Æ—W&6RæÆVç5ö–çC×¶6Æ–VçEƒ¦Ræ6Æ–VçE‚Æ6Æ–VçE“¦Ræ6Æ–VçE—Ó¶–b‚Æ—W&6RæÆVç4g&ÖR–Æ—W&6RæÆVç4g&ÖS×&WVW7Dæ–ÖF–öäg&ÖR‚‚“Óç¶Æ—W&6RæÆVç4g&ÖSÓ·&VæFW$Æ—W&6TÆVç2‚—Ò—Ğ¦gVæ7F–öâ&VæFW$Æ—W&6TÆVç2‚—°¢6öç7BCÖÆ—W&6RæÆVç5ö–çC¶–b‚GÇÂÆ—W&6Ræö
