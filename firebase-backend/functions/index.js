@@ -298,6 +298,36 @@ exports.redeemAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async 
   });
   return { ok: true, ...result };
 });
+const BASIC_SHARED_COLLECTION = 'assifitBasicShared';
+async function assertBasicCodeDevice(code, deviceHash) {
+  const codeRef = admin.firestore().collection(PURCHASE_COLLECTION).doc(code);
+  const codeSnap = await codeRef.get();
+  if (!codeSnap.exists || codeSnap.data()?.active === false) throw new HttpsError('not-found', '구매 코드를 확인해 주세요.');
+  const item = codeSnap.data();
+  const devices = Array.isArray(item.devices) ? item.devices : (item.deviceHash ? [{ hash: item.deviceHash }] : []);
+  if (!devices.some(x => x?.hash === deviceHash)) throw new HttpsError('permission-denied', '이 기기는 구매 코드에 등록되어 있지 않습니다.');
+  return codeSnap;
+}
+exports.getAssifitBasicSharedState = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const code = normalizePurchaseCode(request.data?.code), deviceHash = hashValue(request.data?.deviceId);
+  if (!code || !deviceHash) throw new HttpsError('invalid-argument', '구매 코드와 기기 정보가 필요합니다.');
+  await assertBasicCodeDevice(code, deviceHash);
+  const snap = await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(hashValue(code)).get();
+  return { ok: true, state: snap.exists ? (snap.data()?.state || {}) : {}, updatedAt: snap.exists ? (snap.data()?.updatedAt || null) : null };
+});
+exports.setAssifitBasicSharedState = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const code = normalizePurchaseCode(request.data?.code), deviceHash = hashValue(request.data?.deviceId);
+  if (!code || !deviceHash) throw new HttpsError('invalid-argument', '구매 코드와 기기 정보가 필요합니다.');
+  await assertBasicCodeDevice(code, deviceHash);
+  const state = request.data?.state && typeof request.data.state === 'object' ? request.data.state : {};
+  const raw = JSON.stringify(state);
+  if (raw.length > 450000) throw new HttpsError('resource-exhausted', '베이직 공유 설정이 너무 큽니다. 사진이나 파일은 저장할 수 없습니다.');
+  const clean = { palette: state.palette || null, combinations: state.combinations || null, browSettings: state.browSettings || null, lipSettings: state.lipSettings || null };
+  await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(hashValue(code)).set({
+    state: clean, updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
+  return { ok: true };
+});
 exports.listAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, async (request) => {
   requirePurchaseAdmin(request);
   const snap = await admin.firestore().collection(PURCHASE_COLLECTION).orderBy('createdAt', 'desc').limit(200).get();
