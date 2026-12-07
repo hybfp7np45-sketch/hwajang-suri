@@ -232,3 +232,80 @@ exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
     throw new HttpsError('internal', '예약발송 취소에 실패했습니다.', { code: error.code || null });
   }
 });
+
+const PURCHASE_ADMIN_EMAIL = 'makeupsuri0308@gmail.com';
+const PURCHASE_COLLECTION = 'assifitPurchaseCodes';
+function hashValue(value) {
+  return crypto.createHash('sha256').update(String(value || '').trim().toLowerCase()).digest('hex');
+}
+function requirePurchaseAdmin(request) {
+  const email = String(request.auth?.token?.email || '').toLowerCase();
+  if (!request.auth || email !== PURCHASE_ADMIN_EMAIL) throw new HttpsError('permission-denied', '관리자 계정만 사용할 수 있습니다.');
+}
+function normalizePurchaseCode(value) {
+  return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 64);
+}
+function randomPurchaseCode() {
+  return crypto.randomBytes(9).toString('hex').toUpperCase().match(/.{1,6}/g).join('-');
+}
+exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const count = Math.min(100, Math.max(1, Number(request.data?.count || 1)));
+  const maxDeviceChanges = Math.min(5, Math.max(0, Number(request.data?.maxDeviceChanges ?? 1)));
+  const batch = admin.firestore().batch();
+  const codes = [];
+  for (let i = 0; i < count; i += 1) {
+    const code = randomPurchaseCode();
+    codes.push(code);
+    batch.set(admin.firestore().collection(PURCHASE_COLLECTION).doc(code), {
+      code, deviceHash: null, contactHash: null, changesUsed: 0,
+      maxDeviceChanges, active: true, createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  }
+  await batch.commit();
+  return { ok: true, codes };
+});
+exports.redeemAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '기기 인증이 필요합니다.');
+  const code = normalizePurchaseCode(request.data?.code);
+  const deviceHash = hashValue(request.data?.deviceId);
+  const contactHash = hashValue(request.data?.contact);
+  const moveDevice = request.data?.moveDevice === true;
+  if (!code || !deviceHash) throw new HttpsError('invalid-argument', '구매 코드와 기기 정보가 필요합니다.');
+  const ref = admin.firestore().collection(PURCHASE_COLLECTION).doc(code);
+  const result = await admin.firestore().runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.data()?.active === false) throw new HttpsError('not-found', '구매 코드를 확인해 주세요.');
+    const item = snap.data();
+    if (!item.deviceHash) {
+      tx.update(ref, { deviceHash, contactHash: contactHash || null, lastUsedAt: admin.firestore.FieldValue.serverTimestamp() });
+      return { status: 'activated', changesUsed: Number(item.changesUsed || 0), maxDeviceChanges: Number(item.maxDeviceChanges || 1) };
+    }
+    if (item.deviceHash === deviceHash) return { status: 'already-active', changesUsed: Number(item.changesUsed || 0), maxDeviceChanges: Number(item.maxDeviceChanges || 1) };
+    const used = Number(item.changesUsed || 0), max = Number(item.maxDeviceChanges || 1);
+    if (!moveDevice || !contactHash || contactHash !== item.contactHash) throw new HttpsError('already-exists', '다른 기기에서 사용 중입니다. 등록한 연락처로 기기 변경을 진행해 주세요.');
+    if (used >= max) throw new HttpsError('failed-precondition', '기기 변경 가능 횟수를 모두 사용했습니다. 관리자에게 문의해 주세요.');
+    tx.update(ref, { deviceHash, changesUsed: used + 1, lastUsedAt: admin.firestore.FieldValue.serverTimestamp() });
+    return { status: 'moved', changesUsed: used + 1, maxDeviceChanges: max };
+  });
+  return { ok: true, ...result };
+});
+exports.listAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const snap = await admin.firestore().collection(PURCHASE_COLLECTION).orderBy('createdAt', 'desc').limit(200).get();
+  return { ok: true, items: snap.docs.map(doc => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || null })) };
+});
+exports.resetAssifitPurchaseDevice = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const code = normalizePurchaseCode(request.data?.code);
+  if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
+  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ deviceHash: null, contactHash: null, lastResetAt: admin.firestore.FieldValue.serverTimestamp() });
+  return { ok: true };
+});
+exports.addAssifitDeviceChange = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const code = normalizePurchaseCode(request.data?.code);
+  if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
+  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ maxDeviceChanges: admin.firestore.FieldValue.increment(1) });
+  return { ok: true };
+});
