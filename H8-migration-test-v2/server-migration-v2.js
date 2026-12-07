@@ -114,6 +114,7 @@
 
   async function importExcelFile(file){
     if(!file) throw new Error('엑셀 파일을 선택해 주세요.');
+    const {root:importRoot}=shopRef();
     if(!window.XLSX){
       await new Promise((resolve,reject)=>{
         const script=document.createElement('script');
@@ -157,13 +158,13 @@
           sourceRow:j+2,
           importedAt:timestamp()
         };
-        const ref=root.collection('customers').doc(id);
+        const ref=importRoot.collection('customers').doc(id);
         batch.set(ref,stripUndefined(encodeNestedArrays({...customer,_schemaVersion:2,_migrationId:migrationId,_savedAt:timestamp()})),{merge:true});
         docs++;batchWrites++;
       }
       if(batchWrites)await batch.commit();
     }
-    const metaRef=root.collection('meta').doc('current');
+    const metaRef=importRoot.collection('meta').doc('current');
     const meta=await metaRef.get(), previous=meta.exists?meta.data():{};
     await metaRef.set({schemaVersion:2,counts:{...(previous.counts||{}),customers:docs},updatedAt:timestamp(),source:'excel-import',migrationId},{merge:true});
     return {docs,skippedDuplicates,migrationId};
