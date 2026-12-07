@@ -6,6 +6,7 @@
   'use strict';
   const ROOT='serverDataV2', MAX_DOC_BYTES=700*1024, BATCH_LIMIT=400;
   const $=id=>document.getElementById(id);
+  let root=null;
   const safeJson=value=>{try{return JSON.parse(value);}catch(_){return value;}};
   const jsonSize=value=>new Blob([JSON.stringify(value)]).size;
   const cleanId=(value,fallback)=>String(value||fallback||crypto.randomUUID()).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,120);
@@ -76,7 +77,8 @@
     const cloud=window.assifitCloud;
     const user=cloud?.auth?.currentUser;
     if(!user||!cloud?.db) throw new Error('먼저 테스트 계정으로 로그인해 주세요.');
-    return {user,root:cloud.db.collection('shops').doc(user.uid).collection(ROOT).doc('v2')};
+    root=cloud.db.collection('shops').doc(user.uid).collection(ROOT).doc('v2');
+    return {user,root};
   }
 
   function stripUndefined(value){
