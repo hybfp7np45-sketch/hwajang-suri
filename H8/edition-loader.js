@@ -131,7 +131,6 @@
       e.preventDefault();notice.textContent='인증 중입니다…';
       try{
         if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-        const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
         const call=firebase.app().functions('asia-northeast3').httpsCallable('redeemAssifitPurchaseCode');
         const result=await call({code:gate.querySelector('#assifitPurchaseCode').value,contact:contact.value,deviceId:deviceId(),moveDevice:moving});
         localStorage.setItem(PURCHASE_KEY,JSON.stringify({code:gate.querySelector('#assifitPurchaseCode').value.trim().toUpperCase(),status:result.data.status,verifiedAt:Date.now()}));
@@ -143,7 +142,6 @@
       const saved=JSON.parse(localStorage.getItem(PURCHASE_KEY)||'null');
       if(saved?.code){
         if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-        if(!firebase.auth().currentUser)await firebase.auth().signInAnonymously();
         const call=firebase.app().functions('asia-northeast3').httpsCallable('redeemAssifitPurchaseCode');
         await call({code:saved.code,deviceId:deviceId(),moveDevice:false});
         gate.hidden=true;document.documentElement.dataset.assifitPurchase='verified';
