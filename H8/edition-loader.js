@@ -74,10 +74,88 @@
     for(const src of scripts)await load(src);
   }
 
-  function boot(){
+
+  const FIREBASE_CONFIG={
+    apiKey:'AIzaSyD-qWYZltsXn7gfuElWByJZr_0by6oeadQ',
+    authDomain:'makeupsuri-auth-test-16e83.firebaseapp.com',
+    projectId:'makeupsuri-auth-test-16e83',
+    storageBucket:'makeupsuri-auth-test-16e83.firebasestorage.app',
+    messagingSenderId:'181043915599',
+    appId:'1:181043915599:web:51804e8066d2d73a1ab33a'
+  };
+  const PURCHASE_KEY='assifit.general.purchase.v1';
+  function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+  function ensurePurchaseGate(){
+    let gate=document.getElementById('assifitPurchaseGate');
+    if(gate)return gate;
+    const style=document.createElement('style');
+    style.textContent=`
+      #assifitPurchaseGate{position:fixed;inset:0;z-index:130000;background:#eef7fb;display:grid;place-items:center;padding:20px}
+      #assifitPurchaseGate[hidden]{display:none}
+      #assifitPurchaseGate .purchase-card{width:min(410px,100%);background:#fff;border:1px solid #d9e8ef;border-radius:24px;padding:24px;box-shadow:0 16px 50px #456a7a22}
+      #assifitPurchaseGate h2{margin:0 0 10px;color:#294c5d;font-size:22px}
+      #assifitPurchaseGate p{margin:0 0 16px;color:#6c8490;font-size:13px;line-height:1.6}
+      #assifitPurchaseGate label{display:block;margin:10px 0;color:#4b6876;font-size:12px}
+      #assifitPurchaseGate input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #cbdde5;border-radius:12px;font-size:16px}
+      #assifitPurchaseGate button{width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;background:#3e8eaf;color:#fff;font-weight:700}
+      #assifitPurchaseGate button.secondary{background:#eef5f8;color:#4b6876}
+      #assifitPurchaseGate .notice{min-height:22px;margin-top:10px;color:#b34d5b;font-size:12px;line-height:1.5}
+    `;
+    document.head.appendChild(style);
+    gate=document.createElement('div');gate.id='assifitPurchaseGate';gate.hidden=true;
+    gate.innerHTML=`<form class="purchase-card" id="assifitPurchaseForm">
+      <h2>어시핏 이용 인증</h2>
+      <p>구매 코드를 입력하면 이 기기에서 눈썹·입술·동의서 기능을 사용할 수 있습니다. 구매 코드 1개는 한 기기에서만 사용할 수 있어요.</p>
+      <label>구매 코드<input id="assifitPurchaseCode" autocomplete="off" autocapitalize="characters" placeholder="예: ABC123-DEF456" required></label>
+      <label id="assifitContactLabel" hidden>등록한 연락처<input id="assifitPurchaseContact" inputmode="tel" autocomplete="tel" placeholder="기기 변경 시 입력"></label>
+      <p class="notice" id="assifitPurchaseNotice"></p>
+      <button type="submit">이 기기에서 인증</button>
+      <button type="button" class="secondary" id="assifitMoveDevice">새 휴대폰으로 기기 변경</button>
+      <button type="button" class="secondary" id="assifitAdminLink">관리자 페이지</button>
+    </form>`;
+    document.body.appendChild(gate);
+    return gate;
+  }
+  function deviceId(){
+    let id=localStorage.getItem('assifit.general.deviceId');
+    if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random());localStorage.setItem('assifit.general.deviceId',id);}
+    return id;
+  }
+  async function bootGeneralPurchase(){
+    const gate=ensurePurchaseGate(), form=gate.querySelector('#assifitPurchaseForm'), notice=gate.querySelector('#assifitPurchaseNotice');
+    const contactLabel=gate.querySelector('#assifitContactLabel'), contact=gate.querySelector('#assifitPurchaseContact');
+    let moving=false;
+    gate.querySelector('#assifitMoveDevice').onclick=()=>{moving=true;contactLabel.hidden=false;notice.textContent='등록한 연락처와 구매 코드를 입력해 주세요.';};
+    gate.querySelector('#assifitAdminLink').onclick=()=>{location.href='/hwajang-suri/H8-general/admin.html';};
+    form.onsubmit=async e=>{
+      e.preventDefault();notice.textContent='인증 중입니다…';
+      try{
+        if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+        const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
+        const call=firebase.app().functions('asia-northeast3').httpsCallable('redeemAssifitPurchaseCode');
+        const result=await call({code:gate.querySelector('#assifitPurchaseCode').value,contact:contact.value,deviceId:deviceId(),moveDevice:moving});
+        localStorage.setItem(PURCHASE_KEY,JSON.stringify({code:gate.querySelector('#assifitPurchaseCode').value.trim().toUpperCase(),status:result.data.status,verifiedAt:Date.now()}));
+        gate.hidden=true;document.documentElement.dataset.assifitPurchase='verified';
+      }catch(err){notice.textContent=err?.message||'인증에 실패했습니다. 구매 코드와 연락처를 확인해 주세요.';}
+    };
+    gate.hidden=false;
+    try{
+      const saved=JSON.parse(localStorage.getItem(PURCHASE_KEY)||'null');
+      if(saved?.code){
+        if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+        if(!firebase.auth().currentUser)await firebase.auth().signInAnonymously();
+        const call=firebase.app().functions('asia-northeast3').httpsCallable('redeemAssifitPurchaseCode');
+        await call({code:saved.code,deviceId:deviceId(),moveDevice:false});
+        gate.hidden=true;document.documentElement.dataset.assifitPurchase='verified';
+      }
+    }catch(_){localStorage.removeItem(PURCHASE_KEY);}
+  }
+
+  async function boot(){
     document.documentElement.dataset.assifitEdition=config.premium?'premium':'general';
     if(!config.premium){
       addLocalNotice();
+      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(bootGeneralPurchase).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       const shell=document.querySelector('.booking-shell');if(shell)shell.hidden=true;
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
