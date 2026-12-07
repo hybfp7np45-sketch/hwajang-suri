@@ -1,0 +1,32 @@
+#stage{isolation:isolate}
+#editGuideLayer{z-index:2!important}
+#editGuideLayer .edit-guide-line{pointer-events:none}
+#editGuideLayer .edit-guide-line.v{width:.6px;transform:translateX(-.3px);box-shadow:none}
+#editGuideLayer .edit-guide-line.h{height:.6px;transform:translateY(-.3px);box-shadow:none}
+#guideActions{position:absolute;z-index:3;display:flex;background:#f4fbfe;color:#4caedc;border:1.1px solid #d9eef8;border-radius:7.26px;box-shadow:none;padding:1.32px;touch-action:manipulation}
+#guideActions[hidden]{display:none}
+#guideActions button{font:600 10.01px/1.2 -apple-system,sans-serif;box-sizing:border-box;height:26.4px;min-height:26.4px;white-space:nowrap;border:0;background:transparent;color:inherit;padding:0 6.6px}
+#guideActions button+button{border-left:1.1px solid #d9eef8}
+#originalCompare19{position:absolute;right:10px;bottom:10px;z-index:2147481300;border:1px solid #cceaf8;border-radius:14px;padding:7px 11px;background:#fffffff0;color:#3183a8;font:600 11px -apple-system,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#originalCompare19:disabled{display:none}
+#originalViewport19{position:absolute;inset:0;width:100%;height:100%;z-index:2147481200;pointer-events:none;display:none;background:#eee8ea}
+body.original-comparison19 #originalViewport19{display:block}
+body.original-comparison19 #editbar,body.original-comparison19 #layers,body.original-comparison19 #colorbar{visibility:hidden!important}
+
+#photoHistoryControls{position:absolute;right:10px;bottom:10px;z-index:2147481300;display:flex;align-items:center;gap:4px}
+#photoHistoryControls:has(#originalCompare19:disabled){display:none}
+#photoHistoryControls #originalCompare19{position:static}
+#photoHistoryControls #globalUndoV185,#photoHistoryControls #globalRedo{width:29px!important;height:29px!important;min-width:29px!important;background:#fffffff0!important;touch-action:manipulation}
+
+#photoHistoryControls #originalCompare19{display:grid;place-items:center;width:30px;height:30px;padding:0}
+#photoHistoryControls #originalCompare19[aria-pressed=true]{background:#deeff8}
+
+#editGuideLayer .edit-guide-line[data-role="base"]{background:#fff}
+#editGuideLayer .edit-guide-line[data-role="added"]{background:#36b8ed}
+#editGuideLayer .edit-guide-line.selected{box-shadow:none}
+
+#editGuideLayer .edit-guide-line[data-role="added"].v{width:.42px;transform:translateX(-.21px)}
+#editGuideLayer .edit-guide-line[data-role="added"].h{height:.42px;transform:translateY(-.21px)}
+#guideActions button[data-action="delete"]{width:47.52px}
+#guideActions button[data-action="add"]{width:41.085px}
+#guideActions button[data-action="mirror"]{width:49.665px}
