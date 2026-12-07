@@ -15,18 +15,10 @@ firebase.initializeApp(cfg);const auth=firebase.auth(),fn=()=>firebase.app().fun
 function show(s){$('login').hidden=!!s;$('panel').hidden=!s;$('status').hidden=!s}
 async function refresh(){try{const r=await fn().httpsCallable('listAssifitPurchaseCodes')({});const items=r.data.items||[];$('items').innerHTML=items.map(x=>'<div class="code"><span>'+x.code+' · '+(x.deviceHash?'사용 중':'미사용')+' · 변경 '+(x.changesUsed||0)+'/'+(x.maxDeviceChanges||0)+'</span><span><button data-reset="'+x.code+'" class="danger">잠금 초기화</button><button data-add="'+x.code+'">변경+1</button></span></div>').join('')||'<p>생성된 코드가 없습니다.</p>';}catch(e){$('panelMsg').textContent=e.message||'목록을 불러오지 못했습니다.'}}
 auth.onAuthStateChanged(u=>{if(!u){show(false);return}if((u.email||'').toLowerCase()!==admin){$('loginMsg').textContent='관리자 계정만 사용할 수 있습니다.';auth.signOut();return}show(true);refresh()});
-auth.getRedirectResult().catch(e=>$('loginMsg').textContent=e.message);
-$('loginBtn').onclick=async()=>{
+$('loginBtn').onclick=()=>{
   $('loginMsg').textContent='Google 로그인 창을 여는 중…';
-  const provider=new firebase.auth.GoogleAuthProvider();
-  try{await auth.signInWithPopup(provider);}
-  catch(e){
-    const fallback=['auth/popup-blocked','auth/operation-not-supported-in-this-environment'];
-    if(fallback.includes(e.code)){
-      $('loginMsg').textContent='인증 페이지로 이동 중…';
-      try{await auth.signInWithRedirect(provider);}catch(e2){$('loginMsg').textContent=e2.message||'Google 로그인에 실패했습니다.';}
-    }else{$('loginMsg').textContent=e.message||'Google 로그인에 실패했습니다.';}
-  }
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .catch(e=>{$('loginMsg').textContent=e.message||'Google 로그인에 실패했습니다.';});
 };
 $('logout').onclick=()=>auth.signOut();$('refresh').onclick=refresh;
 $('generate').onclick=async()=>{try{const r=await fn().httpsCallable('generateAssifitPurchaseCodes')({count:Number($('count').value),maxDeviceChanges:Number($('changes').value)});$('generated').innerHTML='<h3>생성된 코드</h3>'+r.data.codes.map(c=>'<div class="code"><span>'+c+'</span><button data-copy="'+c+'">복사</button></div>').join('');refresh()}catch(e){$('panelMsg').textContent=e.message||'생성 실패'}};
