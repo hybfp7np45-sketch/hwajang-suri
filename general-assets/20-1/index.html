@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><base href="../19-49/"><script src="direct-hair.js"></script><script src="tail-skin.js"></script><script src="brow-refinement.js?v=1"></script><script src="skin-edge24.js?v=24"></script><script src="skin-detail22.js?v=22"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>화장수리 · 눈썹 v20.1</title><style>
+<!doctype html><html lang="ko"><head><base href="../19-49/"><script src="direct-hair.js"></script><script src="tail-skin.js"></script><script src="brow-refinement.js?v=1"></script><script src="skin-edge24.js?v=24"></script><script src="skin-detail22.js?v=22"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>화장수리 · 눈썹 19-58</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;background:#fff;color:#262124}button{font:inherit}#app{height:100dvh;display:grid;grid-template-rows:58px minmax(0,1fr) 76px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{display:flex;align-items:center;gap:9px;padding:8px 13px;border-bottom:1px solid #f1e8eb;background:#fff;z-index:40}.tool{width:42px;height:42px;border:0;border-radius:13px;background:#eef9fe;color:#72c7f2;display:grid;place-items:center;padding:0}.tool svg{width:24px;height:24px;display:block;fill:none;stroke:#72c7f2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.save{margin-left:auto;color:#72c7f2}
 main{position:relative;min-height:0;background:#faf7f8;overflow:hidden;display:flex;justify-content:center;align-items:center;padding:8px;touch-action:none;overscroll-behavior:none}.stage{position:relative;width:min(calc(100vw - 16px),calc((100dvh - 140px)*.8));height:auto;aspect-ratio:4/5;max-height:100%;overflow:hidden;background:#eee8ea;border-radius:18px;touch-action:none}.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none;-webkit-user-drag:none}.existing-brow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#9d9095;font-size:14px;z-index:2;pointer-events:none}
@@ -141,11 +141,142 @@ nav{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid #f0e6e
 .designrail .new-design{border-style:dashed}
 .designrail .design-card.suri-signature{background:#eff9ff;border-color:#98cfea;color:#244d64}
 .designrail .design-card.suri-signature.sel{background:#dff2fd;border-color:#72b5dc;box-shadow:inset 0 0 0 1px #72b5dc}
-</style></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
+</style><script src="../20-1-clean/area-adjust-v201.js?v=1"></script></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
 <form><label for="newDesignName" id="newDesignLabel">내 디자인 이름</label>
 <input id="newDesignName" required maxlength="40" autocomplete="off" placeholder="예: 화장수리 시그니처">
 <div class="actions"><button type="button" id="cancelDesign">취소</button><button type="submit">추가</button></div></form>
-</dialog><div id="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='https://hybfp7np45-sketch.github.io/hwajang-suri/HH2/'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="cam" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="gallery" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button><input id="galIn" type="file" accept="image/*" hidden></header><div id="pickmenu" style="display:none;position:fixed;inset:0;background:#0005;z-index:999998;align-items:flex-end"><div style="width:100%;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:9px"><button id="pickPhotos" style="height:50px;border:0;border-radius:13px;background:#fff1f5;font-weight:700">사진 불러오기</button><button id="pickFiles" style="height:50px;border:0;border-radius:13px;background:#f6f3f4;font-weight:700">파일 불러오기</button><button id="pickCancel" style="height:44px;border:0;background:#fff;color:#777">취소</button></div></div><input id="fileIn" type="file" accept="image/*" hidden><main><div class="stage" id="stage"><div class="world" id="world"><img class="photo" id="photo" draggable="false"><canvas class="existing-brow" id="existingBrow"></canvas></div><div class="edit-guide-layer" id="editGuideLayer"></div><div id="guideActions" role="group" aria-label="가이드선 편집" hidden><button type="button" data-action="delete">삭제하기</button><button type="button" data-action="add">선 추가</button><button type="button" data-action="mirror">반전 복사</button></div><div class="empty" id="empty">사진을 촬영하거나<br>사진을 불러오세요</div></div><template id="browTemplate"><svg viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg"><g fill="#735b54" opacity=".62"><path d="M261,285 L254,286 L252,288 L255,289 Z"/><path d="M241,282 L239,287 L242,285 Z"/><path d="M357,220 L362,221 L362,219 Z"/><path d="M479,141 L480,147 L482,148 L482,144 Z"/><path d="M591,131 L585,144 L583,154 L584,158 L581,163 L581,171 L582,162 L584,162 L585,174 L586,151 L592,134 Z"/><path d="M581,108 L579,110 L572,135 L572,167 L577,131 L582,119 Z"/><path d="M572,94 L569,96 L565,110 L561,114 L563,117 L561,118 L559,124 L558,150 L559,161 L562,169 L564,125 L571,104 Z"/><path d="M515,58 L523,72 L529,89 L532,116 L532,137 L534,143 L533,148 L536,153 L535,155 L537,161 L539,162 L540,134 L545,120 L548,159 L552,170 L549,110 L563,86 L568,81 L565,80 L559,86 L558,85 L552,97 L549,94 L544,76 L539,70 L545,97 L545,109 L537,130 L535,104 L531,88 L532,84 L525,67 L521,64 L520,58 L520,64 Z"/><path d="M93,183 L126,166 L134,166 L135,164 L138,165 L139,163 L161,160 L165,158 L182,157 L156,157 L155,155 L160,152 L190,145 L197,148 L211,142 L204,143 L200,146 L182,145 L165,147 L146,152 L131,159 L129,158 L144,149 L156,145 L165,144 L168,142 L204,138 L208,139 L213,137 L231,138 L219,134 L194,135 L194,133 L227,128 L248,128 L253,126 L269,126 L288,130 L285,127 L285,124 L278,125 L253,121 L225,121 L230,119 L237,119 L245,116 L270,115 L287,118 L289,121 L294,119 L297,121 L299,120 L317,125 L324,125 L308,118 L310,115 L313,116 L314,114 L323,121 L327,121 L329,119 L346,127 L353,128 L350,125 L334,118 L334,116 L332,117 L321,112 L325,111 L344,116 L357,122 L362,122 L357,117 L337,109 L301,102 L307,100 L332,103 L359,115 L378,127 L387,129 L391,128 L385,126 L379,120 L369,115 L366,112 L368,111 L396,128 L393,129 L395,131 L400,132 L397,127 L398,125 L413,134 L420,135 L409,128 L414,127 L427,136 L431,137 L434,135 L442,139 L443,137 L452,145 L453,144 L446,135 L425,116 L428,115 L439,124 L441,122 L443,123 L452,136 L468,151 L467,147 L445,119 L447,117 L451,120 L453,118 L465,132 L476,141 L473,128 L468,121 L469,119 L476,127 L486,145 L499,157 L501,156 L490,143 L481,127 L482,126 L486,129 L488,126 L497,142 L497,136 L502,131 L505,135 L506,143 L509,146 L512,156 L515,159 L514,156 L517,156 L509,135 L510,131 L513,135 L513,131 L504,112 L506,110 L513,122 L519,140 L524,146 L526,159 L530,164 L528,156 L530,129 L528,126 L528,103 L520,79 L518,80 L521,92 L519,95 L512,82 L511,84 L507,78 L487,60 L485,61 L488,62 L492,69 L503,80 L513,97 L519,112 L518,120 L514,115 L515,112 L512,102 L501,84 L491,75 L487,74 L496,82 L500,89 L498,91 L496,87 L495,88 L473,70 L462,65 L463,68 L471,73 L482,84 L486,90 L485,92 L475,83 L471,83 L447,68 L444,68 L446,71 L445,73 L449,73 L450,76 L448,77 L458,84 L457,85 L419,68 L412,68 L412,72 L362,72 L309,81 L303,80 L336,70 L368,65 L381,66 L395,64 L387,62 L370,62 L331,67 L304,75 L299,74 L268,87 L251,92 L240,98 L238,97 L249,90 L300,70 L304,70 L319,64 L329,63 L345,57 L328,59 L318,63 L303,65 L246,86 L236,92 L233,91 L290,62 L294,62 L297,58 L308,56 L308,54 L280,62 L279,64 L229,87 L181,116 L179,114 L211,92 L237,77 L239,78 L240,75 L243,75 L250,70 L251,71 L253,68 L257,67 L259,63 L261,63 L262,59 L253,66 L231,77 L230,76 L230,78 L220,82 L215,87 L197,98 L196,97 L192,102 L191,101 L184,107 L183,106 L152,130 L143,134 L141,139 L132,145 L131,144 L131,146 L120,153 L123,155 L111,166 L113,168 L97,178 Z"/></g></svg></template><div class="layers" id="layers"></div><div class="editbar" id="editbar"><button id="flip">↔ 반전</button><button id="copyflip">⇆ 얼굴기준 반전복사</button><button id="layerbtn">레이어</button><button id="colorbtn">컬러</button><div class="nudge"><span></span><button data-n="0,-1">↑</button><span></span><button data-n="-1,0">←</button><button data-n="0,1">↓</button><button data-n="1,0">→</button></div></div><div class="colorbar" id="colorbar"><div class="colorhead"><b>눈썹 컬러</b></div><div class="colors" id="colors" style="display:flex"><button class="swatch" data-c="#2b211f" style="background:#2b211f" aria-label="다크브라운"></button><button class="swatch" data-c="#4a332b" style="background:#4a332b" aria-label="브라운"></button><button class="swatch" data-c="#68483a" style="background:#68483a" aria-label="라이트브라운"></button><button class="swatch" data-c="#211b1a" style="background:#211b1a" aria-label="블랙브라운"></button><label class="pickerwrap" aria-label="직접 컬러 선택"><input type="color" id="colorpicker" value="#5b3b2e"></label></div><div class="intensity"><span>불투명도</span><input id="intensity" type="range" min="10" max="100" value="100"><b id="intensityVal">100%</b></div><button id="savecolor" style="display:none"></button></div><section class="sheet level1" id="sheet"><div class="rail" id="rail" style="display:none"></div><div class="rail designrail" id="designRail" style="display:none"></div></section></main><div id="bottomControls" style="position:relative;height:76px;background:#fff"><div id="eraserPanelSlot"></div><nav><button class="active" id="browTab">여자눈썹</button><button id="maleBrowTab">남자눈썹</button></nav><div class="edit-guidebar"><div id="browPlacementControl"><select id="browPlacementSide" aria-label="적용할 눈썹 (사진 기준)"><option value="both">양쪽 눈썹</option><option value="right">오른쪽 눈썹</option><option value="left">왼쪽 눈썹</option></select></div><button id="magicEraseToggle" class="guide-toggle" type="button">지우기 ON</button><button class="guide-toggle" id="editGuideToggle">Guide ON</button><buttom˞댫ʗޮګڤzzbŦ↶Ɨ73ҦwVֆR׆�R"փҦvƶ&Ŗ憵cÒ"G׆SҦ'WGF�&֒ֆ&VÒ.ʈN˫BɩɸRىθΫ˂"F׆ƓҮىθΫ˂#ㇷ㮹	θΫ˃·7㣂�F�'WGF�Ɨ73ҦwVֆR֖FB"փҦFEdwVֆR#κΈJӂ�F�'WGF�Ɨ73ҦwVֆR֖FB"փҦFDķVֆR#ڙΈJӂ�F��ザFףザFףㇶ7&ׇB7&3Ң⶧&�VƖ7Fֶ⦧2#シ67&ׇCㇶ7&ׇCশ�CדӦF�V炧VW'նVƖ7F�҇7FvS҂²77FvRr҇v�҂²7v�r҅҂²7ƷF3҂²76ƖWBr҇&փ҂²7&ւr҆FW6ֶ妖փ҂²6FW6ֶ妖ւr҆VF׃҂²6VF׆&"r҆Ɨ֗'3҂²6Ɨ֗'2r҄T#҂²6WƗ7F֦t'&�Ц6�'&�s҂²6'&�׆ƗFRrҦ֦旤ńԃЦ6�Ɩ憆W3ҳƒ6Ɨ73ҧ&粢FFփҦ粣ザӣƒ6Ɨ73ҧ&⢆FFփҦ⣣¶ӣƒ6Ɨ73ҧ&撢FFփҦ撣ザӣƒ6Ɨ73ҧ&R"FFփҦR#ザӣƒ6Ɨ73ҧ&6R"FFփҧ6R#ザӣƒ6Ɨ73ҧ&2"FFփҧ2#ザӣƒ6Ɨ73ҧ&7r"FFփҧ7r#ザӣƒ6Ɨ73ҧ&r"FFփҧr#ザӣƒ6Ɨ73ҧ&&�FFփҧ&�¶ӣƧWGF�Ɨ73ҧ&FV¢FFփҦFV£칳¶'WGF�Рƶ�'&�6WG3װ~ˈʸNɘN˙+rɛΈ9޸ȎțӢs²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZH^I.Z~kHޘZ>HޘZ.kΘH.ZޘHΘZ^kâ熦rr"~ˈʸNɘN˙+rɛΈ9޸ȎțӒs²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZHRޘHޘZ>HޘZ.kΘH.ZޘHΘZ^kÒ熦rr"~ˈʸNɘN˙+rٺNȪC"s²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZHRޘI.ZnHޘ[3"熦rr"~ˈʸNɘN˙+rٺNȪC2s²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZHRޘI.ZnHޘ[32熦rr"~ˈʸNɘN˙+rٺNȪCBs²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZHRޘI.ZnHޘ[3B熦rr"~ˈʸNɘN˙+rٺNȪCRs²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZHRޘI.ZnHޘ[3R熦rr"~ˈʸNɘN˙+rٺNȪCbs²⢷c£2�WG2�ZjΘHΘ[^jޘHޘZHRޘI.ZnHޘ[3b熦rr"~ˋۻΙɒ+rٺNȪC"s²⢷c£2�WG2�[^H~ZޘjޘI.Z~kI.ZnHޘ[3"熦rr"~ˋۻΙɒ+rٺNȪC2s²⢷c£2�WG2�[^H~ZޘjޘI.Z~kI.ZnHޘ[32熦rr"~ˋۻΙɒ+rٺNȪCBs²⢷c£2�WG2�[^H~ZޘjޘI.Z~kI.ZnHޘ[3B熦rr"~ˋۻΙɒ+rٺNȪCRs²⢷c£2�WG2�[^H~ZޘjޘI.Z~kI.ZnHޘ[3R熦rr"~ˋۻΙɒ+rٺNȪCbs²⢷c£2�WG2�[^H~ZޘjޘI.Z~kI.ZnHޘ[3b熦rr"~ȋκN˙+rٺNȪC"s²⢷c£2�WG2�ZnHn[^HޘZHRޘI.ZnHޘ[3"熦rr"~ȋκN˙+rٺNȪC2s²⢷c£2�WG2�ZnHn[^HޘZHRޘI.ZnHޘ[32熦rr"~ȋκN˙+rٺNȪCBs²⢷c£2�WG2�ZnHn[^HޘZHRޘI.ZnHޘ[3B熦rr"~ȋκN˙+rٺNȪCRs²⢷c£2�WG2�ZnHn[^HޘZHRޘI.ZnHޘ[3R熦rr"~ȋκN˙+rٺNȪCbs²⢷c£2�WG2�ZnHn[^HޘZHRޘI.ZnHޘ[3b熦rr"~ɘN˙Ιɒ+rٺNȪC"s²⢷c£2�WG2�ZHRޘI.ZnHޘ[3"熦rr"~ɘN˙Ιɒ+rٺNȪC2s²⢷c£2�WG2�ZHRޘI.ZnHޘ[32熦rr"~ɘN˙Ιɒ+rٺNȪCBs²⢷c£2�WG2�ZHRޘI.ZnHޘ[3B熦rr"~ɘN˙Ιɒ+rٺNȪCRs²⢷c£2�WG2�ZHRޘI.ZnHޘ[3R熦rr"~ɘN˙Ιɒ+rٺNȪCbs²⢷c£2�WG2�ZHRޘI.ZnHޘ[3b熦rr"~ɛΉ鎙ɒ+rٺNȪC"s²⢷c£2�WG2�[^j�ZI.Z~kI.ZnHޘ[3"熦rr"~ɛΉ鎙ɒ+rٺNȪC2s²⢷c£2�WG2�[^j�ZI.Z~kI.ZnHޘ[32熦rr"~ɛΉ鎙ɒ+rٺNȪCBs²⢷c£2�WG2�[^j�ZI.Z~kI.ZnHޘ[3B熦rr"~ɛΉ鎙ɒ+rٺNȪCRs²⢷c£2�WG2�[^j�ZI.Z~kI.ZnHޘ[3R熦rr"~ɛΉ鎙ɒ+rٺNȪCbs²⢷c£2�WG2�[^j�ZI.Z~kI.ZnHޘ[3b熦rr"~ˋۻΙɒ+rɺۻCs²⢷c£2�WG2�ֲ֖֦沲"~ˋۻΙɒ+rȈظNɫs²⢷c£2�WG2�ֲ׶ƖF�沲"~ˋۻΙɒ+rٺNȪCs²⢷c£2�WG2�ֲֆW3熦rr"~ɘN˙Ιɒ+rɺۻCs²⢷c£2�WG2�ZHRޘHޘZnk~H~ZӒ熦rr"~ɘN˙Ιɒ+rٺNȪCs²⢳ғSb�WG2�ƖעӒ綖'r"~ɘN˙Ιɒ+rȈظNɫs²⢷c£2�WG2�ZHRޘHޘZNH>ZޘHޘZ㒇熦rr"~ɛΉ鎙ɒ+rɺۻCs²⢷c£2�WG2�[^j�ZޘHޘZnk~H~ZӒ熦rr"~ɛΉ鎙ɒ+rٺNȪCs²⢷c£2�WG2�[^j�ZޘI.ZnHޘ[3熦rr"~ɛΉ鎙ɒ+rȈظNɫs²⢷c£2�WG2�[^j�ZI.Z~kHޘZNH>ZޘHޘZ㒇熦rr"~ȋκN˙+rɺۻCs²⢷c£2�WG2�ZnHn[^HޘZHRޘHޘZnk~H~ZӒ熦rr"~ȋκN˙+rٺNȪCs²⢷c£2�WG2�ZnHn[^HޘZHRޘI.ZnHޘ[3熦rr"~ȋκN˙+rȈظNɫs²⢷c£2�WG2�ZnHn[^HޘZHRޘHޘZNH>ZޘHޘZ㒇熦rr"~تΉ邎˫؈Έے+rٺNȪCs²⢷c£2�WG2�Zk~HΘZI.ZnHޘ[3熦rr"~تΉ邎˫؈Έے+rٺNȪC"s²⢷c£2�WG2�Zk~HΘZI.ZnHޘ[3"熦rr"~تΉ邎˫؈Έے+rٺNȪC2s²⢷c£2�WG2�Zk~HΘZI.ZnHޘ[32熦rr"~تΉ邎˫؈Έے+rٺNȪCBs²⢷c£2�WG2�Zk~HΘZI.ZnHޘ[3B熦rpǓЦ'&�6WG5ҾˈʸNɘN˙+rȈظNɫuӒr⶗76WG2�VƗ"׶ƖF�河Ц'&�6WG5ҾتΉ邎ٙNɪ^؈Έے+rȈظNɫuӒr⶗76WG2�R׶ƖF�河Ц6�7F憗&DFW6ֶ粃҅ҾˋۻΙɒr¾ɛΉ鎙ɒr¾ȋκN˙²¾ɘN˙Ιɒr¾ˈʸNɘN˙µӰƶ�W'6�FW6ֶ処Vfׂ҂v7W7F�W6ֶ㢳Ц6�U%4��u�ҶǶƖ沗W'6�֧&�csЦƗB7W'&V焧&�6ֶ㒲sЦgV淆ֶ⇆W'6�'&�׷G'׷&WGW&℥4�'6RƆ�7F�R涗D׆V҅U%4��u�ׇ·גrז6F6R׷&WGW&緗אƧV淆ֶ⇶fUW'6�'&�b׷G'׶ƶ6ŷF�R綗D׆V҅U%4��u�ĥ4�G&֦v֧҇bғצWGW&⇇'VWֶF6R׶Ɨ'B¾؈ΉێɛB؈κ˂˺Nȉʈɪ^ٙΊxګޙhΉkNɩB⅄䲎ؚΫˎڛʈNɺغNȹȹθBʻΈKΉɂⲓצWGW&↦ǶWאƧV淆ֶ⇆W'6�f�W6ֶ◷&WGW&⇆W'6�'&�նFW6ֶ嗇ŵאƧV淆ֶ⇦V憗$'&�6ֶ粇6VƖ7FVDFW6ֶ⒇ТFW6ֶ妖ւ禗Ɩ6T6ƖƇ&VₓТgV淆ֶ↖FD6&BƆ&VFW6ֶ⒇Т6�6&B҆F�V炦7&VFTVƖ֖炂v'WGF�Т6&B燗R҂v'WGF�6&B涆74斖R҂vFW6ֶ▶&BsТ6&B熗Ǆ6�炃҆Ɩ&Vð֢ƆW6ֶ⒇Т6&B憗F6WB憗6⃒ֶFW6ֶ㰢6&B涆74Ɨ7B熶vvƒ·6V²FW6⃓ֶӒ6VƖ7FVDFW6ֶ⓰҆VǶRТ6&B涆74Ɨ7B斆B¶旲ֆW6ֶⲓТ6&B綗DGG&֧WFR¶&֒ֆ7�rvF֖ƶrrӰТFW6ֶ妖ւ旇V愶ƖƂƶ&BӰ&WGW&↶&CТТf�6�FW6ֶ↶b7F憗&DFW6ֶ粒FD6&BƆW6ֶ₆FW6ֶ⓰6�6ֶ旇W&T6&G2҆F�V炦7&VFTF�V焧&v֖炂Ӱf�6�֗҆�&Ɩ7B涗ײǆW'6�'&�Ғ҇Т֢֗ҧ7F'G5v׆W'6�FW6ֶ処VfׂҒ6�疓Т6�斖R҆֗ҧ6Ɩ6RǆW'6�FW6ֶ処Vfׂ憖淆Т6�6&B҆FD6&BƦ֒֗ғТ֢Ʀ֒榷&֖Ɨƒ´䤲rҧ&WƖ6RµǲҶrrr҃ӓ҂~ٙNɪ^ȉκjΈَ˻θ؎˩²҇Т6&B涆74Ɨ7B斆B·7W&җ6ֶ旇W&RrӰ6ֶ旇W&T6&G2旇V愶ƖƂƶ&BӰТТFW6ֶ妖ւ旇V愶ƖƂǶֶ旇W&T6&G2ӰFD6&B¾ثBىNɩɛ˩NˈrӰǐƶ�旴FW6ֶ䆖ƶr҆F�V炦vWDVƖ֖焧ԖB¶旴FW6ֶ䆖ƶrrӰƶ�旴FW6ֶ䦖֒҆F�V炦vWDVƖ֖焧ԖB¶旴FW6ֶ䦖֒rӰƦWtFW6ֶ䦖֒润֧WB҂Ӣ旴FW6ֶ䦖֒綗D7W7F�ƖFׇ҂rrӰƆ�V炦vWDVƖ֖焧ԖB¶6涖ĆW6ֶⲒ润6Ɩ6҃҂Ӣ旴FW6ֶ䆖ƶr涆�ӰƦWtFW6ֶ䆖ƶr痖W'նVƖ7F�f�Ҧ�&֗B҆WfV炃ӢТWfV炧&WfV焆VfVǂТ6�斖R҆旴FW6ֶ䦖֒禖ǖR燦֒榷&֖Ɨƒ´䤲rӰ6�Ƃ҇W'6�'&�Ӱ6�֗҃҇W'6�FW6ֶ処Vfׂ҆斖SТ֢斖Rǂ7F憗&DFW6ֶ粦֦6ǖFW2Ʀ֒҇ǂ�7B憗4�Ƃ֗Ғ҇Т旴FW6ֶ䦖֒綗D7W7F�ƖFׇ҆斖RێڻȪΉʒʉɛىNɩɛɛNڨNɛNɹɩBⲃ~ىNɩɛɛNڨNɘBɨ^ڊ^ٛBʻΈKΉɂⲓТ旴FW6ֶ䦖֒禗�ƖFׇ҂Ӱ&WGW&㰢ТƅֶWՒ҅ՓТ֢6fUW'6�'&�ƂҒ&WGW&㰢旴FW6ֶ䆖ƶr涆�Ӱ&V憗$'&�6ֶ粆֗ғТ6ƷuFV6֗ғТ6�6VƖ7FVB҆FW6ֶ妖ւ痖W'նVƖ7F�綖²Ӱ6VƖ7FVC&�熵f֗rǶ&ƶ6Ӣv斗&W7Br֦Ɩ擢v斗&W7BwғТ6VƖ7FVC7W2Ƿ&WfV煶7&�G'VWғЧӰǦV憗$'&�6ֶ粂ӰƧV淆ֶ↖FEW'6�'WGF�W6ֶ◶6�'F㖆�V炦7&VFTVƖ֖炂v'WGF�֧F⦶Ɨ74斖SҶ6&BW'6�֖FBs֧F⦆F6WB憗6ֶ㖆W6ֶ㶧F⧇׆SҶ'WGF�'F⦖榗$ńԃҳƆע6Ɨ73Ҧ֖撢7GֆSҦF׷ƗӦfƗöƖv▗FV׳ƶV熗#֧W7F֧Җ6�烦6V熗#֦�6צSóGöf�vVֶǃó#ӂ�ㇶ֖ƃB˫˩Nˈ·6֖ƃ⳷&ւ旇V愶ƖƂƧF◐ƧV淆ֶ⇦V憗%W'6�'&�W6ֶ↗FVҗֶ�'F㖆�V炦7&VFTVƖ֖炂v'WGF�֧F⦶Ɨ74斖SҶ6&BFV66&BW'6�׆V6³֧F⦆F6WB榖֓֗FVҦ斖S֧F⦆F6WB緦3֗FVҧ7&3֧F⦆F6WB熗'6�փ֗FVҦփ֧F⦆F6WB憗6ֶ㖆W6ֶ㶶�֖擖F�V炦7&VFTVƖ֖炂vFעrӶ֖撦6Ɨ74斖SҶ֖撳ֶ�֓ֆ�V炦7&VFTVƖ֖炂v֖rrӶ֒緇ֆR混5FWǃҷvևFãSֆVֶǃÓSֶ&Ɩ7B֦׃ƶ�֣ҳ֖ҧ7&3֗FVҧ7&3֖֦ҦV愶ƖƂƖғֶ�6ӖF�V炦7&VFTVƖ֖炂w6֖Ƃrӷ6ҧFWǄ6�烖׆VҦ斖S֧F⦗V悆֖撇6ғצւ旇V愶ƖƂƧF◐ƧV淆ֶ⇶ƷuFV6FW6ֶ◵2緇ֆR憖ֶǃҲsֆW6ֶ妖ւ緇ֆR憗7ƗӒvfƗ³ַW'&V焧&�6ֶ㖆W6ֶ㷦ւ斦旤ńԃҲsֶ�FV6ƦחVU&泖㓧ֶ�C֢緆ƗB²+rrճׇ²s֖bƆW6ֶ㓓ҾˈʸNɘN˙²bgB緆'G5v׆~ȈظNɫrҗ&WGW&ₓ֖bǂ緆'G5v׆~ɺۻBrҗ&WGW&⃃֖bǂ緆'G5v׆~ȈظNɫrҗ&WGW&⃓֖bǂ緆'G5v׆~ٺNȪBrҗ&WGW&⃣֖bǂ緆'G5v׆~ɛΈ9޸ȎțҲҗ&WGW&⃳צWGW&⃇Ӷ6�FV6ǳԶ&Ɩ7B涗ײƧ&�6WG2ҦfևFW"ƣӦ⧷F'G5v׆FW6ֶⲲ+rrҒ綷'BƢӓ熖6ƦחVU&沆җFV6ƦחVU&沆"ׇ疖&W"斗F6�BՒճׇÂҔ疖&W""斗F6�BՒճׇÂҗǆ憶6Ɣ6�&RƢ¶ֲrғצւ緇ֆR憗7ƗӒvfƗ³ղ涆74斖Sҷ6ƖWBƗfVòs׆V6ǲ榷$V6㓧ֶ�'F㖆�V炦7&VFTVƖ֖炂v'WGF�֧F⦶Ɨ74斖SҶ6&BFV66&Bs֧F⦆F6WB榖ֶ֣֓�֖擖F�V炦7&VFTVƖ֖炂vFעrӶ֖撦6Ɨ74斖SҶ֖撳ֶ�֓ֆ�V炦7&VFTVƖ֖炂v֖rrӶ֒緇ֆR混5FWǃҷvևFãSֆVֶǃÓSֶ&Ɩ7B֦׃ƶ�֣ҳ֖ҧ7&3֧&�6WG5֥Ӷ֖撦V愶ƖƂƖғֶ�6ӖF�V炦7&VFTVƖ֖炂w6֖Ƃrӷ6ҧFWǄ6�烒ƆW6ֶ㓓ҾˈʸNɘN˙²bb�ʸNɘN˙+rٺNȪEӢӥ҂7BƢғNȪBr҄疖&W"Ƣ斗F6�BҒӒӦ⧷ƗB²+rrճӶ'F⦗V悆֖撇6ғצւ旇V愶ƖƂƧF◒ӷW'6�f�W6ֶ⒦f�6Ó禖憗%W'6�'&�W6ֶ⇂ғ֖FEW'6�'WGF�W6ֶ◐ƧV淆ֶ⇶Ʒt֖ƕFV6G׆R׵2緇ֆR憖ֶǃҲsֆW6ֶ妖ւ緇ֆR憗7ƗӒvfƗ³צւ斦旤ńԃҲsֶ�FV6ǳׇ׆SӓҾ˫؈Έےs�*Ή邎˫؈Έے+rٺNȪCr¾تΉ邎˫؈Έے+rٺNȪC"r¾تΉ邎˫؈Έے+rٺNȪC2r¾تΉ邎˫؈Έے+rٺNȪCBuӧG׆SӓҾٙNɪ^؈Έےs�*Ή邎ٙNɪ^؈Έے+rȈظNɫuӥՓ֖bFV6ǲ憖淆צւ緇ֆR憗7ƗӒv润Rsղ涆74斖Sҷ6ƖWBƗfVâsצWGW&痦ւ緇ֆR憗7ƗӒvfƗ³ղ涆74斖Sҷ6ƖWBƗfVòs׆V6ǲ榷$V6Ƣƒӓ綶�'F㖆�V炦7&VFTVƖ֖炂v'WGF�֧F⦶Ɨ74斖SҶ6&BFV66&Bs֧F⦆F6WB榖ֶ֣֓�֖擖F�V炦7&VFTVƖ֖炂vFעrӶ֖撦6Ɨ74斖SҶ֖撳ֶ�֓ֆ�V炦7&VFTVƖ֖炂v֖rrӶ֒緇ֆR混5FWǃҷvևFãSֆVֶǃÓSֶ&Ɩ7B֦׃ƶ�֣ҳ֖ҧ7&3֧&�6WG5֥Ӷ֖撦V愶ƖƂƖғֶ�6ӖF�V炦7&VFTVƖ֖炂w6֖Ƃrӷ6ҧFWǄ6�烖⧷ƗB²+rrճӶ'F⦗V悆֖撇6ғצւ旇V愶ƖƂƧF◒אƆW6ֶ妖ւ润6Ɩ6ӖSӧТ6�6&C֒熗&vWB涆�B²憗6ֶ▶&BrӰ֢6&BצWGW&㰢֢ƶ&B涆74Ɨ7B涶熖֧2¶旲ֆW6ֶⲒװ旴FW6ֶ䦖֒禖ǖSҲsТ旴FW6ֶ䦖֒綗D7W7F�ƖFׇ҂rrӰ旴FW6ֶ䆖ƶr綆�FӰ旴FW6ֶ䦖֒榶7W2Т&WGW&㰢Тf����bFW6ֶ妖ւ涆ֆG&V▷Fֶ⦶Ɨ74Ɨ7B熶vvƒ·6V²ƷFֶ㓓ֶ&BӰ֢ƶ&B憗F6WB斖ƒ׶Ʒt֖ƕFV66&B憗F6WB斖ƒӰVǶR6ƷuFV66&B憗F6WB憗6ֶ⓰Ǔ֧V淆ֶ↷V䧦�6ֶ粂׵2緇ֆR憖ֶǃҲsֆW6ֶ妖ւ緇ֆR憗7ƗӒvfƗ³צւ緇ֆR憗7ƗӒv润Rsղ涆74斖Sҷ6ƖWBƗfVâwӲB²6'&�"rҦFDWfV焆׷FV既·�W'WrƷV䧦�6ֶ粓҂²6'&�"rҦFDWfV焆׷FV既¶6Ɩ6ҲƷV䧦�6ֶ粓҂²6֖Ɣ'&�"rҦFDWfV焆׷FV既¶6Ɩ6Ҳӓ綆�V炧VW'նVƖ7F�v既'WGF�榷$V6Ó炦6Ɨ74Ɨ7B禖ַfR¶7FצRrғ҂²6֖Ɣ'&�"rҦ6Ɨ74Ɨ7B斆B¶7FצRrӷ&ւ緇ֆR憗7ƗӒv润RsֆW6ֶ妖ւ斦旤ńԃҳƧWGF�Ɨ73ҦFW6ֶ▶&B֖ƒׇ׆R"FF֖ƓҮ˫؈Έے#؈Έۓ¶'WGF�'WGF�Ѯ؂حyꫢЫǦ*^class="design-card male-type" data-male="화장눈썹">섀도우눈썹</button>';designRail.style.display='flex';S.className='sheet level2'});$('#browTab').addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));$('#browTab').classList.add('active');designRail.innerHTML='';browAssets['각진아치 · 섀도우1']='./assets/angular-shadow1.png';
+</dialog><div id="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='https://hybfp7np45-sketch.github.io/hwajang-suri/HH2/'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="cam" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="gallery" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button><input id="galIn" type="file" accept="image/*" hidden></header><div id="pickmenu" style="display:none;position:fixed;inset:0;background:#0005;z-index:999998;align-items:flex-end"><div style="width:100%;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:9px"><button id="pickPhotos" style="height:50px;border:0;border-radius:13px;background:#fff1f5;font-weight:700">사진 불러오기</button><button id="pickFiles" style="height:50px;border:0;border-radius:13px;background:#f6f3f4;font-weight:700">파일 불러오기</button><button id="pickCancel" style="height:44px;border:0;background:#fff;color:#777">취소</button></div></div><input id="fileIn" type="file" accept="image/*" hidden><main><div class="stage" id="stage"><div class="world" id="world"><img class="photo" id="photo" draggable="false"><canvas class="existing-brow" id="existingBrow"></canvas></div><div class="edit-guide-layer" id="editGuideLayer"></div><div id="guideActions" role="group" aria-label="가이드선 편집" hidden><button type="button" data-action="delete">삭제하기</button><button type="button" data-action="add">선 추가</button><button type="button" data-action="mirror">반전 복사</button></div><div class="empty" id="empty">사진을 촬영하거나<br>사진을 불러오세요</div></div><template id="browTemplate"><svg viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg"><g fill="#735b54" opacity=".62"><path d="M261,285 L254,286 L252,288 L255,289 Z"/><path d="M241,282 L239,287 L242,285 Z"/><path d="M357,220 L362,221 L362,219 Z"/><path d="M479,141 L480,147 L482,148 L482,144 Z"/><path d="M591,131 L585,144 L583,154 L584,158 L581,163 L581,171 L582,162 L584,162 L585,174 L586,151 L592,134 Z"/><path d="M581,108 L579,110 L572,135 L572,167 L577,131 L582,119 Z"/><path d="M572,94 L569,96 L565,110 L561,114 L563,117 L561,118 L559,124 L558,150 L559,161 L562,169 L564,125 L571,104 Z"/><path d="M515,58 L523,72 L529,89 L532,116 L532,137 L534,143 L533,148 L536,153 L535,155 L537,161 L539,162 L540,134 L545,120 L548,159 L552,170 L549,110 L563,86 L568,81 L565,80 L559,86 L558,85 L552,97 L549,94 L544,76 L539,70 L545,97 L545,109 L537,130 L535,104 L531,88 L532,84 L525,67 L521,64 L520,58 L520,64 Z"/><path d="M93,183 L126,166 L134,166 L135,164 L138,165 L139,163 L161,160 L165,158 L182,157 L156,157 L155,155 L160,152 L190,145 L197,148 L211,142 L204,143 L200,146 L182,145 L165,147 L146,152 L131,159 L129,158 L144,149 L156,145 L165,144 L168,142 L204,138 L208,139 L213,137 L231,138 L219,134 L194,135 L194,133 L227,128 L248,128 L253,126 L269,126 L288,130 L285,127 L285,124 L278,125 L253,121 L225,121 L230,119 L237,119 L245,116 L270,115 L287,118 L289,121 L294,119 L297,121 L299,120 L317,125 L324,125 L308,118 L310,115 L313,116 L314,114 L323,121 L327,121 L329,119 L346,127 L353,128 L350,125 L334,118 L334,116 L332,117 L321,112 L325,111 L344,116 L357,122 L362,122 L357,117 L337,109 L301,102 L307,100 L332,103 L359,115 L378,127 L387,129 L391,128 L385,126 L379,120 L369,115 L366,112 L368,111 L396,128 L393,129 L395,131 L400,132 L397,127 L398,125 L413,134 L420,135 L409,128 L414,127 L427,136 L431,137 L434,135 L442,139 L443,137 L452,145 L453,144 L446,135 L425,116 L428,115 L439,124 L441,122 L443,123 L452,136 L468,151 L467,147 L445,119 L447,117 L451,120 L453,118 L465,132 L476,141 L473,128 L468,121 L469,119 L476,127 L486,145 L499,157 L501,156 L490,143 L481,127 L482,126 L486,129 L488,126 L497,142 L497,136 L502,131 L505,135 L506,143 L509,146 L512,156 L515,159 L514,156 L517,156 L509,135 L510,131 L513,135 L513,131 L504,112 L506,110 L513,122 L519,140 L524,146 L526,159 L530,164 L528,156 L530,129 L528,126 L528,103 L520,79 L518,80 L521,92 L519,95 L512,82 L511,84 L507,78 L487,60 L485,61 L488,62 L492,69 L503,80 L513,97 L519,112 L518,120 L514,115 L515,112 L512,102 L501,84 L491,75 L487,74 L496,82 L500,89 L498,91 L496,87 L495,88 L473,70 L462,65 L463,68 L471,73 L482,84 L486,90 L485,92 L475,83 L471,83 L447,68 L444,68 L446,71 L445,73 L449,73 L450,76 L448,77 L458,84 L457,85 L419,68 L412,68 L412,72 L362,72 L309,81 L303,80 L336,70 L368,65 L381,66 L395,64 L387,62 L370,62 L331,67 L304,75 L299,74 L268,87 L251,92 L240,98 L238,97 L249,90 L300,70 L304,70 L319,64 L329,63 L345,57 L328,59 L318,63 L303,65 L246,86 L236,92 L233,91 L290,62 L294,62 L297,58 L308,56 L308,54 L280,62 L279,64 L229,87 L181,116 L179,114 L211,92 L237,77 L239,78 L240,75 L243,75 L250,70 L251,71 L253,68 L257,67 L259,63 L261,63 L262,59 L253,66 L231,77 L230,76 L230,78 L220,82 L215,87 L197,98 L196,97 L192,102 L191,101 L184,107 L183,106 L152,130 L143,134 L141,139 L132,145 L131,144 L131,146 L120,153 L123,155 L111,166 L113,168 L97,178 Z"/></g></svg></template><div class="layers" id="layers"></div><div class="editbar" id="editbar"><button id="flip">↔ 반전</button><button id="copyflip">⇆ 얼굴기준 반전복사</button><button id="layerbtn">레이어</button><button id="colorbtn">컬러</button><div class="nudge"><span></span><button data-n="0,-1">↑</button><span></span><button data-n="-1,0">←</button><button data-n="0,1">↓</button><button data-n="1,0">→</button></div></div><div class="colorbar" id="colorbar"><div class="colorhead"><b>눈썹 컬러</b></div><div class="colors" id="colors" style="display:flex"><button class="swatch" data-c="#2b211f" style="background:#2b211f" aria-label="다크브라운"></button><button class="swatch" data-c="#4a332b" style="background:#4a332b" aria-label="브라운"></button><button class="swatch" data-c="#68483a" style="background:#68483a" aria-label="라이트브라운"></button><button class="swatch" data-c="#211b1a" style="background:#211b1a" aria-label="블랙브라운"></button><label class="pickerwrap" aria-label="직접 컬러 선택"><input type="color" id="colorpicker" value="#5b3b2e"></label></div><div class="intensity"><span>불투명도</span><input id="intensity" type="range" min="10" max="100" value="100"><b id="intensityVal">100%</b></div><button id="savecolor" style="display:none"></button></div><section class="sheet level1" id="sheet"><div class="rail" id="rail" style="display:none"></div><div class="rail designrail" id="designRail" style="display:none"></div></section></main><div id="bottomControls" style="position:relative;height:76px;background:#fff"><div id="eraserPanelSlot"></div><nav><button class="active" id="browTab">여자눈썹</button><button id="maleBrowTab">남자눈썹</button></nav><div class="edit-guidebar"><div id="browPlacementControl"><select id="browPlacementSide" aria-label="적용할 눈썹 (사진 기준)"><option value="both">양쪽 눈썹</option><option value="right">오른쪽 눈썹</option><option value="left">왼쪽 눈썹</option></select></div><button id="magicEraseToggle" class="guide-toggle" type="button">지우기 ON</button><button class="guide-toggle" id="editGuideToggle">Guide ON</button><button class="guide-toggle" id="globalUndoV185" type="button" aria-label="전체 작업 되돌리기" title="되돌리기"><span>되돌리기</span></button><button class="guide-add" id="addVGuide">세로선 +</button><button class="guide-add" id="addHGuide">가로선 +</button></div></div></div><script src="./brow-selection.js"></script><script>
+const $=q=>document.querySelector(q),stage=$('#stage'),world=$('#world'),P=$('#photo'),S=$('#sheet'),rail=$('#rail'),designRail=$('#designRail'),edit=$('#editbar'),layers=$('#layers'),EB=$('#existingBrow');
+const browSVG=$('#browTemplate').innerHTML;
+const handles='<i class="rh nw" data-h="nw"></i><i class="rh n" data-h="n"></i><i class="rh ne" data-h="ne"></i><i class="rh e" data-h="e"></i><i class="rh se" data-h="se"></i><i class="rh s" data-h="s"></i><i class="rh sw" data-h="sw"></i><i class="rh w" data-h="w"></i><i class="rh rot" data-h="rot"></i><button class="rh del" data-h="del">×</button>';
+
+const browAssets={
+ '각진아치 · 야생눈썹2':'../v18.3/assets/각진아치형-야생눈썹2.png',
+ '각진아치 · 야생눈썹1':'../v18.3/assets/각진아치-야생눈썹1.png',
+ '각진아치 · 헤스2':'../v18.3/assets/각진아치-헤스2.png',
+ '각진아치 · 헤스3':'../v18.3/assets/각진아치-헤스3.png',
+ '각진아치 · 헤스4':'../v18.3/assets/각진아치-헤스4.png',
+ '각진아치 · 헤스5':'../v18.3/assets/각진아치-헤스5.png',
+ '각진아치 · 헤스6':'../v18.3/assets/각진아치-헤스6.png',
+ '기본형 · 헤스2':'../v18.3/assets/기본형-헤스2.png',
+ '기본형 · 헤스3':'../v18.3/assets/기본형-헤스3.png',
+ '기본형 · 헤스4':'../v18.3/assets/기본형-헤스4.png',
+ '기본형 · 헤스5':'../v18.3/assets/기본형-헤스5.png',
+ '기본형 · 헤스6':'../v18.3/assets/기본형-헤스6.png',
+ '세미아치 · 헤스2':'../v18.3/assets/세미아치-헤스2.png',
+ '세미아치 · 헤스3':'../v18.3/assets/세미아치-헤스3.png',
+ '세미아치 · 헤스4':'../v18.3/assets/세미아치-헤스4.png',
+ '세미아치 · 헤스5':'../v18.3/assets/세미아치-헤스5.png',
+ '세미아치 · 헤스6':'../v18.3/assets/세미아치-헤스6.png',
+ '아치형 · 헤스2':'../v18.3/assets/아치-헤스2.png',
+ '아치형 · 헤스3':'../v18.3/assets/아치-헤스3.png',
+ '아치형 · 헤스4':'../v18.3/assets/아치-헤스4.png',
+ '아치형 · 헤스5':'../v18.3/assets/아치-헤스5.png',
+ '아치형 · 헤스6':'../v18.3/assets/아치-헤스6.png',
+ '일자형 · 헤스2':'../v18.3/assets/일자형-헤스2.png',
+ '일자형 · 헤스3':'../v18.3/assets/일자형-헤스3.png',
+ '일자형 · 헤스4':'../v18.3/assets/일자형-헤스4.png',
+ '일자형 · 헤스5':'../v18.3/assets/일자형-헤스5.png',
+ '일자형 · 헤스6':'../v18.3/assets/일자형-헤스6.png',
+ '기본형 · 엠보1':'../v18.3/assets/basic-embo1.png',
+ '기본형 · 섀도우1':'../v18.3/assets/basic-shadow1.png',
+ '기본형 · 헤스1':'../v18.3/assets/basic-hes1.png',
+ '아치형 · 엠보1':'../v18.3/assets/아치-엠보1 p.png',
+ '아치형 · 헤스1':'../19-56/assets/arch-hair-1.webp',
+ '아치형 · 섀도우1':'../v18.3/assets/아치-섀도우1 p.png',
+ '일자형 · 엠보1':'../v18.3/assets/일자-엠보1 p.png',
+ '일자형 · 헤스1':'../v18.3/assets/일자-헤스1 p.png',
+ '일자형 · 섀도우1':'../v18.3/assets/일자형-섀도우1 p.png',
+ '세미아치 · 엠보1':'../v18.3/assets/세미아치-엠보1 p.png',
+ '세미아치 · 헤스1':'../v18.3/assets/세미아치-헤스1 p .png',
+ '세미아치 · 섀도우1':'../v18.3/assets/세미아치-섀도우1 p.png',
+ '남자 결눈썹 · 헤스1':'../v18.3/assets/남자헤스1.png',
+ '남자 결눈썹 · 헤스2':'../v18.3/assets/남자헤스2.png',
+ '남자 결눈썹 · 헤스3':'../v18.3/assets/남자헤스3.png',
+ '남자 결눈썹 · 헤스4':'../v18.3/assets/남자헤스4.png'
+};
+browAssets['각진아치 · 섀도우1']='./assets/angular-shadow1.png';
+browAssets['남자 화장눈썹 · 섀도우1']='./assets/male-shadow1.png';
+const standardDesigns = ['기본형','일자형','세미아치','아치형','각진아치'];
+const personalDesignPrefix = 'custom-design:';
+const PERSONAL_BROW_KEY='hwajang-personal-brows-v1';
+let currentBrowDesign='';
+function personalBrows(){try{return JSON.parse(localStorage.getItem(PERSONAL_BROW_KEY)||'{}')}catch(e){return{}}}
+function savePersonalBrows(v){try{localStorage.setItem(PERSONAL_BROW_KEY,JSON.stringify(v));return true}catch(e){alert('파일이 너무 커서 저장하지 못했어요. PNG 크기를 줄여 다시 시도해 주세요.');return false}}
+function personalFor(design){return personalBrows()[design]||[]}
+function renderBrowDesigns(selectedDesign) {
+ designRail.replaceChildren();
+ function addCard(label, design) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'design-card';
+  card.textContent = label;
+  if (design) {
+   card.dataset.design = design;
+   card.classList.toggle('sel', design === selectedDesign);
+  } else {
+   card.classList.add('new-design');
+   card.setAttribute('aria-haspopup', 'dialog');
+  }
+  designRail.appendChild(card);
+  return card;
+ }
+ for (const design of standardDesigns) addCard(design, design);
+ const signatureCards = document.createDocumentFragment();
+ for (const key of Object.keys(personalBrows())) {
+  if (!key.startsWith(personalDesignPrefix)) continue;
+  const name = key.slice(personalDesignPrefix.length);
+  const card = addCard(name, key);
+  if (name.normalize('NFC').replace(/\s+/g, '') === '화장수리시그니처') {
+   card.classList.add('suri-signature');
+   signatureCards.appendChild(card);
+  }
+ }
+ designRail.appendChild(signatureCards);
+ addCard('＋ 내 디자인 추가');
+}
+const newDesignDialog = document.getElementById('newDesignDialog');
+const newDesignName = document.getElementById('newDesignName');
+newDesignName.oninput = () => newDesignName.setCustomValidity('');
+document.getElementById('cancelDesign').onclick = () => newDesignDialog.close();
+newDesignDialog.querySelector('form').onsubmit = event => {
+ event.preventDefault();
+ const name = newDesignName.value.trim().normalize('NFC');
+ const all = personalBrows();
+ const key = personalDesignPrefix + name;
+ if (!name || standardDesigns.includes(name) || Object.hasOwn(all, key)) {
+  newDesignName.setCustomValidity(name ? '이미 사용 중인 디자인 이름이에요.' : '디자인 이름을 입력해 주세요.');
+  newDesignName.reportValidity();
+  return;
+ }
+ all[key] = [];
+ if (!savePersonalBrows(all)) return;
+ newDesignDialog.close();
+ renderBrowDesigns(key);
+ showTech(key);
+ const selected = designRail.querySelector('.sel');
+ selected?.scrollIntoView({block:'nearest', inline:'nearest'});
+ selected?.focus({preventScroll:true});
+};
+renderBrowDesigns();
+function addPersonalButton(design){const btn=document.createElement('button');btn.className='card personal-add';btn.dataset.design=design;btn.type='button';btn.innerHTML='<div class="mini" style="display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:300">＋</div><small>내 결 추가</small>';rail.appendChild(btn)}
+function renderPersonalBrow(design,item){const btn=document.createElement('button');btn.className='card tech-card personal-tech';btn.dataset.name=item.name;btn.dataset.src=item.src;btn.dataset.personalId=item.id;btn.dataset.design=design;const mini=document.createElement('div');mini.className='mini';const im=document.createElement('img');im.style.cssText='width:100%;height:100%;object-fit:contain;';im.src=item.src;mini.appendChild(im);const sm=document.createElement('small');sm.textContent=item.name;btn.append(mini,sm);rail.appendChild(btn)}
+function showTech(design){S.style.height='';designRail.style.display='flex';currentBrowDesign=design;rail.innerHTML='';const techniqueRank=n=>{const t=n.split(' · ')[1]||'';if(design==='각진아치'&&t.startsWith('섀도우'))return -1;if(t.startsWith('엠보'))return 0;if(t.startsWith('섀도우'))return 1;if(t.startsWith('헤스'))return 2;if(t.startsWith('야생눈썹'))return 3;return 4};const techs=Object.keys(browAssets).filter(n=>n.startsWith(design+' · ')).sort((a,b)=>techniqueRank(a)-techniqueRank(b)||(Number((a.match(/\d+$/)||[])[0]||0)-Number((b.match(/\d+$/)||[])[0]||0))||a.localeCompare(b,'ko'));rail.style.display='flex';S.className='sheet level3';techs.forEach(n=>{const btn=document.createElement('button');btn.className='card tech-card';btn.dataset.name=n;const mini=document.createElement('div');mini.className='mini';const im=document.createElement('img');im.style.cssText='width:100%;height:100%;object-fit:contain;';im.src=browAssets[n];mini.appendChild(im);const sm=document.createElement('small');sm.textContent=(design==='각진아치'&&/^각진아치 · 헤스[2-6]$/.test(n))?'헤스'+(Number(n.match(/\d+$/)[0])-1):n.split(' · ')[1];btn.append(mini,sm);rail.appendChild(btn)});personalFor(design).forEach(x=>renderPersonalBrow(design,x));addPersonalButton(design)}
+function showMaleTech(type){S.style.height='';designRail.style.display='flex';rail.innerHTML='';const techs=type==='결눈썹'?['남자 결눈썹 · 헤스1','남자 결눈썹 · 헤스2','남자 결눈썹 · 헤스3','남자 결눈썹 · 헤스4']:type==='화장눈썹'?['남자 화장눈썹 · 섀도우1']:[];if(!techs.length){rail.style.display='none';S.className='sheet level2';return}rail.style.display='flex';S.className='sheet level3';techs.forEach((n,i)=>{const btn=document.createElement('button');btn.className='card tech-card';btn.dataset.name=n;const mini=document.createElement('div');mini.className='mini';const im=document.createElement('img');im.style.cssText='width:100%;height:100%;object-fit:contain;';im.src=browAssets[n];mini.appendChild(im);const sm=document.createElement('small');sm.textContent=n.split(' · ')[1];btn.append(mini,sm);rail.appendChild(btn)})}
+designRail.onclick=e=>{
+ const card=e.target.closest('.design-card');
+ if(!card)return;
+ if(card.classList.contains('new-design')){
+  newDesignName.value='';
+  newDesignName.setCustomValidity('');
+  newDesignDialog.showModal();
+  newDesignName.focus();
+  return;
+ }
+ for(const option of designRail.children)option.classList.toggle('sel',option===card);
+ if(card.dataset.male)showMaleTech(card.dataset.male);
+ else showTech(card.dataset.design);
+};function openBrowDesigns(){S.style.height='';designRail.style.display='flex';rail.style.display='none';S.className='sheet level2'};$('#browTab').addEventListener('pointerup',openBrowDesigns);$('#browTab').addEventListener('click',openBrowDesigns);$('#maleBrowTab').addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));$('#maleBrowTab').classList.add('active');rail.style.display='none';designRail.innerHTML='<button class="design-card male-type" data-male="결눈썹">결눈썹</button><button class="design-card male-type" data-male="화장눈썹">섀도우눈썹</button>';designRail.style.display='flex';S.className='sheet level2'});$('#browTab').addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));$('#browTab').classList.add('active');designRail.innerHTML='';browAssets['각진아치 · 섀도우1']='./assets/angular-shadow1.png';
 renderBrowDesigns();openBrowDesigns()});
 const past=[],future=[];
 let restoring=false;
@@ -205,7 +336,7 @@ function deleteBrow(el){globalUndoSnapshotV185();brows=brows.filter(x=>x!==el);e
 function renderLayers(){layers.innerHTML='<button class="layerclose" type="button">레이어 닫기 ▴</button><div style="font-size:10px;color:#777;text-align:center;padding:2px 0">위에 있는 레이어가 앞에 보여요 · 끌어서 순서 변경</div>';
  if(!window.suriExistingLayerEditor?.isUnlocked()){const ex=document.createElement('button');ex.dataset.fixed='existing';ex.className='layerrow existing-fixed';ex.textContent='레이어 1 · 기존 눈썹 (상단 화살표로 이동)';ex.onclick=()=>window.suriExistingLayerEditor?.unlock();layers.appendChild(ex);}
  [...brows].reverse().forEach(el=>{const b=document.createElement('button');b.dataset.id=el.dataset.id;b.className='layerrow '+(el===selected?'on':'');b.innerHTML='<span>레이어 '+el.dataset.id+' · '+(el.dataset.name||'생성 눈썹')+'</span>';if(isExistingHair(el)){
- const lock=document.createElement('span');lock.className='existing-order-lock';lock.setAttribute('role','button');lock.tabIndex=0;const pinned=el.dataset.existingTop==='1';lock.textContent=pinned?' 최상단 고정':' 순서 자유';lock.setAttribute('aria-label',el.dataset.name+' 최상단 고정');lock.setAttribute('aria-pressed',String(pinned));
+ const lock=document.createElement('span');lock.className='existing-order-lock';lock.setAttribute('role','button');lock.tabIndex=0;const pinned=el.dataset.existingTop==='1';lock.textContent=pinned?'🔒 최상단 고정':'🔓 순서 자유';lock.setAttribute('aria-label',el.dataset.name+' 최상단 고정');lock.setAttribute('aria-pressed',String(pinned));
  const toggle=e=>{e.preventDefault();e.stopImmediatePropagation();globalUndoSnapshotV185();el.dataset.existingTop=pinned?'0':'1';syncZ()};lock.addEventListener('click',toggle);lock.addEventListener('pointerdown',e=>e.stopPropagation());lock.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')toggle(e)});b.appendChild(lock);
  }layers.appendChild(b)});
  const skin=document.createElement('button');skin.dataset.fixed='skin';skin.className='layerrow';skin.textContent='원본 사진 · 배경';skin.disabled=true;layers.appendChild(skin);
@@ -257,7 +388,7 @@ rail.onclick=e=>{
  const sides=mode==='both'?['left','right']:[mode],ticket=++lastChoice;
  const place=async()=>{
   if(P.src!==photoSource||(!combo&&ticket!==lastChoice))return;
-  const placements=await window.suriBrowPlacem˞댫ʗޮګڤzzbŦڱحyꫢЫǦ*^ment(src,name,card.dataset.personalId?card.dataset.design:null,mode);
+  const placements=await window.suriBrowPlacement(src,name,card.dataset.personalId?card.dataset.design:null,mode);
   const image=card.querySelector('img');
   if(!image?.naturalWidth&&image)await image.decode();
   if(P.src!==photoSource||(!combo&&ticket!==lastChoice))return;
@@ -1044,4 +1175,794 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
   }else if(multiTouch){resetStroke()}
  },{passive:true});
  stage.addEventListener('touchcancel',function(){restoreGestureMask();resetStroke();multiTouch=false;gestureMask=null},{passive:true});
- // Ignore touch-generated pointer events</script><script src="./area-adjust-v201.js?v=2"></script></body></html>
+ // Ignore touch-generated pointer events to avoid duplicate brush strokes.
+ stage.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='touch'||panel.style.display!=='block'||panel.contains(e.target))return;
+  e.preventDefault();fitAll();rememberMask();mouseDrawing=true;last=point(e);dot(last)
+ });
+ stage.addEventListener('pointermove',function(e){
+  if(e.pointerType==='touch'||!mouseDrawing)return;
+  e.preventDefault();var p=point(e);dot(p,last);last=p
+ });
+ function endPointer(e){if(e.pointerType==='touch')return;mouseDrawing=false;last=null}
+ stage.addEventListener('pointerup',endPointer);
+ stage.addEventListener('pointercancel',endPointer);
+ function base512(){
+  var c=document.createElement('canvas');c.width=c.height=512;var x=c.getContext('2d'),w=stage.clientWidth,h=stage.clientHeight,iw=photo.naturalWidth,ih=photo.naturalHeight,sc=Math.min(w/iw,h/ih),rw=iw*sc,rh=ih*sc,ox=(w-rw)/2,oy=(h-rh)/2;
+  var logical=document.createElement('canvas');logical.width=Math.round(w*dpr);logical.height=Math.round(h*dpr);var lc=logical.getContext('2d');lc.setTransform(dpr,0,0,dpr,0,0);lc.drawImage(photo,ox,oy,rw,rh);lc.drawImage(result,0,0,w,h);
+  x.drawImage(logical,0,0,logical.width,logical.height,0,0,512,512);return c
+ }
+ function suriFillMask(rgba,hard,W,H,R){
+  // Texture-aware exemplar inpainting: copy real skin patches instead of
+  // averaging eyebrow pixels into a flat gray/beige fill.
+  const N=W*H,mask=new Uint8Array(N),alpha=new Float32Array(N);
+  const rr=Math.max(2,Math.min(7,Math.round(R*.5)));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   let hit=false;
+   for(let dy=-rr;dy<=rr&&!hit;dy++)for(let dx=-rr;dx<=rr;dx++){
+    if(dx*dx+dy*dy>rr*rr)continue;
+    const xx=x+dx,yy=y+dy;
+    if(xx>=0&&xx<W&&yy>=0&&yy<H&&hard[yy*W+xx]){hit=true;break}
+   }
+   if(hit)mask[y*W+x]=1;
+  }
+  // Distance to original unmasked pixels (used to feather the final edge).
+  const dist=new Uint16Array(N);dist.fill(65535);const queue=new Int32Array(N);let head=0,tail=0;
+  for(let i=0;i<N;i++)if(!mask[i]){dist[i]=0;queue[tail++]=i}
+  while(head<tail){const i=queue[head++],x=i%W,y=(i/W)|0,d=dist[i]+1;
+   for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1]){
+    if(j>=0&&d<dist[j]){dist[j]=d;queue[tail++]=j}
+   }
+  }
+  const out=new Uint8ClampedArray(rgba),filled=new Uint8Array(N);
+  for(let i=0;i<N;i++)if(!mask[i])filled[i]=1;
+  // Patch matching is performed on an adaptive grid to keep it usable on phones.
+  const maxSide=360,scale=Math.min(1,maxSide/Math.max(W,H)),w=Math.max(1,Math.round(W*scale)),h=Math.max(1,Math.round(H*scale));
+  const src=new Uint8ClampedArray(w*h*4),hole=new Uint8Array(w*h),done=new Uint8Array(w*h),dst=new Uint8ClampedArray(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const sx=Math.min(W-1,Math.floor((x+.5)/scale)),sy=Math.min(H-1,Math.floor((y+.5)/scale)),si=sy*W+sx,di=y*w+x;
+   hole[di]=mask[si];done[di]=!hole[di]?1:0;
+   for(let c=0;c<4;c++)src[di*4+c]=dst[di*4+c]=rgba[si*4+c];
+  }
+  // V18.7: sample only from a clean skin band ABOVE the entire painted eyebrow region.
+  // This prevents unpainted eyebrow hairs from being dragged into a partial erase.
+  let top=h,bottom=0,left=w,right=0;
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(hole[yy*w+xx]){top=Math.min(top,yy);bottom=Math.max(bottom,yy);left=Math.min(left,xx);right=Math.max(right,xx)}
+  const patch=2,step=3,search=Math.max(18,Math.min(90,Math.round(Math.max(w,h)*.23)));
+  const skinGap=Math.max(4,Math.min(12,Math.round((bottom-top+1)*.12)));
+  const cleanSkin=(xx,yy)=>yy+patch<top-skinGap && xx>=patch && xx<w-patch && yy>=patch && yy<h-patch;
+  const cleanPatch=(xx,yy)=>{if(!cleanSkin(xx,yy))return false;for(let dy=-patch;dy<=patch;dy++)for(let dx=-patch;dx<=patch;dx++)if(hole[(yy+dy)*w+xx+dx])return false;return true};
+  const isValid=(x,y)=>x>=patch&&y>=patch&&x<w-patch&&y<h-patch;
+  let remaining=hole.reduce((a,b)=>a+b,0),passes=0;
+  while(remaining>0&&passes++<Math.max(w,h)){
+   const frontier=[];
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    if(!hole[i]||done[i])continue;
+    if(done[i-1]||done[i+1]||done[i-w]||done[i+w])frontier.push(i);
+   }
+   if(!frontier.length)break;
+   // Fill boundary first with a matching patch of known, non-eyebrow skin.
+   for(let k=0;k<frontier.length;k+=step){
+    const i=frontier[k],x=i%w,y=(i/w)|0;
+    let best=-1,bestErr=Infinity;
+    const trials=90;
+    for(let t=0;t<trials;t++){
+     const angle=t*2.39996323,rad=6+search*Math.sqrt((t+.5)/trials),sx=Math.round(x+Math.cos(angle)*rad),sy=Math.round(y+Math.sin(angle)*rad);
+     if(!isValid(sx,sy)||!cleanPatch(sx,sy))continue;
+     let err=0,count=0;
+     for(let dy=-patch;dy<=patch;dy++)for(let dx=-patch;dx<=patch;dx++){
+      const ax=x+dx,ay=y+dy,bx=sx+dx,by=sy+dy;
+      if(ax<0||ay<0||ax>=w||ay>=h||bx<0||by<0||bx>=w||by>=h)continue;
+      const ai=ay*w+ax,bi=by*w+bx;if(!done[ai]||hole[bi])continue;
+      const a=ai*4,b=bi*4;
+      const dr=dst[a]-src[b],dg=dst[a+1]-src[b+1],db=dst[a+2]-src[b+2];
+      err+=dr*dr+dg*dg+db*db;count++;
+     }
+     if(count<3)continue;
+     err=err/count+Math.abs(sx-x)*.025+Math.abs(sy-y)*.025;
+     if(err<bestErr){bestErr=err;best=sy*w+sx}
+    }
+    if(best<0)continue;
+    for(let dy=-patch;dy<=patch;dy++)for(let dx=-patch;dx<=patch;dx++){
+     const xx=x+dx,yy=y+dy,bx=(best%w)+dx,by=((best/w)|0)+dy;
+     if(xx<0||yy<0||xx>=w||yy>=h||bx<0||by<0||bx>=w||by>=h)continue;
+     const di=yy*w+xx,si=by*w+bx;if(!hole[di]||done[di]||hole[si])continue;
+     for(let c=0;c<4;c++)dst[di*4+c]=src[si*4+c];
+     done[di]=1;remaining--;
+    }
+   }
+   // If there is no verified clean skin, do not copy eyebrow-colored neighbors.
+   // Leave unresolved pixels unchanged rather than producing dark streaks.
+   // Never sample from the unpainted eyebrow edge: it can drag dark hairs
+   // into the removed area. If matching fails, use only verified skin above.
+   if(passes>2&&remaining>0&&frontier.every(i=>!done[i])){
+    let fallback=-1;
+    for(let yy=Math.max(patch,top-skinGap-1);yy>=patch&&fallback<0;yy--)
+     for(let xx=patch;xx<w-patch;xx++)if(cleanPatch(xx,yy)){fallback=yy*w+xx;break}
+    if(fallback<0)break;
+    for(const i of frontier){
+     if(done[i])continue;
+     const yy=(i/w)|0,xx=i%w,skinX=Math.max(patch,Math.min(w-patch-1,xx));
+     let sample=fallback;
+     for(let y0=Math.min(top-skinGap-1,h-patch-1);y0>=patch;y0--)
+      if(cleanPatch(skinX,y0)){sample=y0*w+skinX;break}
+     for(let c=0;c<4;c++)dst[i*4+c]=src[sample*4+c];
+     done[i]=1;remaining--;
+    }
+   }
+  }
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const i=y*W+x;if(!mask[i])continue;
+   const fx=Math.min(w-1,Math.floor((x+.5)*w/W)),fy=Math.min(h-1,Math.floor((y+.5)*h/H)),j=(fy*w+fx)*4;
+   const blend=Math.min(1,dist[i]/Math.max(2,rr*.8));
+   alpha[i]=blend;
+   for(let c=0;c<3;c++)out[i*4+c]=dst[j+c];
+   out[i*4+3]=255;
+  }
+  return{rgba:out,alpha,unknown:mask};
+ }
+ async function runAI(){
+  globalUndoSnapshotV185();
+  var st=document.getElementById('beStatus');
+  if(window.suriExistingLayerEditor?.hasSeparation()){if(st.dataset.running==='1')return;st.dataset.running='1';try{await window.suriExistingLayerEditor.erase(mask);clearMask();maskUndo=[];}catch(e){console.error(e)}finally{st.dataset.running='0'}return;}
+  if(st.dataset.running==='1')return;
+  if(!window.suriLamaInpaint){st.textContent='경량 AI 코드 연결 실패';return}
+  fit(result);
+  if(mode==='restore'){st.textContent='마스크 지우기는 사진 위에서 문질러 주세요.';return}
+  var W=mask.width,H=mask.height;if(!W||!H)return;
+  var md=mask.getContext('2d').getImageData(0,0,W,H).data,minx=W,miny=H,maxx=-1,maxy=-1;
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++)if(md[(y*W+x)*4+3]>20){if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y}
+  if(maxx<0){st.textContent='먼저 지울 눈썹 부분을 문질러 주세요.';return}
+  try{
+   history.push(snap());maskUndo=[];st.dataset.running='1';st.classList.add('suri-ai-busy');var aiStart=Date.now(),aiPhase='AI 준비 중';var aiTimer=setInterval(function(){st.textContent='◌ 눈썹 제거 진행 중 · '+aiPhase;},500);st.textContent='◌ 눈썹 제거 진행 중 · AI 준비 중';
+   await new Promise(function(r){setTimeout(r,30)});
+   var brushPx=(+size.value)*dpr,M=Math.round(Math.max(30,brushPx*1.1));
+   var bx=Math.max(0,minx-M),by=Math.max(0,miny-M-Math.round(110*dpr)),bx2=Math.min(W,maxx+M+1),by2=Math.min(H,maxy+M+1),cw=bx2-bx,ch=by2-by;
+   var w=stage.clientWidth,h=stage.clientHeight,iw=photo.naturalWidth,ih=photo.naturalHeight,sc=Math.min(w/iw,h/ih),rw=iw*sc,rh=ih*sc,ox=(w-rw)/2,oy=(h-rh)/2;
+   // Use the displayed photo bounds, including its actual in-world placement.
+   rw=parseFloat(photo.style.width)||rw;rh=parseFloat(photo.style.height)||rh;
+   if(photo.style.left)ox=parseFloat(photo.style.left);
+   if(photo.style.top)oy=parseFloat(photo.style.top);
+   var processScale=Math.min(4,Math.max(1,iw/rw));
+   var crop=document.createElement('canvas');crop.width=Math.round(cw*processScale);crop.height=Math.round(ch*processScale);var cx=crop.getContext('2d');cx.setTransform(dpr*crop.width/cw,0,0,dpr*crop.height/ch,-bx*crop.width/cw,-by*crop.height/ch);cx.drawImage(photo,ox,oy,rw,rh);cx.drawImage(result,0,0,w,h);
+   // Carry fractional brush coverage into photo coordinates.
+   const coverageCanvas=document.createElement('canvas');
+   coverageCanvas.width=crop.width;coverageCanvas.height=crop.height;
+   const cc=coverageCanvas.getContext('2d');
+   cc.drawImage(mask,bx,by,cw,ch,0,0,crop.width,crop.height);
+   const brush=cc.getImageData(0,0,crop.width,crop.height).data;
+   const coverage=new Uint8Array(crop.width*crop.height);
+   for(let i=0;i<coverage.length;i++)coverage[i]=brush[4*i+3];
+   const raw=cx.getImageData(0,0,crop.width,crop.height);
+   const repaired=directHairOverlay(raw.data,coverage,crop.width,crop.height,processScale);
+   const fc=document.createElement('canvas');fc.width=crop.width;fc.height=crop.height;
+   fc.getContext('2d').putImageData(new ImageData(repaired,fc.width,fc.height),0,0);
+   result.getContext('2d').drawImage(fc,bx/dpr,by/dpr,cw/dpr,ch/dpr);recordRepair();
+   clearMask();clearInterval(aiTimer);st.dataset.running='0';st.classList.remove('suri-ai-busy');st.textContent='100% · 눈썹 제거 완료';
+  }catch(err){if(typeof aiTimer!=='undefined')clearInterval(aiTimer);st.dataset.running='0';st.classList.remove('suri-ai-busy');st.textContent='눈썹 제거 오류: '+(err&&err.message?err.message:String(err));console.error(err)}
+
+ }
+ document.getElementById('beRun').onclick=runAI;close();
+})();
+</script><style id="v133-clean-ui">
+#editbar{top:calc(env(safe-area-inset-top,0px) + 6px)!important;bottom:auto!important;left:4px!important;right:4px!important;display:none;flex-wrap:nowrap!important;gap:4px!important;justify-content:center!important;align-items:center!important}
+#editbar.show{display:flex!important}#editbar>button{min-width:0!important;height:34px!important;padding:0 6px!important;white-space:nowrap!important;font-size:11px!important;flex:0 0 auto!important}#editbar #copyflip{font-size:0!important;width:auto!important;min-width:0!important;max-width:max-content!important;padding-left:7px!important;padding-right:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}#editbar #copyflip:after{content:'⇆ 반전 복사';font-size:11px}#editbar .nudge{flex:0 0 102px!important}
+#browEraseBtnV133,#editbar>button,#editbar .nudge button{border:1px solid #d9eef8!important;background:#f4fbfe!important;color:#4caedc!important;border-radius:10px!important;font-weight:700!important}
+#browErasePanelV133{position:fixed;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147483600;background:#fff;border:1px solid #d9eef8;border-radius:15px;padding:10px;box-shadow:0 6px 20px #0002;display:none}#browErasePanelV133.show{display:block}
+#bePreviewV133{height:56px;display:grid;place-items:center;background:#f9fdff;border-radius:10px;margin-bottom:4px}#bePreviewDotV133{border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;background-repeat:no-repeat!important;pointer-events:none}#beCursorV133{border:1.5px solid rgba(76,174,220,.95)!important;outline:0!important;box-shadow:0 0 0 1px rgba(255,255,255,.85)!important;border-radius:50%!important;background:transparent!important;box-sizing:border-box!important}
+#browErasePanelV133 .r{display:grid;grid-template-columns:76px 1fr 44px;gap:7px;align-items:center;margin:7px 0;font-size:11px}#browErasePanelV133 input{width:100%}#browErasePanelV133 .a{display:flex;gap:7px;margin-top:7px}#browErasePanelV133 .a button{flex:1;height:31px;border:1px solid #d9eef8;background:#f4fbfe;color:#4caedc;border-radius:9px;font-weight:700}#browErasePanelV133 .a button.on{background:#fce9f2;border-color:#d779a8;color:#ad4078}#browErasePanelV133 .a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+#browErasePanelV133 .a button{min-width:0;padding:0 3px;font-size:12px;white-space:nowrap;touch-action:manipulation}
+#browErasePanelV133 .a button.selected{background:#dff3fd;border:2px solid #4caedc;color:#2788bd}
+#browErasePanelV133 .a #beRestoreModeV184.selected{background:#fce9f2;border-color:#d779a8;color:#ad4078}
+#beCursorV133{position:fixed;display:none;pointer-events:none;z-index:2147483646;transform:translate(-50%,-50%)}#beLensCursorV134{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1.5px solid rgba(76,174,220,.95);box-shadow:0 0 0 1px rgba(255,255,255,.9);border-radius:50%;background:transparent;pointer-events:none;box-sizing:border-box;z-index:2}#beLensV133{position:fixed;display:none;pointer-events:none;z-index:2147483647;width:72px;height:72px;border-radius:50%;overflow:hidden;border:2px solid #fff;box-shadow:0 2px 8px #0006;transform:translate(-50%,-50%);background:#fff}#beLensV133 canvas{width:72px;height:72px;display:block}
+body.v133-erasing .brow.selected{pointer-events:none!important;touch-action:none!important}body.v133-erasing #stage{touch-action:none!important}
+</style>
+<script id="v133-clean-eraser">
+(function(){
+const edit=document.getElementById('editbar'),slot=document.getElementById('eraserPanelSlot'),stage=document.getElementById('stage'),world=document.getElementById('world');if(!edit||!slot)return;
+const btn=document.createElement('button');btn.id='browEraseBtnV133';btn.type='button';btn.textContent='지우기';edit.insertBefore(btn,edit.querySelector('.nudge'));
+const panel=document.createElement('div');panel.id='browErasePanelV133';panel.innerHTML='<div id="bePreviewV133"><div id="bePreviewDotV133"></div></div><div class="r"><span>브러시 크기</span><input id="bes" type="range" min="1" max="50" step="1" value="40"><b id="best">40px</b></div><div class="r"><span>가장자리 강도</span><input id="beh" type="range" min="0" max="100" value="55"><b id="beht">55%</b></div><div class="r"><span>투명도</span><input id="beo" type="range" min="10" max="100" value="100"><b id="beot">100%</b></div><div class="a" role="group" aria-label="눈썹 지우기 도구"><button id="beEraseModeV184" class="selected" type="button" aria-pressed="true">지우기</button><button id="beRestoreModeV184" type="button" aria-pressed="false">복원</button><button id="beu" type="button">되돌리기</button><button id="bed" type="button">완료</button></div>';slot.appendChild(panel);
+const cur=document.createElement('div');cur.id='beCursorV133';document.body.appendChild(cur),lens=document.createElement('div');lens.id='beLensV133';lens.innerHTML='<div id="beLensDomV136"></div><div id="beLensCursorV134"></div>';document.body.appendChild(lens);const lensDom=lens.querySelector('#beLensDomV136'),lensCur=lens.querySelector('#beLensCursorV134'),sz=panel.querySelector('#bes'),hd=panel.querySelector('#beh'),op=panel.querySelector('#beo'),dot=panel.querySelector('#bePreviewDotV133');
+let on=false,b=null,src=null,cv=null,cx=null,hist=[],pointers=new Map(),drawing=false,last=null,pinchState=null,restoring=false,originalPixels=null;
+function edgeProfile(t){const h=+hd.value/100;const soft=Math.max(0,1-t);const hardWidth=0.85*(1-h)+0.002*h;const hard=t<=1-hardWidth?1:Math.max(0,(1-t)/hardWidth);const blend=h<=.5?0:h<=.7?(.25*(h-.5)/.2):(.25+.75*(h-.7)/.3);return soft*(1-blend)+hard*blend}
+function brushBg(a){const stops=[];for(let i=0;i<=100;i+=2){stops.push('rgba(76,174,220,'+(a*.7*edgeProfile(i/100)).toFixed(5)+') '+i+'%')}return 'radial-gradient(circle closest-side,'+stops.join(',')+')'}
+function ui(){const d=+sz.value,a=+op.value/100;panel.querySelector('#best').textContent=d+'px';panel.querySelector('#beht').textContent=hd.value+'%';panel.querySelector('#beot').textContent=op.value+'%';const previewSize=d;dot.style.border=restoring?'1.5px solid #d779a8':'none';dot.style.width=previewSize+'px';dot.style.height=previewSize+'px';dot.style.background=brushBg(a);dot.style.minWidth='0';dot.style.minHeight='0';dot.style.flexShrink='0';cur.style.width=d+'px';cur.style.height=d+'px';cur.style.background='transparent'}[sz,hd,op].forEach(x=>x.addEventListener('input',ui));ui();
+function mount(){b=document.querySelector('.brow.selected');if(!b)return false;src=b.querySelector('img,svg');if(!src)return false;const r=b.getBoundingClientRect();cv=document.createElement('canvas');cv.width=Math.max(320,Math.round(r.width*4));cv.height=Math.max(140,Math.round(r.height*4));const patch=window.suriExistingLayerEditor?.patchFor?.(b.dataset.name);if(patch){cv.width=patch.w;cv.height=patch.h;}cx=cv.getContext('2d',{willReadFrequently:true});cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:18;pointer-events:none;transform-origin:center';b.appendChild(cv);if(src.tagName==='IMG'){cx.drawImage(src,0,0,cv.width,cv.height);cv.dataset.sourceFlip=b.dataset.flip==='1'?'1':'0';cv.style.transform=cv.dataset.sourceFlip==='1'?'scaleX(-1)':'none';src.style.visibility='hidden'}else{const im=new Image();im.onload=()=>cx.drawImage(im,0,0,cv.width,cv.height);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(src));src.style.visibility='hidden'}originalPixels=cx.getImageData(0,0,cv.width,cv.height);return true}
+function close(save=true){if(!on)return;if(save&&cv){const data=cv.toDataURL('image/png');if(src.tagName==='IMG'){src.src=data;src.style.visibility='';
+ const patch=window.suriExistingLayerEditor?.patchFor?.(b.dataset.name);
+ if(patch){const clean=cx.getImageData(0,0,cv.width,cv.height);
+ for(let i=0;i<clean.data.length;i+=4)clean.data.set(patch.rgba.subarray(i,i+3),i);
+ cx.putImageData(clean,0,0);b.dataset.src=cv.toDataURL('image/png');src.dataset.originalSrc=b.dataset.src;}}else{const im=new Image();im.src=data;im.style.cssText='width:100%;height:100%;display:block;pointer-events:none';b.insertBefore(im,src);src.remove()}}else if(src)src.style.visibility='';cv?.remove();cv=null;cx=null;originalPixels=null;selectBrushMode(false);on=false;document.body.classList.remove('v133-erasing');panel.classList.remove('show');btn.classList.remove('on');pointers.clear();drawing=false;cur.style.display=lens.style.display='none'}
+function keepEditbar(){const s=document.querySelector('.brow.selected');edit.classList.toggle('show',!!s)}function closeOthers(){document.getElementById('layers')?.classList.remove('show');const cb=document.getElementById('colorbar');if(cb){cb.classList.remove('show');cb.style.removeProperty('display')}keepEditbar()}
+function open(){if(!document.querySelector('.brow.selected')){alert('먼저 지울 눈썹을 선택해 주세요.');return}closeOthers();hist=[];brushFuture.length=0;selectBrushMode(false);if(!mount())return;on=true;document.body.classList.add('v133-erasing');panel.classList.add('show');btn.classList.add('on');keepEditbar()}
+btn.onclick=e=>{e.preventDefault();e.stopPropagation();on?close():open()};panel.querySelector('#bed').onclick=()=>close();const undoButton=panel.querySelector('#beu');
+const eraseModeBtn=panel.querySelector('#beEraseModeV184'),restoreModeBtn=panel.querySelector('#beRestoreModeV184');
+function selectBrushMode(restore){restoring=restore;eraseModeBtn.classList.toggle('selected',!restore);restoreModeBtn.classList.toggle('selected',restore);eraseModeBtn.setAttribute('aria-pressed',String(!restore));restoreModeBtn.setAttribute('aria-pressed',String(restore));ui()}
+eraseModeBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();selectBrushMode(false)});
+restoreModeBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();selectBrushMode(true)});
+const brushFuture=[];
+function saveUndoSnapshot(){brushFuture.length=0;if(!cx||!cv)return;hist.push(cx.getImageData(0,0,cv.width,cv.height));if(hist.length>40)hist.shift()}
+function undoOnce(){if(!hist.length||!cx)return false;brushFuture.push(cx.getImageData(0,0,cv.width,cv.height));cx.putImageData(hist.pop(),0,0);return true}
+const brushForward=document.createElement('button');brushForward.type='button';brushForward.textContent='앞으로';undoButton.textContent='뒤로';undoButton.after(brushForward);brushForward.onclick=()=>{if(!cx||!brushFuture.length)return;hist.push(cx.getImageData(0,0,cv.width,cv.height));cx.putImageData(brushFuture.pop(),0,0);};panel.querySelector('.a').style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
+undoButton.style.setProperty('touch-action','manipulation','important');
+undoButton.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ e.stopPropagation();
+ undoOnce();
+});
+undoButton.addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(e.detail===0)undoOnce();
+});
+undoButton.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation()});
+undoButton.addEventListener('contextmenu',e=>e.preventDefault());
+document.getElementById('layerbtn')?.addEventListener('pointerdown',()=>{if(on)close()},true);document.getElementById('colorbtn')?.addEventListener('pointerdown',()=>{if(on)close()},true);
+function lp(e){
+ const rr=b.getBoundingClientRect(),ang=-(+b.dataset.rot||0)*Math.PI/180,cx0=rr.left+rr.width/2,cy0=rr.top+rr.height/2,dx=e.clientX-cx0,dy=e.clientY-cy0;
+ const ux=dx*Math.cos(ang)-dy*Math.sin(ang),uy=dx*Math.sin(ang)+dy*Math.cos(ang),z=Math.max(1e-6,typeof zoom==='number'?zoom:1),w=b.offsetWidth*z,h=b.offsetHeight*z,fl=b.dataset.flip==='1',rx=ux/w+.5,ry=uy/h+.5;
+ return{x:(fl?1-rx:rx)*cv.width,y:ry*cv.height,cx:e.clientX,cy:e.clientY}
+}
+let eraseStartPixels=null;
+// Keep the maximum erased fraction per pixel within one finger gesture.
+// Starting a new gesture takes a new snapshot, so repeated passes accumulate.
+function dab(p){
+ if(!eraseStartPixels||!cv||!cx)return;
+ const sx=cv.width/b.offsetWidth,sy=cv.height/b.offsetHeight;
+ const brushZoom=Math.max(1e-6,typeof zoom==='number'?zoom:1);
+ // The slider is a CSS-pixel diameter. Convert it to canvas pixels once.
+ const rx=Math.max(.01,(+sz.value/2)*sx/brushZoom),ry=Math.max(.01,(+sz.value/2)*sy/brushZoom);
+ const x0=Math.max(0,Math.floor(p.x-rx)),y0=Math.max(0,Math.floor(p.y-ry));
+ const x1=Math.min(cv.width,Math.ceil(p.x+rx)),y1=Math.min(cv.height,Math.ceil(p.y+ry));
+ if(x1<=x0||y1<=y0)return;
+ const region=cx.getImageData(x0,y0,x1-x0,y1-y0),data=region.data,base=eraseStartPixels.data;
+ // Calibrate visible erase strength without changing edge profile or brush geometry.
+ const sliderOpacity=Math.max(0,Math.min(1,+op.value/100));
+ const target=sliderOpacity,w=cv.width,rw=x1-x0;
+ for(let y=0;y<y1-y0;y++){
+  const dy=(y0+y+.5-p.y)/ry;
+  for(let x=0;x<rw;x++){
+   const dx=(x0+x+.5-p.x)/rx,r=Math.hypot(dx,dy);
+   const coverage=r<1?edgeProfile(r):0;
+   if(coverage<=0)continue;
+   const idx=(y*rw+x)*4,baseIdx=((y0+y)*w+x0+x)*4;
+   const strength=target*coverage;
+   if(restoring&&originalPixels){
+    // Restore pixels from the image as it was when this erase session opened.
+    // Use the stroke-start snapshot so repeated passes in one gesture do not over-restore.
+    const original=originalPixels.data,available=original[baseIdx+3],startAlpha=base[baseIdx+3];
+    const restored=Math.round(startAlpha+(available-startAlpha)*strength);
+    if(data[idx+3]<restored){data[idx]=original[baseIdx];data[idx+1]=original[baseIdx+1];data[idx+2]=original[baseIdx+2];data[idx+3]=restored}
+   }else{
+    const alpha=Math.round(base[baseIdx+3]*(1-strength));
+    if(data[idx+3]>alpha)data[idx+3]=alpha;
+   }
+  }
+ }
+ cx.putImageData(region,x0,y0);
+}
+function stroke(p,q){
+ if(!q){dab(p);return}
+ const dist=Math.hypot(p.cx-q.cx,p.cy-q.cy),spacing=Math.max(1,+sz.value*.18),n=Math.max(1,Math.ceil(dist/spacing));
+ for(let i=1;i<=n;i++){const t=i/n;dab({x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t})}
+}
+let pendingMag=null,magFrame=0;
+function scheduleMag(p){pendingMag=p;if(magFrame)return;magFrame=requestAnimationFrame(()=>{magFrame=0;if(on&&drawing&&pendingMag)mag(pendingMag)})}
+function mag(p){
+ const cssSize=160,zoomMag=2,stageRect=stage.getBoundingClientRect(),worldRect=world.getBoundingClientRect();
+  // Paint the repaired skin below the live brush canvas, in world coordinates.
+  const screenScale=worldRect.width/world.offsetWidth;
+  const wx=(p.cx-worldRect.left)/screenScale-world.clientLeft;
+  const wy=(p.cy-worldRect.top)/screenScale-world.clientTop;
+  const size=Math.round(cssSize*(window.devicePixelRatio||1));
+  let surface=lensDom.firstElementChild;
+  if(!surface||surface.tagName!=='CANVAS'){
+   surface=document.createElement('canvas');lensDom.replaceChildren(surface);
+  }
+  if(surface.width!==size||surface.height!==size){surface.width=size;surface.height=size;}
+  lensDom.style.cssText='position:absolute;inset:0;pointer-events:none';
+  surface.style.cssText='width:100%;height:100%;display:block';
+  const ctx=surface.getContext('2d');ctx.clearRect(0,0,size,size);
+  window.suriPaintEraseLens(ctx,wx,wy,cssSize/(zoomMag*screenScale),size,b,cv);
+
+ const guide=(+sz.value||1)*zoomMag;
+ lensCur.style.setProperty('border-color',restoring?'#d779a8':'rgba(76,174,220,.95)','important');lensCur.style.setProperty('width',guide+'px','important');lensCur.style.setProperty('height',guide+'px','important');lensCur.style.setProperty('left','50%','important');lensCur.style.setProperty('top','50%','important');lensCur.style.setProperty('transform','translate(-50%,-50%)','important');
+ lens.style.setProperty('left',p.cx+'px','important');lens.style.setProperty('top',Math.max(cssSize/2+8,p.cy-132)+'px','important');lens.style.setProperty('width',cssSize+'px','important');lens.style.setProperty('height',cssSize+'px','important');lens.style.setProperty('display','block','important')
+}
+function startPinch(){if(pointers.size<2)return;const a=[...pointers.values()].slice(0,2),dx=a[1].x-a[0].x,dy=a[1].y-a[0].y;pinchState=beginPhotoPinch(a[0],a[1]);drawing=false;last=null;cur.style.display=lens.style.display='none'}
+let activeErasePointer=null;
+function down(e){
+ if(!on||panel.contains(e.target))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){startPinch();return}
+ if(pointers.size>1||activeErasePointer!==null)return;
+ const r=b.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+ activeErasePointer=e.pointerId;
+ saveUndoSnapshot();
+ eraseStartPixels=hist[hist.length-1];
+ const p=lp(e);drawing=true;last=p;
+ cur.style.left=p.cx+'px';cur.style.top=p.cy+'px';cur.style.display='block';
+ dab(p);scheduleMag(p);
+}
+function move(e){
+ if(!on||!pointers.has(e.pointerId))return;
+ const t=pointers.get(e.pointerId);t.x=e.clientX;t.y=e.clientY;
+ if(pointers.size>=2){
+  if(!pinchState)startPinch();
+  const a=[...pointers.values()].slice(0,2),dx=a[1].x-a[0].x,dy=a[1].y-a[0].y,dist=Math.max(1,Math.hypot(dx,dy)),mx=(a[0].x+a[1].x)/2,my=(a[0].y+a[1].y)/2;
+  movePhotoPinch(pinchState,a[0],a[1]);
+  e.preventDefault();e.stopImmediatePropagation();return
+ }
+ if(!drawing||e.pointerId!==activeErasePointer)return;
+ const p=lp(e);stroke(p,last);last=p;
+ cur.style.left=p.cx+'px';cur.style.top=p.cy+'px';scheduleMag(p);
+ e.preventDefault();e.stopImmediatePropagation();
+}
+function up(e){
+ if(!on||!pointers.has(e.pointerId))return;
+ pointers.delete(e.pointerId);if(pointers.size<2&&pinchState){pinchState=null;endViewGesture();}
+ if(e.pointerId===activeErasePointer){activeErasePointer=null;drawing=false;last=null;eraseStartPixels=null;cur.style.display=lens.style.display='none'}
+ e.preventDefault();e.stopImmediatePropagation();
+}
+stage.addEventListener('pointerdown',down,true);stage.addEventListener('pointermove',move,true);stage.addEventListener('pointerup',up,true);stage.addEventListener('pointercancel',up,true);
+const editWatch=new MutationObserver(()=>{if(document.querySelector('.brow.selected')&&!edit.classList.contains('show'))edit.classList.add('show')});editWatch.observe(edit,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+<script>
+/* V18.1 eyebrow removal: run after a new customer photo is loaded. */
+(()=>{
+let _mesh=null,sequence=0;
+const browSets=[[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]];
+async function detectFace(img){
+ if(!_mesh){
+  if(!window.FaceMesh)throw Error('얼굴 인식 라이브러리를 불러오지 못했습니다');
+  _mesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/'+f});
+  _mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.55,staticImageMode:true});
+ }
+ return new Promise(async(resolve,reject)=>{
+  let settled=false;
+  _mesh.onResults(r=>{if(!settled){settled=true;resolve(r.multiFaceLandmarks?.[0]||null)}});
+  try{await _mesh.send({image:img});if(!settled){settled=true;resolve(null)}}catch(e){reject(e)}
+ });
+}
+function _bounds(points,ids,w,h){
+ const ps=ids.map(i=>({x:points[i].x*w,y:points[i].y*h}));
+ return{x:Math.min(...ps.map(p=>p.x)),y:Math.min(...ps.map(p=>p.y)),w:Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)),h:Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)),ps};
+}
+function _browPath(c,ps,padX,padY){
+ const cx=ps.reduce((s,p)=>s+p.x,0)/ps.length,cy=ps.reduce((s,p)=>s+p.y,0)/ps.length;
+ c.beginPath();ps.forEach((p,i)=>{const ex=p.x+(p.x-cx)*padX,ey=p.y+(p.y-cy)*padY;if(i===0)c.moveTo(ex,ey);else c.lineTo(ex,ey)});c.closePath();
+}
+function eraseBrows(targetCtx, points, w, h){
+  // 지우기 전 원본을 복사해두고, 거기서 피부를 가져옴
+  const src = document.createElement('canvas');
+  src.width = w; src.height = h;
+  src.getContext('2d').drawImage(targetCtx.canvas, 0, 0);
+
+  for(const ids of browSets){
+    const b = _bounds(points, ids, w, h);
+    const padX = 0.35, padY = 0.9;
+    const dw = Math.ceil(b.w*(1+padX*2));
+    const dh = Math.ceil(b.h*(1+padY*2));
+    const dx = b.x - b.w*padX;          // 덮을 자리 (눈썹 위치)
+    const dy = b.y - b.h*padY;
+    const sy = Math.max(0, dy - dh*1.1); // 피부를 가져올 자리 (바로 위, 눈썹과 안 겹침)
+
+    const patch = document.createElement('canvas');
+    patch.width = dw; patch.height = dh;
+    const pctx = patch.getContext('2d');
+    pctx.filter = 'blur(3px)';
+    pctx.drawImage(src, dx, sy, dw, dh, 0, 0, dw, dh);
+    pctx.filter = 'none';
+
+    // 눈썹 모양대로 가장자리를 부드럽게 오려내기
+    const mask = document.createElement('canvas');
+    mask.width = dw; mask.height = dh;
+    const mctx = mask.getContext('2d');
+    const shifted = b.ps.map(p => ({ x: p.x - dx, y: p.y - dy }));
+    mctx.filter = 'blur(4px)';
+    mctx.fillStyle = '#000';
+    _browPath(mctx, shifted, padX, padY);
+    mctx.fill();
+    mctx.filter = 'none';
+    pctx.globalCompositeOperation = 'destination-in';
+    pctx.drawImage(mask, 0, 0);
+
+    targetCtx.drawImage(patch, dx, dy, dw, dh);
+  }
+}
+let lastSource=null;
+async function processPhoto(photo){
+ if(window.SURI_AUTO_ERASE!==true)return;
+ const id=++sequence;
+ if(!photo||!photo.naturalWidth||!photo.naturalHeight)return;
+ const source=photo.currentSrc||photo.src;
+ if(source===lastSource||source.startsWith('data:image/png;base64,'))return;
+ lastSource=source;
+ try{
+  const points=await detectFace(photo);
+  if(id!==sequence||!points||photo.src!==source)return;
+  const canvas=document.createElement('canvas');canvas.width=photo.naturalWidth;canvas.height=photo.naturalHeight;
+  const ctx=canvas.getContext('2d');ctx.drawImage(photo,0,0);
+  eraseBrows(ctx,points,canvas.width,canvas.height);
+  const processed=canvas.toDataURL('image/png');
+  if(id!==sequence||photo.src!==source)return;
+  photo.onload=null;
+  photo.src=processed;
+  const existing=document.getElementById('existingBrow');
+  if(existing)existing.getContext('2d').clearRect(0,0,existing.width,existing.height);
+ }catch(err){console.warn('눈썹 제거 처리 실패, 원본 사진 유지:',err)}
+}
+window.suriProcessLoadedPhoto=processPhoto;
+})();
+</script>
+
+<style id="suri-v188-photo-detail-and-mask-lens">
+/* Keep original image element as the zoom source; avoid extra rasterized previews. */
+body.suri-photo-erase-active #photo{image-rendering:auto!important;filter:none!important}
+#suriMaskLens188{position:fixed;display:none;pointer-events:none;z-index:2147483645;width:124px;height:124px;border:2px solid white;border-radius:50%;overflow:hidden;box-shadow:0 2px 9px #0007;background:white;transform:translate(-50%,-50%)}
+#suriMaskLens188 canvas{width:120px;height:120px;display:block}
+</style>
+<style id="suri-v188-ai-progress">#beStatus.suri-ai-busy{color:#258db9!important;font-weight:600;animation:suriAiPulse 1.2s ease-in-out infinite}@keyframes suriAiPulse{0%,100%{opacity:1}50%{opacity:.5}}</style>
+<script id="suri-v188-existing-mask-lens">
+(function(){
+ const stage=document.getElementById('stage'),photo=document.getElementById('photo'),mask=document.getElementById('browEraseMask'),panel=document.getElementById('browErasePanel');
+ if(!stage||!photo||!mask||!panel)return;
+ let lens=document.getElementById('suriMaskLens188');if(!lens){lens=document.createElement('div');lens.id='suriMaskLens188';const canvas=document.createElement('canvas');canvas.width=canvas.height=144;lens.appendChild(canvas);document.body.appendChild(lens)}
+ const cv=lens.querySelector('canvas'),ctx=cv.getContext('2d');
+ let tracking=false,lastTouch=null,framePending=false;
+ function hide(){tracking=false;lastTouch=null;lens.style.display='none'}
+ function render(t){
+  if(!t||document.body.classList.contains('v133-erasing')||!photo.naturalWidth||document.getElementById('magicEraseToggle')?.textContent?.includes('ON')){hide();return}
+  const sr=stage.getBoundingClientRect(),sx=t.clientX-sr.left,sy=t.clientY-sr.top;
+  if(sx<0||sy<0||sx>sr.width||sy>sr.height){hide();return}
+  const z=typeof zoom==='number'&&zoom>0?zoom:1,px=typeof panX==='number'?panX:0,py=typeof panY==='number'?panY:0;
+  const wx=(sx-stage.clientWidth/2-px)/z+stage.clientWidth/2,wy=(sy-stage.clientHeight/2-py)/z+stage.clientHeight/2;
+  const left=parseFloat(photo.style.left)||0,top=parseFloat(photo.style.top)||0;
+  const pw=parseFloat(photo.style.width)||photo.naturalWidth,ph=parseFloat(photo.style.height)||photo.naturalHeight;
+  const ix=(wx-left)*photo.naturalWidth/pw,iy=(wy-top)*photo.naturalHeight/ph;
+  const view=60/z,src=view*photo.naturalWidth/pw;
+  ctx.clearRect(0,0,144,144);ctx.fillStyle='#fff';ctx.fillRect(0,0,144,144);
+  // Sample photo, edited skin, mask, design brows and existing hairs in scene order.
+  if(window.suriPaintEraseLens)window.suriPaintEraseLens(ctx,wx,wy,view,144);
+  const size=document.getElementById('beSize'),diam=size?+size.value:22;
+  ctx.beginPath();ctx.arc(72,72,Math.max(2,diam),0,Math.PI*2);
+  ctx.strokeStyle='#4caedc';ctx.lineWidth=2;ctx.stroke();
+  let lx=Math.min(innerWidth-64,Math.max(64,t.clientX+82)),ly=Math.min(innerHeight-64,Math.max(64,t.clientY-128));
+  lens.style.left=lx+'px';lens.style.top=ly+'px';lens.style.display='block';
+ }
+ document.addEventListener('touchstart',e=>{if(e.touches.length===1&&stage.contains(e.target)){tracking=true;lastTouch=e.touches[0];render(lastTouch)}else hide()},{passive:true});
+ document.addEventListener('touchmove',e=>{if(e.touches.length===1&&tracking){lastTouch={clientX:e.touches[0].clientX,clientY:e.touches[0].clientY};if(!framePending){framePending=true;requestAnimationFrame(()=>{framePending=false;if(tracking)render(lastTouch)})}}else hide()},{passive:true});
+ document.addEventListener('touchend',e=>{if(e.touches.length===0)hide()},{passive:true});
+ document.addEventListener('touchcancel',hide,{passive:true});
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(stage.contains(e.target)){tracking=true;render(e)}},{passive:true});
+ document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!tracking)return;lastTouch={clientX:e.clientX,clientY:e.clientY};if(!framePending){framePending=true;requestAnimationFrame(()=>{framePending=false;if(tracking)render(lastTouch)})}},{passive:true});
+ document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')hide()},{passive:true});
+ document.addEventListener('pointercancel',hide,{passive:true});
+ document.getElementById('beDone')?.addEventListener('click',hide);
+ document.getElementById('magicEraseToggle')?.addEventListener('click',hide);
+})();
+</script>
+
+<!-- Photo-only viewport rendering: sample the original at the current zoom, never scale a screen-sized photo bitmap. -->
+<style>#stage.suri-photo-detail-ready:not(.suri-photo-gesture) #world > #photo{opacity:0!important}
+#stage.suri-photo-gesture #world > #photo{opacity:1!important}
+#stage.suri-photo-gesture #suriPhotoDetailViewport{visibility:hidden}</style>
+<script>
+(()=>{
+'use strict';
+const stage=document.getElementById('stage'),world=document.getElementById('world'),photo=document.getElementById('photo');
+if(!stage||!world||!photo)return;
+const canvas=document.createElement('canvas');
+canvas.id='suriPhotoDetailViewport';
+canvas.setAttribute('aria-hidden','true');
+canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+stage.insertBefore(canvas,world);
+const ctx=canvas.getContext('2d');
+if(!ctx){canvas.remove();return;}
+let pending=0,gesturing=false;
+// Keep the original photo on the compositor while fingers move; restore the
+// full-resolution viewport only after the final transform has been committed.
+stage.addEventListener('suri-view-start',()=>{gesturing=true;});
+stage.addEventListener('suri-view-settled',()=>{gesturing=false;schedule();});
+function draw(){
+ pending=0;
+ if(gesturing)return;
+ const w=stage.clientWidth,h=stage.clientHeight;
+ const dpr=window.devicePixelRatio||1;
+ const bw=Math.round(w*dpr),bh=Math.round(h*dpr);
+ if(!w||!h)return;
+ if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;}
+ ctx.setTransform(bw/w,0,0,bh/h,0,0);ctx.clearRect(0,0,w,h);
+ if(!photo.complete||!photo.naturalWidth||photo.style.display==='none'){stage.classList.remove('suri-photo-detail-ready');return;}
+ const sr=stage.getBoundingClientRect(),pr=photo.getBoundingClientRect();
+ if(!pr.width||!pr.height){stage.classList.remove('suri-photo-detail-ready');return;}
+ const x=pr.left-sr.left-stage.clientLeft,y=pr.top-sr.top-stage.clientTop;
+ const left=Math.max(0,x),top=Math.max(0,y),right=Math.min(w,x+pr.width),bottom=Math.min(h,y+pr.height);
+ try{
+  if(right>left&&bottom>top){
+   const sx=(left-x)*photo.naturalWidth/pr.width,sy=(top-y)*photo.naturalHeight/pr.height;
+   const sw=(right-left)*photo.naturalWidth/pr.width,sh=(bottom-top)*photo.naturalHeight/pr.height;
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(photo,sx,sy,sw,sh,left,top,right-left,bottom-top);
+  }
+  stage.classList.add('suri-photo-detail-ready');stage.classList.remove('suri-photo-gesture');
+ }catch(_){stage.classList.remove('suri-photo-detail-ready');}
+}
+function schedule(){if(!gesturing&&!pending)pending=requestAnimationFrame(draw);}
+new MutationObserver(schedule).observe(world,{attributes:true,attributeFilter:['style']});
+new MutationObserver(schedule).observe(photo,{attributes:true,attributeFilter:['src','style']});
+photo.addEventListener('load',()=>{gesturing=false;stage.classList.remove('suri-photo-gesture');schedule();});
+photo.addEventListener('error',()=>{ctx.clearRect(0,0,canvas.width,canvas.height);stage.classList.remove('suri-photo-detail-ready');});
+new ResizeObserver(schedule).observe(stage);
+window.addEventListener('resize',schedule);
+schedule();
+})();
+</script>
+
+<script src="./pinch31.js"></script><script src="./semi-placement.js"></script><script src="./design-ink-placement.js"></script>
+<script id="brow-photo-placement">
+(()=>{
+const photo=document.getElementById('photo');
+let source='',job=null,targets=null,mesh=null,queue=Promise.resolve();
+const sets=[[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]];
+const assetCache=new Map();
+// Measure the actual ink, not transparent image margins. On stroke assets the
+// second separate stroke in the lower head region is the head alignment mark.
+function inkAnchors(data,w,h){
+ const hit=(x,y)=>data[(y*w+x)*4+3]>40;
+ let l=w,r=-1,t=h,b=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(hit(x,y)){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+ if(r<=l||b<=t)throw Error('Empty eyebrow image');
+ const candidates=[];
+ for(let y=Math.round(t+(b-t)*.65);y<=Math.round(t+(b-t)*.85);y++){
+  const runs=[];let open=false;
+  for(let x=l;x<=l+(r-l)*.22;x++){
+   const on=hit(x,y);
+   if(on&&!open)runs.push([x,x]);
+   if(on)runs[runs.length-1][1]=x;
+   open=on;
+  }
+  if(runs.length>=2&&runs[0][1]-runs[0][0]<(r-l)*.035&&runs[1][1]-runs[1][0]<(r-l)*.035)candidates.push((runs[1][0]+runs[1][1])/2);
+ }
+ candidates.sort((a,b)=>a-b);
+ const head=candidates.length?candidates[Math.floor(candidates.length/2)]:l+(r-l)*.04;
+ let tailY=0,count=0;
+ for(let y=t;y<=b;y++)if(hit(r,y)){tailY+=y;count++;}
+ const profile=[];
+ for(let x=l;x<=r;x++){
+  const ys=[];for(let y=t;y<=b;y++)if(hit(x,y))ys.push(y);
+  if(ys.length>=2)profile.push({x:x/w,y:(ys[Math.floor((ys.length-1)*.08)]+ys[Math.ceil((ys.length-1)*.92)])/2/h});
+ }
+ return {bounds:{left:l/w,right:r/w,top:t/h,bottom:b/h},profile,head:head/w,headY:(t+b)/2/h,tail:r/w,tailY:tailY/count/h,ratio:h/w};
+}
+function getAsset(src){
+ if(assetCache.has(src))return assetCache.get(src);
+ const work=new Promise(resolve=>{
+  const im=new Image();let done=false;
+  const finish=value=>{if(done)return;done=true;clearTimeout(timer);resolve(value);};
+  const timer=setTimeout(()=>finish(null),8000);
+  im.onload=()=>{try{
+   const c=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight));
+   c.width=Math.round(im.naturalWidth*scale);c.height=Math.round(im.naturalHeight*scale);
+   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);
+   const anchors=inkAnchors(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+   if(anchors)anchors.ratio=im.naturalHeight/im.naturalWidth;
+   finish(anchors);
+  }catch(_){finish(null);}};
+  im.onerror=()=>finish(null);im.src=src;
+ });
+ assetCache.set(src,work);work.then(value=>{if(!value)assetCache.delete(src);});return work;
+}
+async function detect(image){
+ if(window.suriDetectFaceCPU)return window.suriDetectFaceCPU(image);
+ if(!window.FaceMesh)return null;
+ if(!mesh){mesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/'+f});mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.55,staticImageMode:true});}
+ let result=null;mesh.onResults(r=>{result=r.multiFaceLandmarks?.[0]||null;});
+ await mesh.send({image});return result;
+}
+function prepare(){
+ const current=photo.currentSrc||photo.src;
+ if(current===source&&job)return job;
+ source=current;targets=null;job=null;
+ if(!photo.complete||!photo.naturalWidth)return Promise.resolve(null);
+ const input=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(photo.naturalWidth,photo.naturalHeight));
+ input.width=Math.round(photo.naturalWidth*scale);input.height=Math.round(photo.naturalHeight*scale);input.getContext('2d').drawImage(photo,0,0,input.width,input.height);
+ const work=queue.then(async()=>{
+  const points=await detect(input);
+  if(points?.length)return points;
+  // A close crop can clip the face detector's search window. Undo the
+  // padding on every normalized landmark before mapping to the photo.
+  const padded=document.createElement('canvas');
+  const margin=Math.ceil(Math.max(input.width,input.height)*.18);
+  padded.width=input.width+2*margin;padded.height=input.height+2*margin;
+  const ctx=padded.getContext('2d');ctx.fillStyle='#888';ctx.fillRect(0,0,padded.width,padded.height);
+  ctx.drawImage(input,margin,margin);
+  const retry=await detect(padded);
+  return retry?.map(p=>({...p,x:(p.x*padded.width-margin)/input.width,y:(p.y*padded.height-margin)/input.height}))||null;
+ });queue=work.catch(()=>null);
+ job=work.then(points=>{if(source!==current)return null;if(!points){job=null;return null;}targets=points;return points;}).catch(()=>{if(source===current)job=null;return null;});return job;
+}
+function mapDesign(points,asset,pw,ph){
+ const pixel=i=>({x:points[i].x*pw,y:points[i].y*ph});
+ // Face-local vertical follows head tilt; 244/464 mark the nasal side of the
+ // inner canthus, 129/358 the lateral nasal wing. Keep 33/263 for head tilt;
+ // use the outer eyelid junction 130/359 for the tail ray, beyond the eye opening.
+ const p0=pixel(33),p1=pixel(263),length=Math.hypot(p1.x-p0.x,p1.y-p0.y);
+ if(!length)return null;
+ const ux=(p1.x-p0.x)/length,uy=(p1.y-p0.y)/length;
+ const local=p=>({x:p.x*ux+p.y*uy,y:-p.x*uy+p.y*ux});
+ const at=i=>local(pixel(i));
+ const configs=[{head:244,nose:129,eye:33,tailEye:130,inner:133,ids:sets[0]},{head:464,nose:358,eye:263,tailEye:359,inner:362,ids:sets[1]}];
+ const found=configs.map(c=>{
+  const ps=c.ids.map(at),minX=Math.min(...ps.map(p=>p.x)),maxX=Math.max(...ps.map(p=>p.x));
+  const a=ps.reduce((a,p)=>p.x<a.x?p:a),b=ps.reduce((a,p)=>p.x>a.x?p:a);
+  return {...c,ps,x:(minX+maxX)/2,angle:Math.atan2(b.y-a.y,b.x-a.x)};
+ }).sort((a,b)=>a.x-b.x);
+ const result=found.map((c,side)=>{
+  const nose=at(c.nose),eye=at(c.eye),inner=at(c.inner),head=at(c.head),eyeWidth=Math.hypot(eye.x-inner.x,eye.y-inner.y);
+  if(!eyeWidth)return null;
+  const tailEye=at(c.tailEye);
+  const slope=(tailEye.x-nose.x)/(tailEye.y-nose.y),cy=(Math.min(...c.ps.map(p=>p.y))+Math.max(...c.ps.map(p=>p.y)))/2;
+  const flip=side===0,sign=flip?-1:1,cs=Math.cos(c.angle),sn=Math.sin(c.angle);
+  const offset=(x,y)=>{const dx=sign*(x-.5),dy=(y-.5)*asset.ratio;return {x:dx*cs-dy*sn,y:dx*sn+dy*cs};};
+  const h=offset(asset.head,asset.headY),t=offset(asset.tail,asset.tailY);
+  // Preserve the complete existing head position (including its height), then
+  // extend the same asset until its tail meets the outer eyelid-junction ray.
+  const oldSlope=(eye.x-nose.x)/(eye.y-nose.y);
+  const oldWidth=(nose.x+oldSlope*(cy-nose.y)-head.x)/(t.x-h.x-oldSlope*t.y);
+  let headY=cy+oldWidth*h.y;
+  const denominator=t.x-h.x-slope*(t.y-h.y);
+  let w=(nose.x+slope*(headY-nose.y)-head.x)/denominator;
+  let headX=head.x;
+  const sorted=[...c.ps].sort((a,b)=>a.x-b.x);
+  const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  const outer=side===0?mid(sorted[0],sorted[1]):mid(sorted.at(-1),sorted.at(-2));
+  const innerBrow=side===0?mid(sorted.at(-1),sorted.at(-2)):mid(sorted[0],sorted[1]);
+  const miss=Math.abs(headX+w*(t.x-h.x)-outer.x);
+  if(!Number.isFinite(w)||w<eyeWidth*.6||w>eyeWidth*3.5||miss>eyeWidth*.32||Math.abs(headX-innerBrow.x)>eyeWidth*.32){
+   w=(outer.x-innerBrow.x)/(t.x-h.x);
+   if(!Number.isFinite(w)||w<=0)return null;
+   headX=innerBrow.x;headY=innerBrow.y;
+  }
+  const cx=headX-w*h.x,centerY=headY-w*h.y;
+  return {w,autoCenter:{x:cx*ux-centerY*uy,y:cx*uy+centerY*ux},rot:(c.angle+Math.atan2(uy,ux))*180/Math.PI,flip};
+ });
+ return result.every(Boolean)?result:null;
+}
+window.suriGetFaceLandmarks=prepare;
+photo.addEventListener('load',prepare);
+window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
+ const expected=photo.currentSrc||photo.src;
+ let timer;
+ const [,asset]=await Promise.all([Promise.race([prepare(),new Promise(r=>{timer=setTimeout(r,12000)})]),getAsset(src)]);
+ clearTimeout(timer);
+ if(!asset||!targets||source!==expected||expected!==(photo.currentSrc||photo.src))return null;
+ const pw=parseFloat(photo.style.width),ph=parseFloat(photo.style.height);
+ if(!pw||!ph)return null;
+ const design=personalDesign||(name||'').split(' · ')[0];
+ const referenceNames={'기본형':'기본형 · 섀도우1','일자형':'일자형 · 섀도우1','세미아치':'세미아치 · 섀도우1','아치형':'아치형 · 헤스3','각진아치':'각진아치 · 헤스5'};
+ // Angular UI 헤스4 is asset 헤스5. All paths, including personal PNGs,
+ // share the same final reference placement, measured from actual alpha ink.
+ const referenceName=referenceNames[design];
+ let all;
+ if(referenceName&&(personalDesign||browAssets[name]===src)){
+  const reference=await getAsset(browAssets[referenceName]);
+  if(expected!==(photo.currentSrc||photo.src))return null;
+  let approved=reference&&mapDesign(targets,reference,pw,ph);
+  if(!approved)return null;
+  if(['기본형','일자형'].includes(design)){
+   const semi=await getAsset(browAssets['세미아치 · 섀도우1']);
+   if(expected!==(photo.currentSrc||photo.src))return null;
+   const semiBase=semi&&mapDesign(targets,semi,pw,ph);
+   if(semiBase)approved=window.suriMatchSemiArch(targets,reference,semi,approved,semiBase,pw,ph,.88,referenceName);
+  }else if(design==='각진아치')approved=window.suriCorrectAngular(targets,reference,approved,pw,ph,1);
+  else {
+   approved=window.suriCorrectArchPair(targets,reference,approved,pw,ph,design);
+   if(design==='세미아치')approved=window.suriCorrectSemiManual(targets,reference,approved,pw,ph);
+  }
+  const keepOriginalRatio = Boolean(personalDesign) || src===browAssets['각진아치 · 섀도우1'];
+  all=src===browAssets[referenceName]?approved:window.suriMatchDesignInk(asset,reference,approved,1,1,keepOriginalRatio);
+ }else all=mapDesign(targets,asset,pw,ph);
+ if(!all)return null;
+ const mode=requestedSide||document.getElementById('browPlacementSide').value,sides=mode==='both'?[0,1]:mode==='left'?[0]:[1];
+ return sides.map(side=>{const p=all[side];p.autoCenter.x+=parseFloat(photo.style.left)||0;p.autoCenter.y+=parseFloat(photo.style.top)||0;return p;});
+};
+})();
+
+</script>
+
+
+<style id="brow-placement-control-style">
+.edit-guidebar{padding:0 12px!important;gap:6px!important;justify-content:space-between!important}
+#browPlacementControl{position:relative;flex:0 0 auto;min-width:0;margin:0;pointer-events:auto}
+#browPlacementControl::after{content:"";position:absolute;right:9px;top:9px;width:5px;height:5px;border-right:1.5px solid #4caedc;border-bottom:1.5px solid #4caedc;transform:rotate(45deg);pointer-events:none}
+#browPlacementSide{appearance:none;-webkit-appearance:none;box-sizing:border-box;height:26px;width:94px;max-width:100%;margin:0;padding:0 20px 0 8px;font:700 11px -apple-system,BlinkMacSystemFont,sans-serif;color:#4caedc;background:#f4fbfe;border:1px solid #d9eef8;border-radius:13px;white-space:nowrap;cursor:pointer}
+@media(max-width:350px){.edit-guidebar{padding:0 8px!important;gap:4px!important}.edit-guidebar #magicEraseToggle,.edit-guidebar #editGuideToggle,.edit-guidebar #globalUndoV185{padding:0 6px!important;min-width:0!important}}
+#camview .camctl{pointer-events:none}
+#camview .camctl button{pointer-events:auto}
+#camview .flipcam{z-index:2;pointer-events:auto}
+</style>
+
+<style id="camera-overlay-priority">#camview{z-index:2147483647!important;isolation:isolate}#camview .camclose,#camview .gridbtn,#camview .flipcam,#camview .camctl{z-index:3}#camview .flipcam{touch-action:manipulation}</style><script src="./touch-icons.js"></script><script src="./html2canvas.min.js"></script><script src="./mp4-muxer.js"></script><script src="./replay-time.js"></script><script src="../19-54/app-replay.js"></script><script src="../19-54/edit-replay.js"></script><script>installEditReplay(P, canvas => renderOriginalComposite(canvas, true));</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a665188f1b72e74c',t:'MTc5NjY2MjkyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a665188f1b72e74c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
+<style id="v134-eraser-followup">
+/* V13.4: brush guide is shown only inside magnifier */
+#beCursorV133{display:none!important}
+#browErasePanelV133,#browErasePanelV133 button{touch-action:manipulation!important}
+</style>
+
+<style id="v134-editbar-top">
+/* V13.4: move eyebrow edit command bar to the very top */
+#editbar{
+  top:max(4px,env(safe-area-inset-top))!important;
+  bottom:auto!important;
+  z-index:10020!important;
+}
+</style>
+<style id="v134-editbar-absolute-top">
+/* V13.4: allow edit command bar above/outside photo area */
+#editbar{
+  position:fixed!important;
+  top:0!important;
+  bottom:auto!important;
+  margin-top:0!important;
+  transform:none!important;
+  z-index:2147483646!important;
+}
+</style>
+<style id="v134-editbar-under-header">
+/* V13.4: command bar sits on the line directly below the camera/person header */
+#editbar{
+ position:fixed!important;
+ top:58px!important;
+ bottom:auto!important;
+ left:4px!important;
+ right:4px!important;
+ margin:0!important;
+ transform:none!important;
+ z-index:2147483646!important;
+}
+</style>
+<style id="v187-photo-erase-isolation">
+/* Photo removal edits the underlying photo, never the design brow. */
+body.suri-photo-erase-active .brow,body.suri-photo-erase-active .brow *{pointer-events:none!important;touch-action:none!important}
+body.suri-photo-erase-active .brow .rh,body.suri-photo-erase-active .brow .handle,body.suri-photo-erase-active .brow .handles{visibility:hidden!important}
+body.suri-photo-erase-active #stage{touch-action:none!important}
+</style>
+
+
+
+
+<link rel="stylesheet" href="automatic-layer.css?v=manual8"><script src="automatic-layer21.js?v=19fine3"></script>
+
+<link rel="stylesheet" href="rotation-angle.css?v=10"><script src="rotation-angle.js?v=10"></script>
+
+<link rel="stylesheet" href="compact-handles14.css?v=14">
+
+<script src="erase-lens-scene.js?v=13"></script>
+
+<style>
+.brow.existing-hair-fixed{pointer-events:none!important}
+.brow.existing-hair-fixed .rh,.brow.existing-hair-fixed::after{display:none!important}
+.selecting-existing-hair #editbar #flip,.selecting-existing-hair #editbar #copyflip,.selecting-existing-hair #editbar .nudge{display:none!important}
+.existing-order-lock{flex:0 0 auto;margin-left:8px;padding:7px 9px;background:#e8f6fd;color:#3189b2;border-radius:8px;font-size:11px;cursor:pointer;touch-action:manipulation}
+</style>
+<script>
+document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHair(selected)&&e.target.closest('#flip,#copyflip,[data-n]')){e.preventDefault();e.stopImmediatePropagation()}},true);
+</script>
+
+<style id="delete-button25">
+/* White delete box directly below the lower-right pink corner, at the marked circle. */
+.brow .rh.del{top:auto!important;bottom:-25px!important;right:-4.9px!important;background:#fff!important;opacity:1!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.brow .rh.del::before{color:#555!important}
+</style>
+
+<style id="delete-size26">
+.brow .rh.del{transform:scale(.8)!important;transform-origin:center!important}
+.brow .rh.del::after{width:17.5px!important;height:17.5px!important}
+</style>
+
+<link rel="stylesheet" href="review-fixes.css?v=4"><script src="review-fixes.js?v=3"></script>
+<link rel="stylesheet" href="./brow-selection.css">
