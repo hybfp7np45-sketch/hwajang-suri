@@ -53,7 +53,7 @@
     const cloud=window.assifitCloud;
     const user=cloud?.auth?.currentUser;
     if(!user||!cloud?.db) throw new Error('먼저 테스트 계정으로 로그인해 주세요.');
-    return {user,root:cloud.db.collection('shops').doc(user.uid).collection(ROOT)};
+    return {user,root:cloud.db.collection('shops').doc(user.uid).collection(ROOT).doc('v2')};
   }
 
   function stripUndefined(value){
