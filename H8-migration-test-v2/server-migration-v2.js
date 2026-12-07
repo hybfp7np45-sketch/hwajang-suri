@@ -127,18 +127,24 @@
     const rows=window.XLSX.utils.sheet_to_json(sheet,{defval:''});
     if(!rows.length) throw new Error('엑셀에 고객 행이 없습니다.');
     const migrationId='excel_'+Date.now();
-    let docs=0;
+    let docs=0, skippedDuplicates=0;
+    const seenPairs=new Set();
     for(let i=0;i<rows.length;i+=BATCH_LIMIT){
       const batch=window.assifitCloud.db.batch();
+      let batchWrites=0;
       for(let j=i;j<Math.min(i+BATCH_LIMIT,rows.length);j++){
-        const row=rows[j], id='excel_row_'+String(j+2).padStart(6,'0');
+        const row=rows[j], name=String(row['이름']||'').trim(), phone=String(row['휴대전화']||row['전화번호']||'').trim();
+        const pair=name+'\\u0000'+phone;
+        if(seenPairs.has(pair)){skippedDuplicates++;continue;}
+        seenPairs.add(pair);
+        const id='excel_row_'+String(j+2).padStart(6,'0');
         const customer={
           id,
-          name:String(row['이름']||'').trim(),
+          name,
           customerNo:String(row['고객번호']||'').trim(),
           gender:String(row['성별']||'').trim(),
           age:String(row['나이']||'').trim(),
-          phone:String(row['휴대전화']||row['전화번호']||'').trim(),
+          phone,
           address:String(row['주소']||'').trim(),
           birthDate:String(row['생년월일']||'').trim(),
           grade:String(row['등급']||'').trim(),
@@ -153,14 +159,14 @@
         };
         const ref=root.collection('customers').doc(id);
         batch.set(ref,stripUndefined(encodeNestedArrays({...customer,_schemaVersion:2,_migrationId:migrationId,_savedAt:timestamp()})),{merge:true});
-        docs++;
+        docs++;batchWrites++;
       }
-      await batch.commit();
+      if(batchWrites)await batch.commit();
     }
     const metaRef=root.collection('meta').doc('current');
     const meta=await metaRef.get(), previous=meta.exists?meta.data():{};
     await metaRef.set({schemaVersion:2,counts:{...(previous.counts||{}),customers:docs},updatedAt:timestamp(),source:'excel-import',migrationId},{merge:true});
-    return {docs,migrationId};
+    return {docs,skippedDuplicates,migrationId};
   }
 
   async function migrate(){
@@ -261,7 +267,7 @@
     document.body.appendChild(panel);
     const status=$('asfServerStatus'),counts=$('asfServerCounts');
     $('asfServerClose').onclick=()=>panel.remove();
-    $('asfExcelImport').onclick=async()=>{const file=$('asfExcelFile').files?.[0];if(!file){status.textContent='먼저 엑셀 파일을 선택해 주세요.';return;}status.textContent='엑셀 고객목록 서버 등록 중…';try{const result=await importExcelFile(file);status.textContent='엑셀 고객 등록 완료: '+result.docs+'명';}catch(e){status.textContent='엑셀 등록 실패: '+(e.message||e);}};
+    $('asfExcelImport').onclick=async()=>{const file=$('asfExcelFile').files?.[0];if(!file){status.textContent='먼저 엑셀 파일을 선택해 주세요.';return;}status.textContent='엑셀 고객목록 서버 등록 중…';try{const result=await importExcelFile(file);status.textContent='엑셀 고객 등록 완료: '+result.docs+'명 (중복 제외 '+result.skippedDuplicates+'명)';}catch(e){status.textContent='엑셀 등록 실패: '+(e.message||e);}};
     $('asfMigrate').onclick=async()=>{if(!window.assifitCloud?.auth?.currentUser){status.textContent='먼저 테스트 계정으로 로그인해 주세요.';return;}if(!confirm('백업 파일이 확인된 상태에서만 서버 이전을 시작하세요. 기존 서버 문서는 삭제되지 않습니다.'))return;status.textContent='서버에 낱개 문서로 저장 중…';try{const result=await migrate();status.textContent='서버 이전 완료: '+result.migrationId;counts.textContent='기기 데이터\n'+countText(result.data)+'\n\n서버 저장 완료\n'+JSON.stringify(result.result,null,2);}catch(e){status.textContent='이전 실패: '+(e.message||e);}};
     $('asfRead').onclick=async()=>{status.textContent='서버 데이터 조회 중…';try{const snap=await serverSnapshot();counts.textContent='서버 데이터\n'+JSON.stringify(snap.meta?.counts||{},null,2)+'\n\n계정: '+(window.assifitCloud?.auth?.currentUser?.email||'');status.textContent='서버 데이터를 확인했습니다.';}catch(e){status.textContent='조회 실패: '+(e.message||e);}};
     $('asfRestore').onclick=async()=>{if(!confirm('현재 기기가 비어 있을 때만 서버 데이터를 불러옵니다. 계속할까요?'))return;status.textContent='서버 데이터 불러오는 중…';try{const snap=await restoreToEmptyDevice();status.textContent='복구 완료. 화면을 새로고침하면 서버 데이터가 표시됩니다.';counts.textContent='복구한 서버 데이터\n'+JSON.stringify(snap.meta?.counts||{},null,2);}catch(e){status.textContent='복구 중단: '+(e.message||e);}};
