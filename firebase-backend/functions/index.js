@@ -337,7 +337,7 @@ exports.resetAssifitPurchaseDevice = onCall({ region: 'asia-northeast3' }, async
   requirePurchaseAdmin(request);
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
-  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ deviceHash: null, contactHash: null, lastResetAt: admin.firestore.FieldValue.serverTimestamp() });
+  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ deviceHash: null, contactHash: null, devices: [], lastResetAt: admin.firestore.FieldValue.serverTimestamp() });
   return { ok: true };
 });
 exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, async (request) => {
