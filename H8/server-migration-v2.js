@@ -183,7 +183,7 @@
   function show(state){
     const old=$('asfServerMigrationPanel');if(old)old.remove();
     const panel=document.createElement('div');panel.id='asfServerMigrationPanel';
-    panel.innerHTML='<div class="asf-server-card"><h2>서버 데이터 이전 테스트</h2><p>테스트 계정 전용입니다. 기존 서버 데이터는 삭제하지 않으며, 현재 기기 데이터도 자동으로 지우지 않습니다.</p><div class="asf-server-counts" id="asfServerCounts">기기 데이터\\n'+countText(state.local)+'</div><div class="asf-server-actions"><button id="asfMigrate">기기 데이터를 서버에 낱개 저장</button><button id="asfRead">서버 데이터 개수 확인</button><button id="asfRestore">빈 기기에서 서버 데이터 불러오기</button></div><p class="asf-server-status" id="asfServerStatus"></p><button class="asf-server-close" id="asfServerClose">닫기</button></div>';
+    panel.innerHTML='<div class="asf-server-card"><h2>서버 데이터 이전 테스트</h2><p>테스트 계정 전용입니다. 기존 서버 데이터는 삭제하지 않으며, 현재 기기 데이터도 자동으로 지우지 않습니다.</p><div class="asf-server-counts" id="asfServerCounts">기기 데이터\n'+countText(state.local)+'</div><div class="asf-server-actions"><button id="asfMigrate">기기 데이터를 서버에 낱개 저장</button><button id="asfRead">서버 데이터 개수 확인</button><button id="asfRestore">빈 기기에서 서버 데이터 불러오기</button></div><p class="asf-server-status" id="asfServerStatus"></p><button class="asf-server-close" id="asfServerClose">닫기</button></div>';
     document.body.appendChild(panel);
     const status=$('asfServerStatus'),counts=$('asfServerCounts');
     $('asfServerClose').onclick=()=>panel.remove();
