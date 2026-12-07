@@ -258,8 +258,9 @@ exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, asy
     const code = randomPurchaseCode();
     codes.push(code);
     batch.set(admin.firestore().collection(PURCHASE_COLLECTION).doc(code), {
-      code, deviceHash: null, contactHash: null, changesUsed: 0,
-      maxDeviceChanges, active: true, recipientName: '', memo: '', createdAt: admin.firestore.FieldValue.serverTimestamp()
+      code, deviceHash: null, contactHash: null, devices: [], maxDevices: 2,
+      changesUsed: 0, maxDeviceChanges, active: true, recipientName: '', memo: '',
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
   }
   await batch.commit();
@@ -276,23 +277,31 @@ exports.redeemAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async 
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data()?.active === false) throw new HttpsError('not-found', '구매 코드를 확인해 주세요.');
     const item = snap.data();
-    if (!item.deviceHash) {
-      tx.update(ref, { deviceHash, contactHash: contactHash || null, lastUsedAt: admin.firestore.FieldValue.serverTimestamp() });
-      return { status: 'activated', changesUsed: Number(item.changesUsed || 0), maxDeviceChanges: Number(item.maxDeviceChanges || 1) };
+    let devices = Array.isArray(item.devices) ? item.devices.filter(x => x && x.hash) : [];
+    if (!devices.length && item.deviceHash) devices = [{ hash: item.deviceHash, contactHash: item.contactHash || null }];
+    const maxDevices = Math.min(2, Math.max(1, Number(item.maxDevices || 2)));
+    const existingIndex = devices.findIndex(x => x.hash === deviceHash);
+    if (existingIndex >= 0) return { status: 'already-active', deviceCount: devices.length, maxDevices, changesUsed: Number(item.changesUsed || 0), maxDeviceChanges: Number(item.maxDeviceChanges || 1) };
+    if (devices.length < maxDevices && !moveDevice) {
+      devices.push({ hash: deviceHash, contactHash: contactHash || null, addedAt: Date.now() });
+      tx.update(ref, { devices, maxDevices, deviceHash: devices[0]?.hash || null, contactHash: devices[0]?.contactHash || null, lastUsedAt: admin.firestore.FieldValue.serverTimestamp() });
+      return { status: devices.length === 1 ? 'activated' : 'device-added', deviceCount: devices.length, maxDevices, changesUsed: Number(item.changesUsed || 0), maxDeviceChanges: Number(item.maxDeviceChanges || 1) };
     }
-    if (item.deviceHash === deviceHash) return { status: 'already-active', changesUsed: Number(item.changesUsed || 0), maxDeviceChanges: Number(item.maxDeviceChanges || 1) };
     const used = Number(item.changesUsed || 0), max = Number(item.maxDeviceChanges || 1);
-    if (!moveDevice || !contactHash || contactHash !== item.contactHash) throw new HttpsError('already-exists', '다른 기기에서 사용 중입니다. 등록한 연락처로 기기 변경을 진행해 주세요.');
+    if (!moveDevice || !contactHash) throw new HttpsError('already-exists', '이 코드는 이미 2대의 기기에 등록되어 있습니다. 새 기기 변경을 이용해 주세요.');
+    const replaceIndex = devices.findIndex(x => x.contactHash && x.contactHash === contactHash);
+    if (replaceIndex < 0) throw new HttpsError('already-exists', '등록된 연락처와 일치하지 않습니다. 기기 변경 정보를 확인해 주세요.');
     if (used >= max) throw new HttpsError('failed-precondition', '기기 변경 가능 횟수를 모두 사용했습니다. 관리자에게 문의해 주세요.');
-    tx.update(ref, { deviceHash, changesUsed: used + 1, lastUsedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { status: 'moved', changesUsed: used + 1, maxDeviceChanges: max };
+    devices[replaceIndex] = { hash: deviceHash, contactHash, addedAt: Date.now() };
+    tx.update(ref, { devices, maxDevices, deviceHash: devices[0]?.hash || null, contactHash: devices[0]?.contactHash || null, changesUsed: used + 1, lastUsedAt: admin.firestore.FieldValue.serverTimestamp() });
+    return { status: 'moved', deviceCount: devices.length, maxDevices, changesUsed: used + 1, maxDeviceChanges: max };
   });
   return { ok: true, ...result };
 });
 exports.listAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, async (request) => {
   requirePurchaseAdmin(request);
   const snap = await admin.firestore().collection(PURCHASE_COLLECTION).orderBy('createdAt', 'desc').limit(200).get();
-  return { ok: true, items: snap.docs.map(doc => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || null })) };
+  return { ok: true, items: snap.docs.map(doc => ({ id: doc.id, ...doc.data(), deviceCount: Array.isArray(doc.data().devices) ? doc.data().devices.length : (doc.data().deviceHash ? 1 : 0), maxDevices: Number(doc.data().maxDevices || 2), createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || null })) };
 });
 exports.resetAssifitPurchaseDevice = onCall({ region: 'asia-northeast3' }, async (request) => {
   requirePurchaseAdmin(request);
