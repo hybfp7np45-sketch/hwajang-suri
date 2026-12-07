@@ -1,5 +1,5 @@
 /* ASSIFIT edition gate
- * One codebase: general web stays local-only; premium loads Firebase sync.
+ * Basic shares only small settings/templates across two registered devices; premium is separate.
  */
 (function(){
   'use strict';
@@ -53,7 +53,7 @@
     if(!forms)return;
     const notice=document.createElement('div');
     notice.className='assifit-local-notice';
-    notice.textContent='일반 웹 버전의 자료는 현재 기기 브라우저에만 저장됩니다. Safari 방문 기록·웹사이트 데이터를 삭제하거나 다른 기기에서 열면 자료가 보이지 않습니다.';
+    notice.textContent='베이직은 눈썹·입술 설정과 동의서 양식·조합만 최대 2대에서 공유합니다. 사진·고객·예약·작성한 서명 기록은 이 기기에만 저장됩니다.';
     forms.appendChild(notice);
   }
 
@@ -105,7 +105,7 @@
     gate=document.createElement('div');gate.id='assifitPurchaseGate';gate.hidden=true;
     gate.innerHTML=`<form class="purchase-card" id="assifitPurchaseForm">
       <h2>어시핏 이용 인증</h2>
-      <p>구매 코드를 입력하면 이 기기에서 눈썹·입술·동의서 기능을 사용할 수 있습니다. 구매 코드 1개는 한 기기에서만 사용할 수 있어요.</p>
+      <p>구매 코드를 입력하면 이 기기에서 눈썹·입술·동의서 기능을 사용할 수 있습니다. 구매 코드 1개는 최대 2대의 기기에서 사용할 수 있어요.</p>
       <label>구매 코드<input id="assifitPurchaseCode" autocomplete="off" autocapitalize="characters" placeholder="예: ABC123-DEF456" required></label>
       <label id="assifitContactLabel" hidden>등록한 연락처<input id="assifitPurchaseContact" inputmode="tel" autocomplete="tel" placeholder="기기 변경 시 입력"></label>
       <p class="notice" id="assifitPurchaseNotice"></p>
@@ -134,7 +134,7 @@
         const call=firebase.app().functions('asia-northeast3').httpsCallable('redeemAssifitPurchaseCode');
         const result=await call({code:gate.querySelector('#assifitPurchaseCode').value,contact:contact.value,deviceId:deviceId(),moveDevice:moving});
         localStorage.setItem(PURCHASE_KEY,JSON.stringify({code:gate.querySelector('#assifitPurchaseCode').value.trim().toUpperCase(),status:result.data.status,verifiedAt:Date.now()}));
-        gate.hidden=true;document.documentElement.dataset.assifitPurchase='verified';
+        gate.hidden=true;document.documentElement.dataset.assifitPurchase='verified';window.assifitBasicShared?.load?.();
       }catch(err){notice.textContent=err?.message||'인증에 실패했습니다. 구매 코드와 연락처를 확인해 주세요.';}
     };
     gate.hidden=false;
@@ -153,8 +153,7 @@
     document.documentElement.dataset.assifitEdition=config.premium?'premium':'general';
     if(!config.premium){
       addLocalNotice();
-      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(bootGeneralPurchase).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
-      const shell=document.querySelector('.booking-shell');if(shell)shell.hidden=true;
+      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic1')).then(bootGeneralPurchase).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
         if(!target)return;
