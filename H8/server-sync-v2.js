@@ -60,6 +60,9 @@
   }
   async function saveAll(){
     if(!ready||loading||syncBusy)return;
+    const before=await collect();
+    const hasDeviceData=before.customers.length||before.bookings.length||before.records.length||before.consents.length||before.palettes.length||before.appState.length||Object.keys(before.settings||{}).length;
+    if(!hasDeviceData)return;
     syncBusy=true;
     try{
       const d=await collect(), id='sync_'+Date.now();
@@ -103,7 +106,15 @@
     root=window.assifitCloud.db.collection('shops').doc(user.uid).collection(ROOT).doc('v2');
     try{
       const s=await snapshot();
-      if(s){await restore(s);loading=false;ready=true;location.reload();return;}
+      if(s){
+        const restoreFlag='assifit.serverDataV2.restored.'+user.uid;
+        if(sessionStorage.getItem(restoreFlag)!=='1'){
+          sessionStorage.setItem(restoreFlag,'1');
+          await restore(s);loading=false;ready=true;location.reload();return;
+        }
+        sessionStorage.removeItem(restoreFlag);
+        loading=false;ready=true;return;
+      }
       loading=false;ready=true;await saveAll();
       setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
     }catch(e){loading=false;ready=true;console.warn('어시핏 서버 자동 복구 실패',e);}
