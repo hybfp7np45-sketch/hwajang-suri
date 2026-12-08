@@ -148,23 +148,109 @@
     ];
   }
 
-  /* B안: 원장님이 사진에 찍어 준 10점 (눈썹 잉크 상자 기준 정규화)
-   * 앞머리 왼쪽 세로 3점 · 상단 5점(산 포함) · 아래 2점 · 꼬리 끝 */
-  const B_POINTS = [
-    [-0.002, 0.308],  // 0: 앞머리 끝(위)
-    [0.371, 0.098],   // 1: 상단
-    [0.671, 0.010],   // 2: 산 위
-    [0.863, 0.492],   // 3: 꼬리 위
-    [1.058, 1.143],   // 4: 꼬리 끝
-    [0.674, 0.674],   // 5: 산 아래
-    [0.267, 0.884],   // 6: 아래
-    [-0.050, 1.343],  // 7: 앞머리 아래
-    [-0.087, 0.995],  // 8: 앞머리 가운데
-    [-0.101, 0.631],  // 9: 앞머리 위
-  ];
+  /* B안: 원장님이 사진에 찍어 준 10점 배치를 그대로 쓰되, 좌표를 사진 한 장에
+   * 고정하지 않고 선택된 눈썹 아트워크의 실제 잉크 실루엣(sil)에 맞춰 계산한다.
+   *  0 앞머리 위쪽 시작 · 1 상단 중간 · 2 산 위 · 3 꼬리 위 · 4 꼬리 끝
+   *  5 산 아래 · 6 아래 중간 · 7 앞머리 아래 · 8 앞머리 가운데 · 9 앞머리 위
+   * 앞머리 8·9·7 세 점이 둥글게 감싸도록 하고, 얇은 털 끝 한두 가닥 때문에
+   * 경계가 튀지 않게 이웃 열의 분위수로 위/아래 경계를 부드럽게 만든 뒤,
+   * 점이 잉크에서 1px 넘게 떠 있으면 가장 가까운 잉크 위로 붙여 준다.
+   */
+  function defaultPoints10(sil) {
+    const { top, bot, minX, maxX } = sil;
+    const span = Math.max(1, maxX - minX);
+    const vspan = Math.max(1, sil.maxY - sil.minY);
+    const rad = clamp(Math.round(span * 0.015), 2, 24);
+    const colOf = (t) => clamp(Math.round(minX + t * span), minX, maxX);
+    const pick = (v, pct) => { v.sort((a, b) => a - b); return v[Math.round((pct / 100) * (v.length - 1))]; };
+    // 위 경계는 살짝 안쪽(낮은 분위수), 아래 경계는 살짝 바깥쪽(높은 분위수)
+    // → 털 끝 한 가닥에 점이 매달리지 않으면서 잉크를 꽉 감싼다
+    const envelope = (arr, pct) => {
+      const out = new Float64Array(arr.length).fill(NaN);
+      for (let x = minX; x <= maxX; x++) {
+        const v = [];
+        for (let c = Math.max(minX, x - rad); c <= Math.min(maxX, x + rad); c++) if (arr[c] >= 0) v.push(arr[c]);
+        if (v.length) out[x] = pick(v, pct);
+      }
+      let last = NaN;
+      for (let x = minX; x <= maxX; x++) { if (Number.isNaN(out[x])) out[x] = last; else last = out[x]; }
+      let next = NaN;
+      for (let x = maxX; x >= minX; x--) { if (Number.isNaN(out[x])) out[x] = next; else next = out[x]; }
+      return out;
+    };
+    const topE = envelope(top, 40), botE = envelope(bot, 60);
+    const topAt = (x) => (Number.isNaN(topE[x]) ? sil.minY : topE[x]);
+    const botAt = (x) => (Number.isNaN(botE[x]) ? sil.maxY : botE[x]);
+    const midAt = (x) => (topAt(x) + botAt(x)) / 2;
+
+    // 산(가장 높은 곳)은 한 열이 아니라 부드럽게 만든 위 경계의 최소값으로 잡는다
+    let peakX = minX, peakY = Infinity;
+    for (let x = minX; x <= maxX; x++) {
+      const v = topE[x];
+      if (!Number.isNaN(v) && v < peakY) { peakY = v; peakX = x; }
+    }
+
+    const nx = (x) => (x - minX) / span;
+    const ny = (y) => (y - sil.minY) / vspan;
+    const toC = (p) => [minX + p[0] * span, sil.minY + p[1] * vspan];
+    const toN = (cx, cy) => [(cx - minX) / span, (cy - sil.minY) / vspan];
+    // 점이 잉크에서 1px 넘게 떠 있으면 가장 가까운 잉크(그 열의 위·아래 사이)로 붙인다
+    const snapInk = (p) => {
+      const [cx, cy] = toC(p);
+      let best = null;
+      for (let c = Math.floor(cx - 6); c <= Math.ceil(cx + 6); c++) {
+        if (c < minX || c > maxX || top[c] < 0) continue;
+        const y = clamp(cy, top[c], bot[c]);
+        const d = Math.hypot(c - cx, y - cy);
+        if (!best || d < best[0]) best = [d, c, y];
+      }
+      if (!best || best[0] <= 1) return p;
+      return toN(best[1], best[2]);
+    };
+
+    // 앞머리(왼쪽) 바깥 경계: 그 행에서 잉크가 시작하는 가장 왼쪽 열.
+    // 9번 점을 이 경계 위에 두면 7·8·9·0이 안으로 꺾이지 않는 볼록한 호를 이룬다.
+    const xFrontLim = colOf(0.30);
+    const leftAt = (y) => {
+      const ya = Math.floor(y), yb = Math.ceil(y);
+      for (let x = minX; x <= xFrontLim; x++) {
+        if (top[x] >= 0 && top[x] <= yb && bot[x] >= ya) return x;
+      }
+      return minX;
+    };
+
+    const t0 = colOf(0.14), t1 = colOf(0.38), t3 = colOf(0.82);
+    const t6 = colOf(0.32), t7 = colOf(0.04);
+    const yFrontMid = midAt(minX);
+    const yTop0 = topAt(t0);
+    // 8번(가장 바깥 중간 높이)과 0번(앞쪽 상단) 사이 62% 높이에서 바깥 경계를 따라 9번을 잡는다
+    const y9 = yFrontMid + 0.62 * (yTop0 - yFrontMid);
+    const pts = [
+      [nx(t0), ny(yTop0)],                              // 0: 앞쪽 상단 시작 (앞머리 3점과 간격)
+      [nx(t1), ny(topAt(t1))],                          // 1: 상단 중간
+      [nx(peakX), ny(topAt(peakX))],                    // 2: 산 위
+      [nx(t3), ny(topAt(t3))],                          // 3: 꼬리 위
+      [1, ny(midAt(maxX))],                             // 4: 꼬리 끝
+      [nx(peakX), ny(botAt(peakX))],                    // 5: 산 아래
+      [nx(t6), ny(botAt(t6))],                          // 6: 아래 중간
+      [nx(t7), ny(botAt(t7))],                          // 7: 앞머리 아래
+      [0, ny(yFrontMid)],                               // 8: 앞머리 가운데 (가장 바깥)
+      [nx(leftAt(y9)), ny(y9)],                         // 9: 앞머리 위 (바깥 경계, 8과 0 사이 볼록 호)
+    ];
+    const out = pts.map(snapInk);
+    // 9번이 8–0 직선보다 안쪽(아래)으로 들어가면 바깥으로 밀어 볼록성을 보장한다
+    const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (cross(out[8], out[9], out[0]) < 1e-4) {
+      const a = out[8], p = out[9], c = out[0];
+      const dx = c[0] - a[0], dy = c[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      const k = (1e-4 - cross(a, p, c)) / len;
+      out[9] = [p[0] + (dy / len) * k, p[1] - (dx / len) * k];
+    }
+    return out;
+  }
 
   function schemePoints(sil) {
-    return SCHEME === 'B' ? B_POINTS.map((p) => [p[0], p[1]]) : defaultPoints8(sil);
+    return SCHEME === 'B' ? defaultPoints10(sil) : defaultPoints8(sil);
   }
 
   /* --------------------------------------------------------- artwork cache */
@@ -821,7 +907,7 @@
 .brow.area-editing{z-index:13}
 .area-canvas{position:absolute;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none;z-index:1;display:block}
 .area-outline{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible;display:block}
-.area-outline polygon{fill:rgba(224,69,124,.04);stroke:#e0457c;stroke-width:0.45;stroke-dasharray:2.5 2;vector-effect:non-scaling-stroke}
+.area-outline polygon{fill:rgba(224,69,124,.04);stroke:#e0457c;stroke-width:0.225;stroke-dasharray:2.5 2;vector-effect:non-scaling-stroke}
 .area-handle{position:absolute!important;width:var(--ap-hs,6px)!important;height:var(--ap-hs,6px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid #e0457c!important;background:#fff!important;transform:translate(-50%,-50%)!important;z-index:6!important;box-shadow:0 0.5px 2px #0002!important;touch-action:none!important;display:block!important;box-sizing:border-box!important;pointer-events:none!important}
 .area-handle.area-top{margin-top:calc(var(--ap-hs,6px) * -0.42)!important}
 .area-handle.area-bot{margin-top:calc(var(--ap-hs,6px) * 0.42)!important}
