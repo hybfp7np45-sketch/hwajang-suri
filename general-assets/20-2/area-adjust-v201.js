@@ -1,0 +1,795 @@
+/* 화장수리 · 눈썹 v20.1 — 눈썹 영역 조정 (area adjust)
+ * ------------------------------------------------------------------
+ * 눈썹을 선택하면 '눈썹 영역 조정' 버튼이 생기고, 누르면 눈썹 외곽이
+ * 점선과 조절점으로 나타난다. 점을 끌면 외곽만 늘어나는 것이 아니라
+ * 눈썹 결(속눈썹 한 올 한 올)이 새 모양에 맞춰 함께 휘어진다.
+ *
+ * 방식: 눈썹 아트워크(사진 PNG 또는 결 SVG)를 고해상도 캔버스에 한 번
+ * 그려 두고, 외곽 조절점을 기준으로 TPS(얇은 판 스플라인) 변형장을 만든 뒤
+ * 캔버스를 삼각 메쉬로 다시 그린다. 벡터·래스터 모두 같은 경로로 처리되고,
+ * 좌우 눈썹은 각각 자기 dataset(areaSrc/areaPts)을 가지므로 따로 조정된다.
+ * 원본 v20 모양은 '원본 복원'으로 되돌린다.
+ */
+(function () {
+  'use strict';
+  if (window.suriAreaV201) return;
+
+  /* ---------------------------------------------------------------- utils */
+  const doc = document;
+  const $ = (s, r) => (r || doc).querySelector(s);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const num = (v, d) => (Number.isFinite(+v) ? +v : d);
+  const parsePts = (s) => {
+    try {
+      const p = JSON.parse(s || 'null');
+      if (Array.isArray(p) && p.length === 8) return p.map((q) => [+q[0], +q[1]]);
+    } catch (_) { /* ignore */ }
+    return null;
+  };
+
+  /* ------------------------------------------------------- thin plate spline */
+  const U = (r) => (r < 1e-9 ? 0 : r * r * Math.log(r));
+
+  function solveLinear(A, b) {
+    const n = b.length;
+    for (let i = 0; i < n; i++) {
+      let p = i;
+      for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      if (Math.abs(A[p][i]) < 1e-12) return null;
+      if (p !== i) { const t = A[p]; A[p] = A[i]; A[i] = t; const tb = b[p]; b[p] = b[i]; b[i] = tb; }
+      const piv = A[i][i];
+      for (let r = i + 1; r < n; r++) {
+        const f = A[r][i] / piv;
+        if (!f) continue;
+        for (let c = i; c < n; c++) A[r][c] -= f * A[i][c];
+        b[r] -= f * b[i];
+      }
+    }
+    const x = new Float64Array(n);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = b[i];
+      for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c];
+      x[i] = s / A[i][i];
+    }
+    return x;
+  }
+
+  /* src/dst: 배열 [[x,y],...]  →  (x,y)=>[x',y'] */
+  function makeTPS(src, dst) {
+    const n = src.length, m = n + 3;
+    const A = [];
+    for (let i = 0; i < m; i++) A.push(new Float64Array(m));
+    const bx = new Float64Array(m), by = new Float64Array(m);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) A[i][j] = U(Math.hypot(src[i][0] - src[j][0], src[i][1] - src[j][1]));
+      A[i][n] = 1; A[i][n + 1] = src[i][0]; A[i][n + 2] = src[i][1];
+      A[n][i] = 1; A[n + 1][i] = src[i][0]; A[n + 2][i] = src[i][1];
+      bx[i] = dst[i][0]; by[i] = dst[i][1];
+    }
+    const wx = solveLinear(A.map((r) => Float64Array.from(r)), bx);
+    const wy = solveLinear(A.map((r) => Float64Array.from(r)), by);
+    if (!wx || !wy) return null;
+    return (x, y) => {
+      let u = 0, v = 0;
+      for (let i = 0; i < n; i++) {
+        const ui = U(Math.hypot(x - src[i][0], y - src[i][1]));
+        u += wx[i] * ui; v += wy[i] * ui;
+      }
+      u += wx[n] + wx[n + 1] * x + wx[n + 2] * y;
+      v += wy[n] + wy[n + 1] * x + wy[n + 2] * y;
+      return [u, v];
+    };
+  }
+
+  /* ------------------------------------------------------------- geometry */
+  /* 눈썹 아트워크의 잉크(불투명 픽셀) 실루엣을 훑어 외곽 기준점 8개를 만든다. */
+  function silhouette(ctx, W, H) {
+    let data;
+    try { data = ctx.getImageData(0, 0, W, H).data; } catch (_) { return null; }
+    const top = new Int32Array(W).fill(-1), bot = new Int32Array(W).fill(-1);
+    let minX = W, maxX = -1, minY = H, maxY = -1;
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        if (data[(y * W + x) * 4 + 3] > 12) {
+          if (top[x] < 0) top[x] = y;
+          bot[x] = y;
+        }
+      }
+      if (top[x] >= 0) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (top[x] < minY) minY = top[x];
+        if (bot[x] > maxY) maxY = bot[x];
+      }
+    }
+    if (maxX < minX || maxY < minY) return null;
+    return { top, bot, minX, maxX, minY, maxY };
+  }
+
+  function defaultPoints(sil) {
+    const { top, bot, minX, maxX } = sil;
+    const span = Math.max(1, maxX - minX);
+    const colOf = (nx) => clamp(Math.round(minX + nx * span), minX, maxX);
+    const near = (x) => { // 잉크가 있는 가장 가까운 열
+      for (let d = 0; d < 12; d++) {
+        if (top[x + d] >= 0) return x + d;
+        if (top[x - d] >= 0) return x - d;
+      }
+      return x;
+    };
+    let peakX = minX, peakY = Infinity;
+    for (let x = minX; x <= maxX; x++) {
+      if (top[x] >= 0 && top[x] < peakY) { peakY = top[x]; peakX = x; }
+    }
+    const nx = (x) => (x - minX) / span;
+    const ny = (y) => (y - sil.minY) / Math.max(1, sil.maxY - sil.minY);
+    const topAt = (x) => { const c = near(x); return top[c] >= 0 ? top[c] : sil.minY; };
+    const botAt = (x) => { const c = near(x); return bot[c] >= 0 ? bot[c] : sil.maxY; };
+    const midAt = (x) => (topAt(x) + botAt(x)) / 2;
+
+    const xFront = minX, xFront2 = colOf(0.16), xTail2 = colOf(0.80), xTail = maxX;
+    const peakN = clamp(nx(peakX), 0.28, 0.9);
+    return [
+      [0, ny(midAt(xFront))],                 // 앞머리 (끝)
+      [nx(xFront2), ny(topAt(xFront2))],      // 앞머리 위
+      [peakN, ny(topAt(peakX))],              // 산 위
+      [nx(xTail2), ny(topAt(xTail2))],        // 꼬리 위
+      [1, ny(midAt(xTail))],                  // 꼬리 (끝)
+      [nx(xTail2), ny(botAt(xTail2))],        // 꼬리 아래
+      [peakN, ny(botAt(peakX))],              // 산 아래
+      [nx(xFront2), ny(botAt(xFront2))],      // 앞머리 아래
+    ];
+  }
+
+  /* --------------------------------------------------------- artwork cache */
+  const ART = new WeakMap(); // el -> {key, W,H,r,SW,SH,cv,ink}
+
+  function artKey(el, W, H) {
+    const img = el.querySelector('img');
+    if (img) return 'img|' + W + 'x' + H + '|' + (el.dataset.imgscale || 1) + '|' + (img.currentSrc || img.src || '').length + '|' + (img.naturalWidth || 0);
+    const svg = el.querySelector('svg');
+    return 'svg|' + W + 'x' + H + '|' + (svg ? svg.innerHTML.length : 0);
+  }
+
+  async function loadSourceImage(el) {
+    const img = el.querySelector('img');
+    if (img) {
+      if (!img.complete || !img.naturalWidth) {
+        try { await img.decode(); } catch (_) { }
+      }
+      return img.naturalWidth ? img : null;
+    }
+    const svg = el.querySelector('svg');
+    if (!svg) return null;
+    try {
+      const clone = svg.cloneNode(true);
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const vb = (clone.getAttribute('viewBox') || '0 0 700 330').split(/[\s,]+/).map(Number);
+      clone.setAttribute('width', vb[2] || 700);
+      clone.setAttribute('height', vb[3] || 330);
+      const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+      const im = new Image();
+      im.src = src;
+      await im.decode();
+      return im;
+    } catch (_) { return null; }
+  }
+
+  async function prepare(el) {
+    const W = el.offsetWidth, H = el.offsetHeight;
+    if (!W || !H) return null;
+    const key = artKey(el, W, H);
+    const cached = ART.get(el);
+    if (cached && cached.key === key) return cached;
+
+    const source = await loadSourceImage(el);
+    if (!source) return null;
+
+    const r = clamp(1200 / W, 2, 6);
+    const SW = Math.max(80, Math.round(W * r));
+    const SH = Math.max(40, Math.round(H * r));
+    const cv = doc.createElement('canvas');
+    cv.width = SW * 2; cv.height = SH * 2;           // 사방 50% 여유 (변형이 밖으로 나가도 잘리지 않게)
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.translate(SW / 2, SH / 2);                    // 캔버스 한가운데 = 눈썹 박스 한가운데
+    ctx.scale(r, r);
+    const s = clamp(num(el.dataset.imgscale, 1) || 1, 0.05, 4);
+    ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
+    try { ctx.drawImage(source, 0, 0, W, H); } catch (_) { return null; }
+
+    const sil = silhouette(ctx, cv.width, cv.height);
+    if (!sil) return null;
+    const ink = {
+      x0: sil.minX / r - W / 2, y0: sil.minY / r - H / 2,
+      w: (sil.maxX - sil.minX + 1) / r, h: (sil.maxY - sil.minY + 1) / r,
+    };
+    const art = { key, W, H, r, SW, SH, cv, ink, src: defaultPoints(sil) };
+    ART.set(el, art);
+    if (!parsePts(el.dataset.areaSrc)) {
+      el.dataset.areaSrc = JSON.stringify(art.src.map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]));
+      el.dataset.areaPts = el.dataset.areaSrc;
+      delete el.dataset.areaOn;
+    }
+    return art;
+  }
+
+  /* ---------------------------------------------------------------- warp */
+  function buildWarpFn(art, srcPts, curPts) {
+    const A = art.ink.w / Math.max(1e-6, art.ink.h);      // 가로세로 비 보정
+    const toL = (p) => [(p[0] - 0.5) * A, p[1] - 0.5];
+    const f = makeTPS(srcPts.map(toL), curPts.map(toL));
+    if (!f) return null;
+    return (nx, ny) => {
+      const [u, v] = f((nx - 0.5) * A, ny - 0.5);
+      return [u / A + 0.5, v + 0.5];
+    };
+  }
+
+  const isIdentity = (a, b) => a.every((p, i) => Math.abs(p[0] - b[i][0]) < 1e-4 && Math.abs(p[1] - b[i][1]) < 1e-4);
+
+  function drawTriangle(ctx, src, s0, s1, s2, d0, d1, d2) {
+    const ux = s1[0] - s0[0], uy = s1[1] - s0[1], vx = s2[0] - s0[0], vy = s2[1] - s0[1];
+    const wx = d1[0] - d0[0], wy = d1[1] - d0[1], zx = d2[0] - d0[0], zy = d2[1] - d0[1];
+    const det = ux * vy - vx * uy;
+    if (Math.abs(det) < 1e-9) return;
+    const a = (wx * vy - zx * uy) / det, b = (wy * vy - zy * uy) / det;
+    const c = (zx * ux - wx * vx) / det, d = (zy * ux - wy * vx) / det;
+    const e = d0[0] - (a * s0[0] + c * s0[1]);
+    const f = d0[1] - (b * s0[0] + d * s0[1]);
+    // 이음매 방지: 삼각형을 중심에서 살짝 바깥으로 부풀린다
+    const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
+    const grow = (p) => {
+      const dx = p[0] - cx, dy = p[1] - cy, len = Math.hypot(dx, dy) || 1;
+      return [p[0] + (dx / len) * 0.7, p[1] + (dy / len) * 0.7];
+    };
+    const g0 = grow(d0), g1 = grow(d1), g2 = grow(d2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.lineTo(g2[0], g2[1]); ctx.closePath();
+    ctx.clip();
+    ctx.setTransform(a, b, c, d, e, f);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0);
+    ctx.restore();
+  }
+
+  const GX = 12, GY = 6, PAD = 0.09;
+
+  function renderWarp(el) {
+    const art = ART.get(el);
+    const canvas = el.querySelector('.area-canvas');
+    if (!art || !canvas) return;
+    const srcPts = parsePts(el.dataset.areaSrc) || art.src;
+    const curPts = parsePts(el.dataset.areaPts) || srcPts;
+    const warp = buildWarpFn(art, srcPts, curPts);
+    if (!warp) return;
+    if (canvas.width !== art.cv.width) canvas.width = art.cv.width;
+    if (canvas.height !== art.cv.height) canvas.height = art.cv.height;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const { ink, r, W, H } = art;
+    const X = (nx) => (ink.x0 + nx * ink.w + W / 2) * r;
+    const Y = (ny) => (ink.y0 + ny * ink.h + H / 2) * r;
+    const nodes = [];
+    const snodes = [];
+    for (let j = 0; j <= GY; j++) {
+      const rowN = [], rowS = [];
+      const ny = -PAD + (1 + PAD * 2) * (j / GY);
+      for (let i = 0; i <= GX; i++) {
+        const nx = -PAD + (1 + PAD * 2) * (i / GX);
+        rowS.push([X(nx), Y(ny)]);
+        const [wx, wy] = warp(nx, ny);
+        rowN.push([X(wx), Y(wy)]);
+      }
+      nodes.push(rowN); snodes.push(rowS);
+    }
+    for (let j = 0; j < GY; j++) {
+      for (let i = 0; i < GX; i++) {
+        const s00 = snodes[j][i], s10 = snodes[j][i + 1], s01 = snodes[j + 1][i], s11 = snodes[j + 1][i + 1];
+        const d00 = nodes[j][i], d10 = nodes[j][i + 1], d01 = nodes[j + 1][i], d11 = nodes[j + 1][i + 1];
+        drawTriangle(ctx, art.cv, s00, s10, s01, d00, d10, d01);
+        drawTriangle(ctx, art.cv, s10, s11, s01, d10, d11, d01);
+      }
+    }
+  }
+
+  /* --------------------------------------------------------- editing state */
+  let editEl = null;
+  let dragIndex = -1;
+  let rafId = 0;
+  let lastZoom = 1;
+  const world = () => doc.getElementById('world');
+
+  function zoomNow() {
+    const w = world();
+    if (!w) return 1;
+    const t = getComputedStyle(w).transform;
+    if (!t || t === 'none') return 1;
+    const m = t.match(/matrix\(([^)]+)\)/);
+    if (!m) return 1;
+    const a = parseFloat(m[1].split(',')[0]);
+    return Number.isFinite(a) && a > 0 ? a : 1;
+  }
+
+  function boxFrac(el, p) {
+    const art = ART.get(el);
+    if (!art) return [0.5, 0.5];
+    const { ink, W, H } = art;
+    return [(ink.x0 + p[0] * ink.w) / W, (ink.y0 + p[1] * ink.h) / H];
+  }
+
+  function clientToNorm(el, clientX, clientY) {
+    const art = ART.get(el);
+    if (!art) return null;
+    const rc = el.getBoundingClientRect();
+    const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+    const z = zoomNow();
+    let x = (clientX - cx) / z, y = (clientY - cy) / z;
+    const ang = -(num(el.dataset.rot, 0)) * Math.PI / 180;
+    const rx = x * Math.cos(ang) - y * Math.sin(ang);
+    const ry = x * Math.sin(ang) + y * Math.cos(ang);
+    let lx = rx + el.offsetWidth / 2, ly = ry + el.offsetHeight / 2;
+    if (el.dataset.flip === '1') lx = el.offsetWidth - lx;
+    const { ink } = art;
+    return [(lx - ink.x0) / ink.w, (ly - ink.y0) / ink.h];
+  }
+
+  const HANDLE_META = [
+    ['앞머리', 'mid'], ['앞머리 위', 'top'], ['산 위', 'top'], ['꼬리 위', 'top'],
+    ['꼬리', 'mid'], ['꼬리 아래', 'bot'], ['산 아래', 'bot'], ['앞머리 아래', 'bot'],
+  ];
+
+  function outlinePoints(el) {
+    const pts = parsePts(el.dataset.areaPts);
+    if (!pts) return '';
+    return pts.map((p) => {
+      const [fx, fy] = boxFrac(el, p);
+      return (fx * 100).toFixed(3) + ',' + (fy * 100).toFixed(3);
+    }).join(' ');
+  }
+
+  function paintOutline(el) {
+    const poly = el.querySelector('.area-outline polygon');
+    if (poly) poly.setAttribute('points', outlinePoints(el));
+    const pts = parsePts(el.dataset.areaPts);
+    if (!pts) return;
+    el.querySelectorAll('.area-handle').forEach((h) => {
+      const i = +h.dataset.i;
+      const [fx, fy] = boxFrac(el, pts[i]);
+      h.style.left = (fx * 100) + '%';
+      h.style.top = (fy * 100) + '%';
+    });
+  }
+
+  function buildOutline(el) {
+    el.querySelectorAll('.area-outline,.area-handle').forEach((n) => n.remove());
+    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'area-outline');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    const poly = doc.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', outlinePoints(el));
+    svg.appendChild(poly);
+    el.appendChild(svg);
+    HANDLE_META.forEach((meta, i) => {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'area-handle area-' + meta[1];
+      b.dataset.i = String(i);
+      b.setAttribute('aria-label', meta[0] + ' 조절');
+      b.title = meta[0];
+      b.addEventListener('pointerdown', onHandleDown);
+      el.appendChild(b);
+    });
+    paintOutline(el);
+  }
+
+  function onHandleDown(e) {
+    const h = e.target.closest && e.target.closest('.area-handle');
+    if (!editEl || !h) return;
+    e.preventDefault();
+    e.stopPropagation();
+    startDrag(+h.dataset.i, e);
+  }
+
+  /* 눈썹이 화면에서 작으므로, 조정을 시작할 때 눈썹이 잘 보이게 확대해 준다 */
+  function focusBrow(el) {
+    const api = window.suriViewV201;
+    const stage = doc.getElementById('stage');
+    const world = doc.getElementById('world');
+    if (!api || !stage || !world) return;
+    const W = el.offsetWidth, H = el.offsetHeight;
+    if (!W || !H) return;
+    const target = Math.min(stage.clientWidth * 0.66, 320);
+    const z = clamp(target / W, 1, 7);
+    if (z <= 1.02) return;
+    const bx = (parseFloat(el.style.left) || 0) + W / 2;
+    const by = (parseFloat(el.style.top) || 0) + H / 2;
+    const wcx = world.clientWidth / 2, wcy = world.clientHeight / 2;
+    const ty = stage.clientHeight * 0.40;
+    api.set(z, -(bx - wcx) * z, ty - wcy - (by - wcy) * z);
+  }
+
+  let dragBase = null;
+
+  function startDrag(i, ev) {
+    if (!editEl) return;
+    const pts = parsePts(editEl.dataset.areaPts);
+    if (!pts) return;
+    const p = clientToNorm(editEl, ev.clientX, ev.clientY);
+    if (!p) return;
+    dragIndex = i;
+    dragBase = { p, pt: [pts[i][0], pts[i][1]] };
+    doc.addEventListener('pointermove', moveDrag, { passive: false });
+    doc.addEventListener('pointerup', endDrag, true);
+    doc.addEventListener('pointercancel', endDrag, true);
+  }
+
+  function moveDrag(e) {
+    if (dragIndex < 0 || !editEl || !dragBase) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const p = clientToNorm(editEl, e.clientX, e.clientY);
+    if (!p) return;
+    const pts = parsePts(editEl.dataset.areaPts);
+    if (!pts) return;
+    const nx = dragBase.pt[0] + (p[0] - dragBase.p[0]);
+    const ny = dragBase.pt[1] + (p[1] - dragBase.p[1]);
+    pts[dragIndex] = [clamp(nx, -0.35, 1.35), clamp(ny, -0.6, 1.6)];
+    editEl.dataset.areaPts = JSON.stringify(pts.map((q) => [+q[0].toFixed(4), +q[1].toFixed(4)]));
+    paintOutline(editEl);
+    renderWarp(editEl);
+  }
+
+  function endDrag() {
+    doc.removeEventListener('pointermove', moveDrag);
+    doc.removeEventListener('pointerup', endDrag, true);
+    doc.removeEventListener('pointercancel', endDrag, true);
+    if (dragIndex >= 0) {
+      dragIndex = -1;
+      dragBase = null;
+      if (editEl) { syncWarped(editEl); renderWarp(editEl); }
+    }
+  }
+
+  /* 조절점이 서로 겹쳐도 화면에서 가장 가까운 점을 집는다 */
+  function pickHandle(clientX, clientY) {
+    if (!editEl) return -1;
+    let best = -1, bd = Infinity;
+    editEl.querySelectorAll('.area-handle').forEach((h) => {
+      const r = h.getBoundingClientRect();
+      const d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (d < bd) { bd = d; best = +h.dataset.i; }
+    });
+    return bd <= 26 ? best : -1;
+  }
+
+  function ensureCanvas(el) {
+    let c = el.querySelector('.area-canvas');
+    if (!c) {
+      c = doc.createElement('canvas');
+      c.className = 'area-canvas';
+      c.setAttribute('aria-hidden', 'true');
+      el.insertBefore(c, el.firstChild);
+    }
+    const img = el.querySelector('img');
+    if (img) img.style.visibility = 'hidden';
+    c.style.opacity = String(clamp(num(el.dataset.intensity, 100) / 100, 0.05, 1));
+    c.style.transform = el.dataset.flip === '1' ? 'scaleX(-1)' : '';
+    c.style.transformOrigin = 'center';
+    return c;
+  }
+
+  /* 모든 조정된 눈썹의 캔버스 밝기·반전을 dataset에 맞춘다 */
+  function syncCanvasLook() {
+    doc.querySelectorAll('.brow').forEach((el) => {
+      const c = el.querySelector('.area-canvas');
+      if (!c) return;
+      c.style.opacity = String(clamp(num(el.dataset.intensity, 100) / 100, 0.05, 1));
+      c.style.transform = el.dataset.flip === '1' ? 'scaleX(-1)' : '';
+    });
+  }
+
+  /* dataset 상태에 맞춰 캔버스 표시를 켜고 끈다 */
+  function syncWarped(el) {
+    const srcPts = parsePts(el.dataset.areaSrc);
+    const curPts = parsePts(el.dataset.areaPts);
+    if (!srcPts || !curPts || isIdentity(srcPts, curPts)) {
+      const c = el.querySelector('.area-canvas');
+      if (c) c.remove();
+      const img = el.querySelector('img');
+      if (img) img.style.visibility = '';
+      delete el.dataset.areaOn;
+      return false;
+    }
+    ensureCanvas(el);
+    el.dataset.areaOn = '1';
+    return true;
+  }
+
+  /* --------------------------------------------------------------- panel */
+  function panel() { return doc.getElementById('areaAdjustPanelV201'); }
+
+  function buildPanel() {
+    if (panel()) return panel();
+    const box = doc.createElement('div');
+    box.id = 'areaAdjustPanelV201';
+    box.className = 'area-panel';
+    box.innerHTML =
+      '<div class="ap-head"><b>눈썹 영역 조정</b><button type="button" class="ap-close" aria-label="닫기">✕</button></div>' +
+      '<div class="ap-hint">점선 위의 점을 끌면 앞머리·산·꼬리·두께가 바뀌고, 눈썹 결도 함께 따라옵니다. 두 손가락으로 확대하면 더 쉽게 맞출 수 있어요.</div>' +
+      '<div class="ap-row">' +
+      '<button type="button" data-ap="rot-">각도 −</button>' +
+      '<button type="button" data-ap="rot+">각도 +</button>' +
+      '<button type="button" data-ap="thick-">두께 −</button>' +
+      '<button type="button" data-ap="thick+">두께 +</button>' +
+      '</div>' +
+      '<div class="ap-row">' +
+      '<button type="button" class="ap-reset" data-ap="reset">원본 모양 복원</button>' +
+      '<button type="button" class="ap-done" data-ap="done">조정 완료</button>' +
+      '</div>';
+    doc.body.appendChild(box);
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ap]');
+      if (!b) { if (e.target.closest('.ap-close')) close(); return; }
+      const act = b.dataset.ap;
+      if (act === 'done' || act === 'close') { close(); return; }
+      if (!editEl) return;
+      if (act === 'reset') { resetShape(editEl); return; }
+      if (act === 'thick+') nudgeThickness(editEl, +0.032);
+      if (act === 'thick-') nudgeThickness(editEl, -0.032);
+      if (act === 'rot-') rotateBy(editEl, -2);
+      if (act === 'rot+') rotateBy(editEl, 2);
+    });
+    box.addEventListener('pointerdown', (e) => e.stopPropagation());
+    return box;
+  }
+
+  function showPanel() { buildPanel().classList.add('show'); }
+  function hidePanel() { const p = panel(); if (p) p.classList.remove('show'); }
+
+  function nudgeThickness(el, d) {
+    const pts = parsePts(el.dataset.areaPts);
+    if (!pts) return;
+    // 위쪽 점은 위로, 아래쪽 점은 아래로 → 두께
+    [1, 2, 3].forEach((i) => { pts[i][1] -= d; });
+    [5, 6, 7].forEach((i) => { pts[i][1] += d; });
+    el.dataset.areaPts = JSON.stringify(pts.map((q) => [+q[0].toFixed(4), +q[1].toFixed(4)]));
+    syncWarped(el); paintOutline(el); renderWarp(el);
+  }
+
+  function rotateBy(el, deg) {
+    const rot = num(el.dataset.rot, 0) + deg;
+    el.dataset.rot = String(Math.round(rot * 10) / 10);
+    el.style.transform = 'rotate(' + (Math.round(rot * 10) / 10) + 'deg)';
+    paintOutline(el);
+  }
+
+  function resetShape(el) {
+    const src = parsePts(el.dataset.areaSrc);
+    if (!src) return;
+    el.dataset.areaPts = el.dataset.areaSrc;
+    syncWarped(el);
+    paintOutline(el);
+    const c = el.querySelector('.area-canvas');
+    if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+
+  /* ---------------------------------------------------------- open/close */
+  async function open(el) {
+    if (!el) { alert('먼저 조정할 눈썹을 선택해 주세요.'); return; }
+    if (el.classList.contains('existing-hair-fixed')) {
+      alert('기존 눈썹 레이어는 조정할 수 없어요. 디자인 눈썹을 선택해 주세요.');
+      return;
+    }
+    if (editEl && editEl !== el) close();
+    editEl = el;
+    el.classList.add('area-editing');
+    const art = await prepare(el);
+    if (!art) {
+      el.classList.remove('area-editing');
+      editEl = null;
+      alert('눈썹 이미지를 읽지 못해 영역 조정을 열 수 없어요.');
+      return;
+    }
+    buildOutline(el);
+    syncWarped(el);
+    renderWarp(el);
+    focusBrow(el);
+    const cb = doc.getElementById('colorbar');
+    if (cb) { cb.classList.remove('show'); cb.style.removeProperty('display'); }
+    const ly = doc.getElementById('layers');
+    if (ly) ly.classList.remove('show');
+    showPanel();
+    updateToggle();
+    lastZoom = zoomNow();
+    el.style.setProperty('--ap-hs', (18 / lastZoom) + 'px');
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function close() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (editEl) {
+      editEl.classList.remove('area-editing');
+      editEl.querySelectorAll('.area-outline,.area-handle').forEach((n) => n.remove());
+      if (editEl.dataset.areaOn !== '1') {
+        const img = editEl.querySelector('img');
+        if (img) img.style.visibility = '';
+      }
+    }
+    editEl = null;
+    dragIndex = -1;
+    hidePanel();
+    updateToggle();
+  }
+
+  function tick() {
+    rafId = requestAnimationFrame(tick);
+    if (!editEl || !editEl.isConnected) return;
+    const z = zoomNow();
+    if (Math.abs(z - lastZoom) > 0.001) {
+      lastZoom = z;
+      editEl.style.setProperty('--ap-hs', (18 / z) + 'px');
+      paintOutline(editEl);
+    }
+  }
+
+  function updateToggle() {
+    const b = doc.getElementById('areaAdjustV201');
+    if (!b) return;
+    const on = !!editEl;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? '✓ 영역 조정 완료' : '눈썹 영역 조정';
+  }
+
+  const selectedBrow = () => doc.querySelector('#world .brow.selected') || doc.querySelector('.brow.selected');
+
+  function toggle() {
+    const el = selectedBrow();
+    if (!el) { alert('먼저 조정할 눈썹을 선택해 주세요.'); return; }
+    if (editEl) close(); else open(el);
+  }
+
+  /* ---------------------------------------------------------- lifecycle */
+  function installButton() {
+    const editbar = doc.getElementById('editbar');
+    if (!editbar || doc.getElementById('areaAdjustV201')) return;
+    const b = doc.createElement('button');
+    b.id = 'areaAdjustV201';
+    b.type = 'button';
+    b.textContent = '눈썹 영역 조정';
+    b.setAttribute('aria-label', '눈썹 영역 조정');
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(); });
+    editbar.appendChild(b);
+  }
+
+  const STYLE = `
+.brow.area-editing .rh{display:none!important}
+.brow.area-editing.selected:after{display:none!important}
+.brow.area-editing{z-index:13}
+.area-canvas{position:absolute;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none;z-index:1;display:block}
+.area-outline{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible;display:block}
+.area-outline polygon{fill:rgba(224,69,124,.06);stroke:#e0457c;stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.area-handle{position:absolute!important;width:var(--ap-hs,18px)!important;height:var(--ap-hs,18px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:2px solid #e0457c!important;background:#fff!important;transform:translate(-50%,-50%)!important;z-index:6!important;box-shadow:0 1px 5px #0003!important;touch-action:none!important;display:block!important;box-sizing:border-box!important;pointer-events:none!important}
+.area-handle.area-top{margin-top:calc(var(--ap-hs,18px) * -0.42)!important}
+.area-handle.area-bot{margin-top:calc(var(--ap-hs,18px) * 0.42)!important}
+.area-handle.area-top{background:#fff!important;border-color:#e0457c!important}
+.area-handle.area-bot{background:#eaf4fc!important;border-color:#3f8fd0!important}
+.area-handle.area-mid{background:#f3edff!important;border-color:#7a4bd0!important}
+#areaAdjustV201.on{background:#e8f7fd!important;border-color:#72c7f2!important;color:#22688f!important}
+#editbar.show{flex-wrap:wrap!important;row-gap:4px!important}
+#editbar.show #areaAdjustV201{order:-1}
+.area-panel{display:none;position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1000002;background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:9px 10px;box-shadow:0 8px 24px #0002;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif}
+.area-panel.show{display:block}
+.area-panel .ap-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#262124;margin-bottom:4px}
+.area-panel .ap-close{border:0;background:transparent;font-size:15px;color:#9d9095;padding:2px 6px}
+.area-panel .ap-hint{font-size:11px;line-height:1.45;color:#7c6f74;margin-bottom:7px}
+.area-panel .ap-row{display:flex;gap:5px;margin-top:5px}
+.area-panel .ap-row button{flex:1 1 0;min-width:0;height:34px;border:1px solid #d9eef8;background:#f4fbfe;color:#4caedc;border-radius:10px;font-size:12px;font-weight:700;padding:0 4px;white-space:nowrap}
+.area-panel .ap-row .ap-reset{border-color:#f0dce3;background:#fff5f8;color:#c9557f}
+.area-panel .ap-row .ap-done{background:#e8f7fd;border-color:#72c7f2;color:#22688f}
+body.v133-erasing .area-panel,.area-panel[hidden]{display:none!important}
+`;
+
+  function install() {
+    const st = doc.createElement('style');
+    st.id = 'area-v201-style';
+    st.textContent = STYLE;
+    doc.head.appendChild(st);
+    installButton();
+
+    // 선택이 바뀌거나 다른 곳을 누르면 조정 모드 종료
+    doc.addEventListener('pointerdown', (e) => {
+      if (!editEl) return;
+      const t = e.target;
+      if (t.closest && (t.closest('#areaAdjustPanelV201') || t.closest('#editbar') || t.closest('#areaAdjustV201'))) return;
+      // 조절점은 눈썹 박스 밖으로 살짝 나가 있을 수 있으므로 위치로 먼저 집는다
+      const i = pickHandle(e.clientX, e.clientY);
+      if (i >= 0 && !(t.closest && t.closest('.rh'))) {
+        e.preventDefault(); e.stopPropagation();
+        startDrag(i, e);
+        return;
+      }
+      if (editEl.contains(t)) return;
+      close();
+    }, true);
+
+    // 실행 취소/되돌리기로 레이어가 다시 만들어지면 변형을 복원
+    const w = doc.getElementById('world');
+    if (w && 'MutationObserver' in window) {
+      const mo = new MutationObserver((list) => {
+        if (editEl && !editEl.isConnected) close();
+        list.forEach((mu) => {
+          mu.addedNodes.forEach((n) => {
+            if (!(n instanceof HTMLElement)) return;
+            const el = n.classList && n.classList.contains('brow') ? n : n.querySelector && n.querySelector('.brow');
+            if (!el) return;
+            el.querySelectorAll('.area-outline,.area-handle,.area-canvas').forEach((x) => {
+              if (el !== editEl) x.remove();
+            });
+            if (el.dataset.areaOn === '1' && parsePts(el.dataset.areaSrc) && !isIdentity(parsePts(el.dataset.areaSrc), parsePts(el.dataset.areaPts) || parsePts(el.dataset.areaSrc))) {
+              prepare(el).then(() => {
+                if (!el.isConnected) return;
+                syncWarped(el); renderWarp(el);
+              });
+              if (el.dataset.intensity && el.querySelector('img')) {
+                // 밝기 변경 시 캔버스도 같은 투명도 유지
+              }
+            }
+          });
+        });
+      });
+      mo.observe(w, { childList: true, subtree: false });
+    }
+
+    // 크기가 바뀌면 다시 그린다
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver((entries) => {
+        entries.forEach((en) => {
+          const el = en.target;
+          if (!el.dataset.areaOn && el !== editEl) return;
+          clearTimeout(el._areaResizeT);
+          el._areaResizeT = setTimeout(() => {
+            if (!el.isConnected) return;
+            prepare(el).then(() => {
+              if (!el.isConnected) return;
+              syncWarped(el);
+              if (el === editEl) paintOutline(el);
+              if (el.dataset.areaOn === '1') renderWarp(el);
+            });
+          }, 120);
+        });
+      });
+      window.__areaV201RO = ro;
+      const watch = () => doc.querySelectorAll('#world .brow').forEach((el) => ro.observe(el));
+      watch();
+      if (w && 'MutationObserver' in window) new MutationObserver(watch).observe(w, { childList: true });
+    }
+
+    // 투명도 슬라이더를 움직이면 캔버스도 따라간다
+    doc.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'intensity') setTimeout(syncCanvasLook, 0);
+    }, true);
+
+    // 반전 버튼은 img만 뒤집으므로, 조정된 눈썹의 캔버스도 같이 뒤집는다
+    doc.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#flip')) setTimeout(syncCanvasLook, 0);
+    }, true);
+
+    // 레이어 복사/반전 후에도 dataset 이 남아 있으면 다시 그린다
+    doc.addEventListener('pointerup', () => {
+      if (!editEl) return;
+      paintOutline(editEl);
+    }, true);
+  }
+
+  window.suriAreaV201 = { open, close, toggle, version: '20.1' };
+
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})();
