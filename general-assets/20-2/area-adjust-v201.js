@@ -655,18 +655,18 @@
 
   /* ---------------------------------------------------------- lifecycle */
   function installButton() {
-    const editbar = doc.getElementById('rail') || doc.getElementById('designRail') || doc.getElementById('bottomControls') || doc.querySelector('.edit-guidebar') || doc.getElementById('editbar');
+    const editbar = doc.getElementById('designRail') || doc.getElementById('bottomControls') || doc.querySelector('.edit-guidebar') || doc.getElementById('editbar');
     if (!editbar || doc.getElementById('areaAdjustV201')) return;
     const b = doc.createElement('button');
     b.id = 'areaAdjustV201';
-    b.className = editbar.id === 'rail' ? 'area-rail-button' : (editbar.id === 'designRail' ? 'design-card area-action-button' : 'area-action-button');
+    b.className = editbar.id === 'designRail' ? 'design-card area-action-button' : 'area-action-button';
     b.type = 'button';
     b.textContent = '눈썹 영역 조정';
     b.setAttribute('aria-label', '눈썹 영역 조정');
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(); });
-    editbar.appendChild(b);
+    editbar.insertBefore(b, editbar.firstChild);
   }
 
   const STYLE = `
