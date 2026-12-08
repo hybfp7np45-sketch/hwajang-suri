@@ -655,10 +655,11 @@
 
   /* ---------------------------------------------------------- lifecycle */
   function installButton() {
-    const editbar = doc.getElementById('editbar');
+    const editbar = doc.querySelector('.edit-guidebar') || doc.getElementById('editbar');
     if (!editbar || doc.getElementById('areaAdjustV201')) return;
     const b = doc.createElement('button');
     b.id = 'areaAdjustV201';
+    b.className = editbar.classList.contains('edit-guidebar') ? 'guide-toggle' : '';
     b.type = 'button';
     b.textContent = '눈썹 영역 조정';
     b.setAttribute('aria-label', '눈썹 영역 조정');
