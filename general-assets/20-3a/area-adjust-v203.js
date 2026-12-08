@@ -635,6 +635,20 @@
   /* --------------------------------------------------------------- panel */
   function panel() { return doc.getElementById('areaAdjustPanelV201'); }
 
+  /* 눈썹 선택창(하단 시트 #sheet)을 닫는다. 시트는 level2/level3 = 열림, level1 = 닫힘. */
+  function closeSheet() {
+    const s = doc.getElementById('sheet');
+    if (!s) return;
+    s.classList.remove('open');
+    s.classList.remove('level2');
+    s.classList.remove('level3');
+    s.classList.add('level1');
+    s.style.height = '0px';
+    const rail = doc.getElementById('rail'), designRail = doc.getElementById('designRail');
+    if (rail) rail.style.display = 'none';
+    if (designRail) designRail.style.display = 'none';
+  }
+
   function buildPanel() {
     if (panel()) return panel();
     const box = doc.createElement('div');
@@ -649,10 +663,11 @@
       '<button type="button" data-ap="thick-">두께 −</button>' +
       '<button type="button" data-ap="thick+">두께 +</button>' +
       '</div>' +
-      '<div class="ap-row">' +
-      '<button type="button" class="ap-reset" data-ap="reset">원본 모양 복원</button>' +
-      '<button type="button" class="ap-compare" data-ap="compare">원본 비교</button>' +
-      '<button type="button" class="ap-done" data-ap="done">조정 완료</button>' +
+      '<div class="ap-row ap-row-4">' +
+      '<button type="button" class="ap-reset" data-ap="reset">원본복원</button>' +
+      '<button type="button" class="ap-compare" data-ap="compare">원본비교</button>' +
+      '<button type="button" class="ap-guide" data-ap="guide">가이드제거</button>' +
+      '<button type="button" class="ap-done" data-ap="done">완료</button>' +
       '</div>';
     doc.body.appendChild(box);
     box.addEventListener('click', (e) => {
@@ -699,11 +714,53 @@
       doc.addEventListener('pointerup', endCompare, true);
       doc.addEventListener('pointercancel', endCompare, true);
     }
+
+    /* 가이드제거: 누르고 있는 동안만 점선 외곽과 조절점을 숨긴다(눈썹 결은 그대로 보임).
+     * 손을 떼면 다시 나타난다. 원본비교와 같은 조작 방식. */
+    const guideBtn = box.querySelector('.ap-guide');
+    let guideHidden = false;
+    const startGuideHide = (e) => {
+      if (!editEl) return;
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      guideHidden = true;
+      if (guideBtn) guideBtn.classList.add('on');
+      editEl.querySelectorAll('.area-outline,.area-handle').forEach((n) => { n.style.opacity = '0'; });
+    };
+    const endGuideHide = () => {
+      if (!guideHidden) return;
+      guideHidden = false;
+      if (guideBtn) guideBtn.classList.remove('on');
+      if (!editEl) return;
+      editEl.querySelectorAll('.area-outline,.area-handle').forEach((n) => { n.style.opacity = ''; });
+    };
+    if (guideBtn) {
+      guideBtn.addEventListener('pointerdown', startGuideHide);
+      guideBtn.addEventListener('pointerup', endGuideHide);
+      guideBtn.addEventListener('pointercancel', endGuideHide);
+      guideBtn.addEventListener('pointerleave', endGuideHide);
+      guideBtn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); startGuideHide(null); }
+      });
+      guideBtn.addEventListener('keyup', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); endGuideHide(); }
+      });
+      guideBtn.addEventListener('blur', endGuideHide);
+      doc.addEventListener('pointerup', endGuideHide, true);
+      doc.addEventListener('pointercancel', endGuideHide, true);
+    }
+    box._endGuideHide = endGuideHide;
     box.addEventListener('pointerdown', (e) => e.stopPropagation());
     return box;
   }
 
-  function showPanel() { buildPanel().classList.add('show'); placeStageControls(); }
+  function showPanel() {
+    const p = buildPanel();
+    if (p._endGuideHide) p._endGuideHide();
+    p.classList.add('show');
+    placeStageControls();
+    // 시트가 닫히는 전환(0.18s)이 끝난 뒤에도 자리를 한 번 더 맞춘다
+    [120, 300].forEach((t) => setTimeout(placeStageControls, t));
+  }
   function hidePanel() { const p = panel(); if (p) p.classList.remove('show'); }
 
   function nudgeThickness(el, d) {
@@ -746,6 +803,8 @@
       return;
     }
     if (editEl && editEl !== el) close();
+    // 눈썹 선택창이 열려 있으면 먼저 닫는다 → 패널이 사진 위 눈썹을 가리지 않는다
+    closeSheet();
     editEl = el;
     el.classList.add('area-editing');
     const art = await prepare(el);
@@ -804,9 +863,19 @@
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.textContent = on ? '✓ 영역 조정 완료' : '눈썹 영역 조정';
+    syncButtonVisible();
   }
 
   const selectedBrow = () => doc.querySelector('#world .brow.selected') || doc.querySelector('.brow.selected');
+
+  /* '눈썹 영역 조정' 버튼은 눈썹을 선택했을 때만 보인다(켜자마자는 숨김).
+   * 눈썹 선택이 풀리거나 눈썹이 지워지면 다시 숨긴다. */
+  function syncButtonVisible() {
+    const b = doc.getElementById('areaAdjustV201');
+    if (!b) return;
+    const show = !!editEl || !!selectedBrow();
+    if (show) b.removeAttribute('hidden'); else b.setAttribute('hidden', '');
+  }
 
   function toggle() {
     const el = selectedBrow();
@@ -824,8 +893,15 @@
     const sheet = doc.getElementById('sheet');
     const stageRect = stage.getBoundingClientRect();
     const sheetRect = sheet ? sheet.getBoundingClientRect() : null;
-    const visible = !!sheetRect && sheetRect.height > 0;
-    return { stageRect, panelTop: visible ? Math.min(stageRect.bottom, sheetRect.top) : stageRect.bottom };
+    const visible = !!sheetRect && sheetRect.height > 0 && sheetRect.width > 0;
+    // 시트가 닫혀 있으면 사진 아래 빈 자리를 다 써서 하단 버튼줄 바로 위까지 내린다.
+    let closedTop = window.innerHeight;
+    const bc = doc.getElementById('bottomControls');
+    if (bc) {
+      const r = bc.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) closedTop = r.top;
+    }
+    return { stageRect, panelTop: visible ? Math.min(stageRect.bottom, sheetRect.top) : closedTop };
   }
 
   function placeStageControls() {
@@ -838,7 +914,7 @@
     }
     const p = panel();
     if (p && p.classList.contains('show')) {
-      const limit = Math.max(76, Math.round(window.innerHeight - geo.panelTop) + 8);
+      const limit = Math.max(80, Math.round(window.innerHeight - geo.panelTop) + 8);
       p.style.bottom = limit + 'px';
     }
   }
@@ -870,7 +946,7 @@
 
   function watchLayout() {
     const stage = doc.getElementById('stage'), sheet = doc.getElementById('sheet'), editbar = doc.getElementById('editbar');
-    const sync = () => { syncEditbarState(); placeStageControls(); installZoomReset(); };
+    const sync = () => { syncEditbarState(); placeStageControls(); installZoomReset(); syncButtonVisible(); };
     sync();
     if ('ResizeObserver' in window) {
       const ro = new ResizeObserver(sync);
@@ -907,6 +983,20 @@
     stage.appendChild(b);
   }
 
+  /* 선택 상태(눈썹 .selected 추가/해제, 눈썹 추가/삭제)를 지켜보며 버튼 표시를 맞춘다 */
+  function watchSelection() {
+    const w = doc.getElementById('world');
+    if (!w) return;
+    syncButtonVisible();
+    if (!('MutationObserver' in window) || w.dataset.areaSelWatched === '1') return;
+    w.dataset.areaSelWatched = '1';
+    const mo = new MutationObserver(() => syncButtonVisible());
+    mo.observe(w, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    window.__areaV201SelObserver = mo;
+    doc.addEventListener('pointerup', () => setTimeout(syncButtonVisible, 0), true);
+    doc.addEventListener('click', () => setTimeout(syncButtonVisible, 0), true);
+  }
+
   const STYLE = `
 .brow.area-editing .rh{display:none!important}
 .brow.area-editing.selected:after{display:none!important}
@@ -917,7 +1007,8 @@
 .area-handle{position:absolute!important;width:var(--ap-hs,6px)!important;height:var(--ap-hs,6px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid #e0457c!important;background:#fff!important;transform:translate(-50%,-50%)!important;z-index:6!important;box-shadow:0 0.5px 2px #0002!important;touch-action:none!important;display:block!important;box-sizing:border-box!important;pointer-events:none!important}
 .area-handle.area-top{margin-top:calc(var(--ap-hs,6px) * -0.42)!important}
 .area-handle.area-bot{margin-top:calc(var(--ap-hs,6px) * 0.42)!important}
-#areaAdjustV201.area-stage-button{position:absolute;left:10px;bottom:10px;z-index:2147481300;height:29px;padding:0 11px;border-radius:13px;border:1px solid #d9eef8;background:rgba(255,255,255,.94);color:#4caedc;font-size:12px;font-weight:700;line-height:27px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;pointer-events:auto;transition:bottom .12s}
+#areaAdjustV201.area-stage-button{position:absolute;left:10px;bottom:10px;z-index:2147481300;height:29px;padding:0 11px;border-radius:13px;border:1px solid #d9eef8;background:rgba(255,255,255,.94);color:#4caedc;font-size:11.5px;font-weight:700;line-height:27px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;pointer-events:auto;transition:bottom .12s}
+#areaAdjustV201[hidden]{display:none!important}
 /* 상단 편집줄(반전·레이어·컬러·지우기)이 뜨면 뒤의 '기존 눈썹 분리' 줄은 쉰다. */
 body.area-editbar-open #automaticStatus{display:none!important}
 #zoomResetV203{flex:0 0 auto}
@@ -934,8 +1025,13 @@ body.area-editbar-open #automaticStatus{display:none!important}
 .area-panel .ap-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#262124;margin-bottom:4px}
 .area-panel .ap-close{border:0;background:transparent;font-size:15px;color:#9d9095;padding:2px 6px}
 .area-panel .ap-hint{font-size:11px;line-height:1.45;color:#7c6f74;margin-bottom:7px}
-.area-panel .ap-row{display:flex;gap:5px;margin-top:5px}
-.area-panel .ap-row button{flex:1 1 0;min-width:0;height:34px;border:1px solid #d9eef8;background:#f4fbfe;color:#4caedc;border-radius:10px;font-size:12px;font-weight:700;padding:0 4px;white-space:nowrap}
+.area-panel .ap-row{display:flex;gap:5px;margin-top:5px;flex-wrap:nowrap}
+.area-panel .ap-row button{flex:1 1 0;min-width:0;height:34px;border:1px solid #d9eef8;background:#f4fbfe;color:#4caedc;border-radius:10px;font-size:12px;font-weight:700;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+/* 하단 4버튼(원본복원·원본비교·가이드제거·완료)은 390px 한 줄에 들어가게 */
+.area-panel .ap-row.ap-row-4{gap:4px}
+.area-panel .ap-row.ap-row-4 button{font-size:11.5px;padding:0 2px;letter-spacing:-0.2px;touch-action:none;-webkit-user-select:none;user-select:none}
+.area-panel .ap-row .ap-guide{border-color:#d6ecdf;background:#f3fbf6;color:#3f8a63}
+.area-panel .ap-row .ap-guide.on{background:#3f8a63;border-color:#3f8a63;color:#fff}
 .area-panel .ap-row .ap-reset{border-color:#f0dce3;background:#fff5f8;color:#c9557f}
 .area-panel .ap-row .ap-done{background:#e8f7fd;border-color:#72c7f2;color:#22688f}
 body.v133-erasing .area-panel,.area-panel[hidden]{display:none!important}
@@ -948,9 +1044,10 @@ body.v133-erasing .area-panel,.area-panel[hidden]{display:none!important}
     doc.head.appendChild(st);
     installButton();
     watchLayout();
+    watchSelection();
     // editbar가 동적으로 생성되는 경우에도 영역 조정 버튼을 붙인다.
     if (doc.body && 'MutationObserver' in window) {
-      const areaButtonObserver = new MutationObserver(() => { installButton(); installZoomReset(); syncEditbarState(); });
+      const areaButtonObserver = new MutationObserver(() => { installButton(); installZoomReset(); syncEditbarState(); syncButtonVisible(); });
       areaButtonObserver.observe(doc.body, { childList: true, subtree: true });
       window.__areaV201ButtonObserver = areaButtonObserver;
     }
