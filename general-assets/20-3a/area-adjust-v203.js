@@ -219,8 +219,14 @@
       return minX;
     };
 
-    const t0 = colOf(0.14), t1 = colOf(0.38), t3 = colOf(0.82);
-    const t6 = colOf(0.32), t7 = colOf(0.04);
+    // x 위치 비율은 원장님이 "점 위치는 맞다"고 한 IMG_7473(B_POINTS) 배치 그대로 되돌린다.
+    // (잉크에 딱 붙는 계산 방식만 유지하고, 각 점이 눈썹 위 어디에 놓이는지는 7473과 같게)
+    // 산은 실제로 잡힌 peakX가 0.62보다 왼쪽이면 7473의 산 자리(0.67)를 쓴다.
+    const nPeak = nx(peakX);
+    const tPeak = nPeak < 0.62 ? 0.67 : clamp(nPeak, 0.62, 0.72);
+    const xPeak = colOf(tPeak);
+    const t0 = colOf(0.08), t1 = colOf(0.37), t3 = colOf(0.86);
+    const t6 = colOf(0.27), t7 = colOf(0.03);
     const yFrontMid = midAt(minX);
     const yTop0 = topAt(t0);
     // 8번(가장 바깥 중간 높이)과 0번(앞쪽 상단) 사이 62% 높이에서 바깥 경계를 따라 9번을 잡는다
@@ -228,10 +234,10 @@
     const pts = [
       [nx(t0), ny(yTop0)],                              // 0: 앞쪽 상단 시작 (앞머리 3점과 간격)
       [nx(t1), ny(topAt(t1))],                          // 1: 상단 중간
-      [nx(peakX), ny(topAt(peakX))],                    // 2: 산 위
+      [nx(xPeak), ny(topAt(xPeak))],                    // 2: 산 위
       [nx(t3), ny(topAt(t3))],                          // 3: 꼬리 위
       [1, ny(midAt(maxX))],                             // 4: 꼬리 끝
-      [nx(peakX), ny(botAt(peakX))],                    // 5: 산 아래
+      [nx(xPeak), ny(botAt(xPeak))],                    // 5: 산 아래
       [nx(t6), ny(botAt(t6))],                          // 6: 아래 중간
       [nx(t7), ny(botAt(t7))],                          // 7: 앞머리 아래
       [0, ny(yFrontMid)],                               // 8: 앞머리 가운데 (가장 바깥)
