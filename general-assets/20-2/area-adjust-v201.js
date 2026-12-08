@@ -22,7 +22,7 @@
   const parsePts = (s) => {
     try {
       const p = JSON.parse(s || 'null');
-      if (Array.isArray(p) && p.length === 8) return p.map((q) => [+q[0], +q[1]]);
+      if (Array.isArray(p) && p.length === 10) return p.map((q) => [+q[0], +q[1]]);
     } catch (_) { /* ignore */ }
     return null;
   };
@@ -127,17 +127,24 @@
     const botAt = (x) => { const c = near(x); return bot[c] >= 0 ? bot[c] : sil.maxY; };
     const midAt = (x) => (topAt(x) + botAt(x)) / 2;
 
-    const xFront = minX, xFront2 = colOf(0.16), xTail2 = colOf(0.80), xTail = maxX;
+    const xFront = minX, xFrontSample = colOf(0.02), xFront2 = colOf(0.18), xTail2 = colOf(0.80), xTail = maxX;
     const peakN = clamp(nx(peakX), 0.28, 0.9);
+    const fMid = ny(midAt(xFrontSample));
+    let fTop = ny(topAt(xFrontSample));
+    let fBot = ny(botAt(xFrontSample));
+    if (fMid - fTop < 0.14) fTop = fMid - 0.14;
+    if (fBot - fMid < 0.14) fBot = fMid + 0.14;
     return [
-      [0, ny(midAt(xFront))],                 // 앞머리 (끝)
-      [nx(xFront2), ny(topAt(xFront2))],      // 앞머리 위
-      [peakN, ny(topAt(peakX))],              // 산 위
-      [nx(xTail2), ny(topAt(xTail2))],        // 꼬리 위
-      [1, ny(midAt(xTail))],                  // 꼬리 (끝)
-      [nx(xTail2), ny(botAt(xTail2))],        // 꼬리 아래
-      [peakN, ny(botAt(peakX))],              // 산 아래
-      [nx(xFront2), ny(botAt(xFront2))],      // 앞머리 아래
+      [0, fBot],                              // 0: 앞머리 하단
+      [0, fMid],                              // 1: 앞머리 중심
+      [0, fTop],                              // 2: 앞머리 상단
+      [nx(xFront2), ny(topAt(xFront2))],      // 3: 앞머리 위
+      [peakN, ny(topAt(peakX))],              // 4: 산 위
+      [nx(xTail2), ny(topAt(xTail2))],        // 5: 꼬리 위
+      [1, ny(midAt(xTail))],                  // 6: 꼬리 (끝)
+      [nx(xTail2), ny(botAt(xTail2))],        // 7: 꼬리 아래
+      [peakN, ny(botAt(peakX))],              // 8: 산 아래
+      [nx(xFront2), ny(botAt(xFront2))],      // 9: 앞머리 아래
     ];
   }
 
@@ -337,7 +344,8 @@
   }
 
   const HANDLE_META = [
-    ['앞머리', 'mid'], ['앞머리 위', 'top'], ['산 위', 'top'], ['꼬리 위', 'top'],
+    ['앞머리 하단', 'bot'], ['앞머리 중심', 'mid'], ['앞머리 상단', 'top'],
+    ['앞머리 위', 'top'], ['산 위', 'top'], ['꼬리 위', 'top'],
     ['꼬리', 'mid'], ['꼬리 아래', 'bot'], ['산 아래', 'bot'], ['앞머리 아래', 'bot'],
   ];
 
@@ -528,6 +536,7 @@
       '</div>' +
       '<div class="ap-row">' +
       '<button type="button" class="ap-reset" data-ap="reset">원본 모양 복원</button>' +
+      '<button type="button" class="ap-compare" data-ap="compare">원본 비교</button>' +
       '<button type="button" class="ap-done" data-ap="done">조정 완료</button>' +
       '</div>';
     doc.body.appendChild(box);
@@ -543,6 +552,38 @@
       if (act === 'rot-') rotateBy(editEl, -2);
       if (act === 'rot+') rotateBy(editEl, 2);
     });
+    const cmpBtn = box.querySelector('.ap-compare');
+    let comparing = false;
+    const startCompare = (e) => {
+      if (!editEl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      comparing = true;
+      cmpBtn.classList.add('on');
+      const c = editEl.querySelector('.area-canvas');
+      if (c) c.style.visibility = 'hidden';
+      const img = editEl.querySelector('img');
+      if (img) img.style.visibility = '';
+      editEl.querySelectorAll('.area-outline,.area-handle').forEach((n) => { n.style.opacity = '0'; });
+    };
+    const endCompare = () => {
+      if (!comparing) return;
+      comparing = false;
+      cmpBtn.classList.remove('on');
+      if (!editEl) return;
+      const c = editEl.querySelector('.area-canvas');
+      if (c) c.style.visibility = '';
+      syncWarped(editEl);
+      editEl.querySelectorAll('.area-outline,.area-handle').forEach((n) => { n.style.opacity = ''; });
+    };
+    if (cmpBtn) {
+      cmpBtn.addEventListener('pointerdown', startCompare);
+      cmpBtn.addEventListener('pointerup', endCompare);
+      cmpBtn.addEventListener('pointercancel', endCompare);
+      cmpBtn.addEventListener('pointerleave', endCompare);
+      doc.addEventListener('pointerup', endCompare, true);
+      doc.addEventListener('pointercancel', endCompare, true);
+    }
     box.addEventListener('pointerdown', (e) => e.stopPropagation());
     return box;
   }
@@ -554,8 +595,8 @@
     const pts = parsePts(el.dataset.areaPts);
     if (!pts) return;
     // 위쪽 점은 위로, 아래쪽 점은 아래로 → 두께
-    [1, 2, 3].forEach((i) => { pts[i][1] -= d; });
-    [5, 6, 7].forEach((i) => { pts[i][1] += d; });
+    [2, 3, 4, 5].forEach((i) => { pts[i][1] -= d; });
+    [0, 7, 8, 9].forEach((i) => { pts[i][1] += d; });
     el.dataset.areaPts = JSON.stringify(pts.map((q) => [+q[0].toFixed(4), +q[1].toFixed(4)]));
     syncWarped(el); paintOutline(el); renderWarp(el);
   }
@@ -605,7 +646,7 @@
     showPanel();
     updateToggle();
     lastZoom = zoomNow();
-    el.style.setProperty('--ap-hs', (18 / lastZoom) + 'px');
+    el.style.setProperty('--ap-hs', (6 / lastZoom) + 'px');
     if (!rafId) rafId = requestAnimationFrame(tick);
   }
 
@@ -631,7 +672,7 @@
     const z = zoomNow();
     if (Math.abs(z - lastZoom) > 0.001) {
       lastZoom = z;
-      editEl.style.setProperty('--ap-hs', (18 / z) + 'px');
+      editEl.style.setProperty('--ap-hs', (6 / z) + 'px');
       paintOutline(editEl);
     }
   }
@@ -655,18 +696,23 @@
 
   /* ---------------------------------------------------------- lifecycle */
   function installButton() {
-    const editbar = doc.getElementById('designRail') || doc.getElementById('bottomControls') || doc.querySelector('.edit-guidebar') || doc.getElementById('editbar');
-    if (!editbar || doc.getElementById('areaAdjustV201')) return;
-    const b = doc.createElement('button');
+    const stage = doc.getElementById('stage');
+    if (!stage) return;
+    let b = doc.getElementById('areaAdjustV201');
+    if (b) {
+      if (b.parentElement !== stage) stage.appendChild(b);
+      return;
+    }
+    b = doc.createElement('button');
     b.id = 'areaAdjustV201';
-    b.className = editbar.id === 'designRail' ? 'design-card area-action-button' : 'area-action-button';
+    b.className = 'area-stage-button';
     b.type = 'button';
     b.textContent = '눈썹 영역 조정';
     b.setAttribute('aria-label', '눈썹 영역 조정');
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(); });
-    editbar.insertBefore(b, editbar.firstChild);
+    stage.appendChild(b);
   }
 
   const STYLE = `
@@ -675,10 +721,13 @@
 .brow.area-editing{z-index:13}
 .area-canvas{position:absolute;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none;z-index:1;display:block}
 .area-outline{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible;display:block}
-.area-outline polygon{fill:rgba(224,69,124,.06);stroke:#e0457c;stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
-.area-handle{position:absolute!important;width:var(--ap-hs,18px)!important;height:var(--ap-hs,18px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:2px solid #e0457c!important;background:#fff!important;transform:translate(-50%,-50%)!important;z-index:6!important;box-shadow:0 1px 5px #0003!important;touch-action:none!important;display:block!important;box-sizing:border-box!important;pointer-events:none!important}
-.area-handle.area-top{margin-top:calc(var(--ap-hs,18px) * -0.42)!important}
-.area-handle.area-bot{margin-top:calc(var(--ap-hs,18px) * 0.42)!important}
+.area-outline polygon{fill:rgba(224,69,124,.04);stroke:#e0457c;stroke-width:0.45;stroke-dasharray:2.5 2;vector-effect:non-scaling-stroke}
+.area-handle{position:absolute!important;width:var(--ap-hs,6px)!important;height:var(--ap-hs,6px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid #e0457c!important;background:#fff!important;transform:translate(-50%,-50%)!important;z-index:6!important;box-shadow:0 0.5px 2px #0002!important;touch-action:none!important;display:block!important;box-sizing:border-box!important;pointer-events:none!important}
+.area-handle.area-top{margin-top:calc(var(--ap-hs,6px) * -0.42)!important}
+.area-handle.area-bot{margin-top:calc(var(--ap-hs,6px) * 0.42)!important}
+#areaAdjustV201.area-stage-button{position:absolute;left:10px;bottom:10px;z-index:2147481300;height:29px;padding:0 11px;border-radius:13px;border:1px solid #d9eef8;background:rgba(255,255,255,.94);color:#4caedc;font-size:12px;font-weight:700;line-height:27px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;pointer-events:auto}
+.area-panel .ap-row .ap-compare{border-color:#e2d8f8;background:#f7f4ff;color:#6c46c9}
+.area-panel .ap-row .ap-compare.on{background:#6c46c9;border-color:#6c46c9;color:#fff}
 .area-handle.area-top{background:#fff!important;border-color:#e0457c!important}
 .area-handle.area-bot{background:#eaf4fc!important;border-color:#3f8fd0!important}
 .area-handle.area-mid{background:#f3edff!important;border-color:#7a4bd0!important}
