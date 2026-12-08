@@ -702,6 +702,12 @@ body.v133-erasing .area-panel,.area-panel[hidden]{display:none!important}
     st.textContent = STYLE;
     doc.head.appendChild(st);
     installButton();
+    // editbar가 동적으로 생성되는 경우에도 영역 조정 버튼을 붙인다.
+    if (doc.body && 'MutationObserver' in window) {
+      const areaButtonObserver = new MutationObserver(() => installButton());
+      areaButtonObserver.observe(doc.body, { childList: true, subtree: true });
+      window.__areaV201ButtonObserver = areaButtonObserver;
+    }
 
     // 선택이 바뀌거나 다른 곳을 누르면 조정 모드 종료
     doc.addEventListener('pointerdown', (e) => {
