@@ -140,10 +140,10 @@
           consents:s.consents.length,palettes:s.palettes.length,appState:s.appState.length
         };
         const actualMeta={...meta,counts:actualCounts};
-        const token=syncToken(actualMeta), marker=localStorage.getItem(markerKey(user.uid));
+        const token=syncToken(actualMeta), marker=localStorage.getItem(markerKey(user.uid)), forceRestore=new URLSearchParams(location.search).get('sync')==='force';
         const local=await collect();
         const aligned=['customers','bookings','records','consents','palettes','appState'].every(k=>Number(actualCounts[k])===Number(local.counts[k]));
-        if(marker!==token||!aligned){
+        if(forceRestore||marker!==token||!aligned){
           await restore(s);
           nativeSet.call(localStorage,markerKey(user.uid),token);
           await root.collection('meta').doc('current').set({counts:actualCounts,verifiedAt:now()},{merge:true});
