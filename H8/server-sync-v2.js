@@ -142,7 +142,7 @@
         const actualMeta={...meta,counts:actualCounts};
         const token=syncToken(actualMeta), marker=localStorage.getItem(markerKey(user.uid));
         const local=await collect();
-        const aligned=['customers','bookings','records'].every(k=>Number(actualCounts[k])===Number(local.counts[k]));
+        const aligned=['customers','bookings','records','consents','palettes','appState'].every(k=>Number(actualCounts[k])===Number(local.counts[k]));
         if(marker!==token||!aligned){
           await restore(s);
           nativeSet.call(localStorage,markerKey(user.uid),token);
