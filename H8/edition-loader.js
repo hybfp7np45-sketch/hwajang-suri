@@ -21,7 +21,7 @@
       #assifitPremiumGate h2{font-size:21px;margin:0 0 12px}
       #assifitPremiumGate p{font-size:14px;line-height:1.65;color:#657d8b;margin:0 0 18px;word-break:keep-all}
       #assifitPremiumGate button{width:100%;border:0;border-radius:12px;background:#3c8fb6;color:#fff;padding:13px;font:700 15px inherit}
-      .assifit-local-notice{margin:4px 18px 22px;padding:13px 15px;border:1px solid #d8e8f0;border-radius:14px;background:#f5fafc;color:#657d8b;font-size:11px;line-height:1.55;word-break:keep-all}
+      .assifit-local-notice{margin:14px 0;padding:12px 16px;border:1px solid #f4d9e3;border-radius:14px;background:#fff5f8;color:#6f4f5c;font-size:clamp(12px,1.5vw,13px);line-height:1.55;word-break:keep-all}
       html[data-assifit-edition="general"] #asfCloud,html[data-assifit-edition="general"] #asfAuth{display:none!important}
     `;
     document.head.appendChild(style);
@@ -53,7 +53,7 @@
     if(!forms)return;
     const notice=document.createElement('div');
     notice.className='assifit-local-notice';
-    notice.textContent='베이직은 눈썹·입술 설정과 동의서 양식·조합만 최대 2대에서 공유합니다. 사진·고객·예약·작성한 서명 기록은 이 기기에만 저장됩니다.';
+    notice.innerHTML='베이직은 눈썹·입술 설정과 동의서 양식·조합만 최대 2대에서 공유합니다.<br>사진·고객·예약·작성한 서명 기록은 이 기기에만 저장됩니다.';
     forms.appendChild(notice);
   }
 
