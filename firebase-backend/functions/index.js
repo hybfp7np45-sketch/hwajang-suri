@@ -410,3 +410,20 @@ exports.setAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' },
   await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(uid).set({state, uid, updatedAt: admin.firestore.FieldValue.serverTimestamp()}, {merge:true});
   return {ok:true};
 });
+
+exports.getAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const uid = requireBasicAccount(request);
+  const ent = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
+  if (!ent.exists || ent.data()?.active !== true) throw new HttpsError('permission-denied', '베이직 이용권이 필요합니다.');
+  const snap = await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(uid).get();
+  return { ok: true, state: snap.exists ? (snap.data()?.state || {}) : {} };
+});
+exports.setAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const uid = requireBasicAccount(request);
+  const ent = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
+  if (!ent.exists || ent.data()?.active !== true) throw new HttpsError('permission-denied', '베이직 이용권이 필요합니다.');
+  const state = request.data?.state && typeof request.data.state === 'object' ? request.data.state : {};
+  if (JSON.stringify(state).length > 450000) throw new HttpsError('resource-exhausted', '공유 설정이 너무 큽니다.');
+  await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(uid).set({state, uid, updatedAt: admin.firestore.FieldValue.serverTimestamp()}, {merge:true});
+  return {ok:true};
+});
