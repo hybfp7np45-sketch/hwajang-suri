@@ -1,5 +1,5 @@
 (()=>{
-const titles={privacy:'개인정보 수집·이용 동의서',photoRecord:'기록용 촬영·보관 동의서',photoUse:'교육·홍보 활용 동의서',photoDiscount:'할인 조건 교육·홍보 활용 동의서',privacySuri:'개인정보 수집·이용 동의서',photoPortraitUse:'촬영 및 초상권 활용 동의서',photoPortraitDiscount:'촬영 및 초상권 활용 동의서 (촬영 동의 할인 행사)'};
+const titles={privacy:'개인정보 수집·이용 동의서 1',photoRecord:'기록용 촬영·보관 동의서',photoUse:'교육·홍보 활용 동의서',photoDiscount:'할인 조건 교육·홍보 활용 동의서',privacySuri:'개인정보 수집·이용 동의서 2',photoPortraitUse:'촬영 및 초상권 활용 동의서',photoPortraitDiscount:'촬영 및 초상권 활용 동의서 (촬영 동의 할인 행사)'};
 window.PolicyForms={titles,body(kind,{field,fields,signs}){
 const choice=(name,label,items,multi=false)=>`<fieldset class="policy-choice"><legend>${label}</legend><div class="options">${items.map(x=>`<label><input type="${multi?'checkbox':'radio'}" name="${name}" value="${x}">${x}</label>`).join('')}</div></fieldset>`;
 const agree=()=>choice('policyAgree','위 내용을 읽고 설명을 들은 후 선택합니다.',['동의','미동의']);
