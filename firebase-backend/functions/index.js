@@ -410,3 +410,10 @@ exports.setAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' },
   await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(uid).set({state, uid, updatedAt: admin.firestore.FieldValue.serverTimestamp()}, {merge:true});
   return {ok:true};
 });
+
+exports.checkAssifitEmailAvailable = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const email = String(request.data?.email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpsError('invalid-argument', '이메일 형식이 올바르지 않습니다.');
+  try { await admin.auth().getUserByEmail(email); return { available: false }; }
+  catch (error) { if (error.code === 'auth/user-not-found') return { available: true }; throw new HttpsError('internal', '이메일 확인에 실패했습니다.'); }
+});
