@@ -42,7 +42,7 @@
   let last='';
   const save=async()=>{
     const user=window.firebase?.auth?.()?.currentUser;
-    const info=codeInfo();if((!user&&!info?.code)||!deviceId()||!window.firebase?.app)return;
+    const info=codeInfo();if((user?false:(!info?.code||!deviceId()))||!window.firebase?.app)return;
     const state=selectedState(), stamp=stateHash(state);if(stamp===last)return;last=stamp;
     try{const fn=user?'setAssifitBasicSharedStateByUser':'setAssifitBasicSharedState';const payload=user?{state}:{code:info.code,deviceId:deviceId(),state};await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);}catch(e){console.warn('베이직 공유 설정 저장 실패',e);}
   };
