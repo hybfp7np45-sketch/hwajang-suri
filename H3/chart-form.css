@@ -22,3 +22,8 @@
 
 /* Keep all eleven colors in a single row, centered within the phone viewport. */
 .drawing-stage .drawing-tools,.drawing-stage .drawing-tools[data-tool=eraser]{width:min(356px,calc(100vw - 24px));max-width:none;left:50%;right:auto;transform:translateX(-50%);background:#f5faff}.drawing-tools .drawing-colors{grid-template-columns:repeat(11,minmax(0,1fr));gap:1px}.drawing-tools .color-swatch{padding:0}
+
+/* 상담 이력 불러옴 안내 */
+.consult-history-loaded{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;border:1px solid #d9eaf2;background:#f5fbfe;border-radius:10px;padding:8px 10px;font-size:12px;color:#2d5c76;margin:0 0 10px}
+.consult-history-loaded span{flex:1 1 auto;font-weight:600}
+.consult-history-loaded button{flex:none;min-height:32px;padding:4px 10px;border:1px solid #bad3e4;border-radius:8px;background:#fff;color:#246b98;font-size:12px}
