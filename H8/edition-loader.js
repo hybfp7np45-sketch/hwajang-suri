@@ -153,7 +153,7 @@
     document.documentElement.dataset.assifitEdition=config.premium?'premium':'general';
     if(!config.premium){
       addLocalNotice();
-      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic1')).then(bootGeneralPurchase).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
+      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic2')).then(bootGeneralPurchase).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
         if(!target)return;
