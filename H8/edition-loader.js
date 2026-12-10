@@ -52,7 +52,7 @@
     const forms=document.querySelector('.forms');
     if(!forms)return;
     const notice=document.createElement('div');
-    notice.className='assifit-local-notice';
+    notice.className='assifit-local-notice';notice.style.cssText='display:block;box-sizing:border-box;width:calc(100% - 36px);margin:14px 18px;padding:12px 16px;background:#fceef3;border:1px solid #f0c8d6;border-radius:14px;color:#6f4f5c;font-size:clamp(12px,1.5vw,13px);line-height:1.55;word-break:keep-all;';
     notice.innerHTML='베이직은 눈썹·입술 설정과 동의서 양식·조합만 최대 2대에서 공유합니다.<br>사진·고객·예약·작성한 서명 기록은 이 기기에만 저장됩니다.';
     forms.appendChild(notice);
   }
