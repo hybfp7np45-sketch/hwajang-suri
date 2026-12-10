@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>어시핏 | 반영구 시술 결과 미리보기</title>
+<meta name="description" content="어시핏은 눈썹과 입술 시술 결과를 사진으로 미리 비교하고 상담을 돕는 반영구 시뮬레이션 도구입니다.">
+<style>
+:root{--ink:#26232b;--muted:#716b78;--pink:#e9a9b9;--cream:#fff9f5;--line:#eee3df}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;background:var(--cream);line-height:1.7}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 7%;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.logo{font-weight:800;letter-spacing:.08em;color:var(--ink);text-decoration:none}
+.logo span{font-weight:500;letter-spacing:0;margin-left:8px}
+nav{display:flex;gap:24px;align-items:center}
+nav a,footer a{color:var(--muted);text-decoration:none;font-size:14px}
+.nav-login{color:#c76e87!important;font-weight:700}
+.hero{padding:110px 9% 130px;background:linear-gradient(135deg,#fff 0%,#fff3f3 60%,#f7e2e8 100%)}
+.eyebrow{color:#ba7084;font-weight:700;letter-spacing:.1em;font-size:13px}
+.hero h1{font-size:clamp(38px,7vw,76px);line-height:1.18;margin:20px 0}
+.hero em{font-style:normal;color:#c76e87}
+.lead{max-width:580px;color:var(--muted);font-size:18px}
+.button{display:inline-block;background:var(--ink);color:#fff;padding:13px 25px;border-radius:30px;text-decoration:none;margin-top:20px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.button.secondary{background:#fff;color:var(--ink);border:1px solid #ddd}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:80px 9%}
+.cards article,.pricebox{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px}
+.cards b{color:#d68a9d}
+.cards h2{font-size:22px}
+.cards p,.pricing p,.notice p{color:var(--muted)}
+.pricing{padding:80px 9%;background:#fff}
+.pricing h2{font-size:40px;margin:10px 0}
+.pricebox{max-width:520px;margin-top:30px;display:grid;gap:8px}
+.pricebox strong{font-size:24px}
+.pricebox span{font-size:20px;color:#c76e87}
+.pricebox small{color:var(--muted)}
+.notice{padding:70px 9%;text-align:center}
+.notice h2{font-size:28px}
+footer{padding:35px 9%;background:var(--ink);color:#ddd;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:#ddd;margin-left:18px}
+.business-info{font-size:12px;line-height:1.8;color:#718897;margin-bottom:12px;width:100%}
+.business-info strong{color:#31586c}
+.nav-support{color:inherit;text-decoration:none}
+.support-area{max-width:960px;margin:0 auto;padding:70px 24px;background:#f7fbfd}
+.support-heading{text-align:center;margin-bottom:28px}
+.support-heading h2{margin:6px 0 10px}
+.support-heading p:last-child{color:#718897}
+.support-qa,.support-inquiry,.support-chat{background:#fff;border:1px solid #dceaf0;border-radius:18px;padding:24px;margin-top:16px}
+.support-area h3{margin:0 0 14px}
+.support-qa details{border-top:1px solid #e7f0f4;padding:16px 0}
+.support-qa details:first-of-type{border-top:0}
+.support-qa summary{cursor:pointer;font-weight:700;color:#31586c}
+.support-qa details p{color:#718897;line-height:1.7;margin:10px 0 0}
+.support-inquiry p,.support-chat p{color:#718897;font-size:14px}
+.support-inquiry label{display:block;margin:14px 0;color:#4b6978;font-size:14px}
+.support-inquiry input,.support-inquiry textarea{display:block;width:100%;margin-top:7px;border:1px solid #d5e5ec;border-radius:10px;padding:12px;font:inherit;resize:vertical}
+.support-inquiry button,.support-chat button{border:0;border-radius:12px;padding:13px 18px;background:#328fb9;color:#fff;font-weight:700;cursor:pointer}
+.support-inquiry button[disabled]{opacity:.6;cursor:default}
+.support-inquiry small{display:block;color:#8aa0ae;margin-top:10px}
+.support-chat{text-align:center}
+@media(max-width:700px){header{padding:0 5%}nav{gap:10px}nav a{font-size:12px}.hero,.cards,.pricing,.notice{padding-left:6%;padding-right:6%}.cards{grid-template-columns:1fr}.pricing h2{font-size:30px}.support-area{padding:50px 16px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">ASSIFIT <span>어시핏</span></a>
+  <nav>
+    <a class="nav-login" href="https://hybfp7np45-sketch.github.io/hwajang-suri/B1-1/">로그인</a>
+    <a href="#features">기능</a>
+    <a href="#pricing">이용권</a>
+    <a class="nav-support" href="#support">고객상담</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">반영구 시술 결과 미리보기</p>
+    <h1>시술 전에,<br><em>나에게 어울리는 결과</em>를 확인하세요.</h1>
+    <p class="lead">어시핏은 눈썹과 입술 시술 결과를 사진으로 미리 비교하고 상담을 돕는 시뮬레이션 도구입니다.</p>
+    <div class="hero-actions">
+      <a class="button primary" href="https://hybfp7np45-sketch.github.io/hwajang-suri/B1-1/">시작하기</a>
+      <a class="button secondary" href="#pricing">이용권 안내 보기</a>
+    </div>
+  </section>
+
+  <section id="features" class="cards">
+    <article><b>01</b><h2>눈썹 시뮬레이션</h2><p>모양·기법·색상과 기존 눈썹 조정을 비교해 나에게 맞는 디자인을 찾습니다.</p></article>
+    <article><b>02</b><h2>입술 시뮬레이션</h2><p>톤업·베이스·포인트 컬러를 적용하고 여러 결과를 비교할 수 있습니다.</p></article>
+    <article><b>03</b><h2>상담을 더 쉽게</h2><p>시술 전 원하는 방향을 이미지로 확인해 상담과 선택을 돕습니다.</p></article>
+  </section>
+
+  <section id="pricing" class="pricing">
+    <p class="eyebrow">ASSIFIT 이용권</p>
+    <h2>일회성 결제로 계속 이용하세요.</h2>
+    <p>구독료 없이 구매한 이용권으로 앱 기능을 이용할 수 있습니다.</p>
+    <div class="pricebox">
+      <strong>영구 이용권</strong>
+      <span>결제 페이지 준비 중</span>
+      <small>결제 전 이용약관·환불규정·개인정보처리방침을 확인해 주세요.</small>
+    </div>
+  </section>
+
+  <section id="support" class="support-area">
+    <div class="support-heading">
+      <p class="eyebrow">CUSTOMER SUPPORT</p>
+      <h2>고객상담</h2>
+      <p>먼저 Q&amp;A에서 확인하고, 해결되지 않으면 비공개 문의를 남겨 주세요.</p>
+    </div>
+
+    <div class="support-qa">
+      <h3>자주 묻는 질문 Q&amp;A</h3>
+      <details open>
+        <summary>어시핏은 어떤 서비스인가요?</summary>
+        <p>눈썹과 입술 시술 결과를 사진으로 미리 비교해 보는 시뮬레이션 서비스입니다.</p>
+      </details>
+      <details>
+        <summary>휴대폰과 패드에서 함께 사용할 수 있나요?</summary>
+        <p>네. 이용권 하나에 기기 2대까지 등록돼요. 같은 계정으로 로그인하면 휴대폰과 태블릿(또는 PC)에서 함께 쓸 수 있고, 사진은 서버에 올라가지 않고 각 기기에 저장됩니다.</p>
+      </details>
+      <details>
+        <summary>눈썹과 입술 기능은 어떻게 이용하나요?</summary>
+        <p>사진을 촬영하거나 불러온 뒤 눈썹 또는 입술 기능에서 원하는 디자인과 컬러를 선택합니다. 눈썹은 "기존 눈썹 분리"로 지금 눈썹을 살린 채 비교할 수 있고, 입술은 톤업·베이스·포인트 컬러를 조합해 여러 결과를 나란히 볼 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>로그인이나 쿠폰 등록이 되지 않아요.</summary>
+        <p>사용 중인 이메일과 쿠폰 코드를 확인한 뒤에도 문제가 있으면 아래 비공개 문의에 기기 종류와 화면 캡처를 함께 남겨 주세요.</p>
+      </details>
+      <details>
+        <summary>이용권과 환불은 어떻게 되나요?</summary>
+        <p>어시핏은 한 번 구매하고 계속 쓰는 일회성 이용권입니다(가격·결제 페이지 준비 중). 이용권을 쓰기 전에는 환불을 요청할 수 있고, 유료 기능 이용을 시작하면 디지털 콘텐츠 제공이 개시된 것으로 보아 환불이 제한될 수 있습니다. 서비스 오류로 정상 이용이 어려우면 오류 화면과 계정 이메일을 보내 주시면 복구·이용기간 보정·환불로 처리해 드립니다.</p>
+      </details>
+      <details>
+        <summary>선물코드는 어떻게 등록하나요?</summary>
+        <p>선물코드는 구매할 때 받은 코드를 계정에 등록하는 방식입니다. 등록 화면을 준비 중이라, 지금은 코드와 로그인 이메일을 아래 비공개 문의로 보내 주시면 등록해 드립니다.</p>
+      </details>
+      <details>
+        <summary>아이폰·아이패드·PC에서도 쓸 수 있나요?</summary>
+        <p>네. 설치 없이 웹으로 열리는 방식이라 아이폰·아이패드 사파리, 안드로이드·PC 크롬에서 쓸 수 있습니다. 화면 크기에 맞춰 배치가 바뀌고, 한 계정으로 기기 2대까지 등록됩니다.</p>
+      </details>
+    </div>
+
+    <div class="support-inquiry">
+      <h3>해결되지 않았나요? 문의 남기기</h3>
+      <p>문의 내용은 다른 고객에게 공개되지 않으며, 운영자만 확인하고 답변합니다.</p>
+      <form id="inquiryForm" novalidate>
+        <label>문의 제목
+          <input id="inquiryTitle" name="title" type="text" maxlength="120" required placeholder="문의 제목을 입력해 주세요.">
+        </label>
+        <label>문의 내용
+          <textarea id="inquiryContent" name="content" rows="5" maxlength="4000" required placeholder="사용 중인 기기와 상황을 자세히 적어 주세요."></textarea>
+        </label>
+        <label>답변받을 이메일 (선택)
+          <input id="inquiryEmail" name="email" type="email" autocomplete="email" placeholder="답변받을 이메일 주소">
+        </label>
+        <button type="submit">비공개 문의 남기기</button>
+        <small id="inquiryNotice">로그인 전이어도 이메일을 적어 주시면 답변드립니다.</small>
+      </form>
+    </div>
+
+    <div class="support-chat">
+      <h3>AI 답변 챗봇</h3>
+      <p>버튼으로 자주 묻는 질문을 바로 확인하세요. 챗봇으로 해결되지 않으면 비공개 문의로 이어집니다.</p>
+      <button id="chatbotStart" type="button">챗봇상담 시작하기</button>
+      <div id="chatbotPanel" hidden></div>
+    </div>
+  </section>
+
+  <section class="notice">
+    <h2>어시핏은 상담을 돕는 도구입니다</h2>
+    <p>시뮬레이션 결과는 실제 시술 결과와 다를 수 있으며, 최종 시술 여부와 디자인은 전문가 상담 후 결정해야 합니다.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="business-info">
+    <strong>화장수리</strong> · 대표자 이슬기<br>
+    사업자등록번호 254-20-00963 · 통신판매업 신고번호 2020-대구중구-0560<br>
+    사업장 주소 대구광역시 동구 용계동 755-20, 2층<br>
+    고객센터 053-255-3897 · 이메일 makeupsuri0308@gmail.com<br>
+    개인정보 보호책임자 이슬기 (makeupsuri0308@gmail.com / 053-255-3897)
+  </div>
+  <p>© 2026 ASSIFIT. All rights reserved.</p>
+  <div>
+    <a href="https://assifit.com/terms">이용약관</a>
+    <a href="https://assifit.com/refund">환불규정</a>
+    <a href="https://assifit.com/privacy">개인정보처리방침</a>
+    <a href="https://hybfp7np45-sketch.github.io/hwajang-suri/B1-1/admin.html">관리자</a>
+  </div>
+</footer>
+
+<script src="https://hybfp7np45-sketch.github.io/hwajang-suri/assifit-support.js?v=support1" defer></script>
+</body>
+</html>

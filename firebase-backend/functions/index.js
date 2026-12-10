@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const PopBill = require('popbill');
@@ -416,4 +416,139 @@ exports.checkAssifitEmailAvailable = onCall({ region: 'asia-northeast3' }, async
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError('invalid-argument', '이메일 형식이 올바르지 않습니다.');
   try { await admin.auth().getUserByEmail(email); return { available: false }; }
   catch (error) { if (error.code === 'auth/user-not-found') return { available: true }; throw new HttpsError('internal', '이메일 확인에 실패했습니다.'); }
+});
+
+/* ------------------------------------------------------------------
+ * assifit.com 고객상담 비공개 문의
+ *  - submitAssifitInquiry : 로그인 없이 호출하는 공개 POST (서버에서 검증·스팸 제한)
+ *  - listAssifitInquiries / updateAssifitInquiryStatus : 관리자 전용
+ * Firestore 보안 규칙은 건드리지 않고 Admin SDK로만 기록합니다.
+ * ------------------------------------------------------------------ */
+const INQUIRY_COLLECTION = 'assifitInquiries';
+const INQUIRY_LIMIT_COLLECTION = 'assifitInquiryLimits';
+const INQUIRY_ALLOWED_ORIGINS = [
+  'https://assifit.com',
+  'https://www.assifit.com',
+  'https://hybfp7np45-sketch.github.io'
+];
+const inquiryMemoryHits = new Map();
+
+function inquiryClientIp(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return forwarded || req.ip || 'unknown';
+}
+
+function inquiryThrottleHit(ipHash) {
+  const now = Date.now();
+  const hits = (inquiryMemoryHits.get(ipHash) || []).filter(t => now - t < 10 * 60 * 1000);
+  if (hits.length >= 3) return false;
+  hits.push(now);
+  inquiryMemoryHits.set(ipHash, hits);
+  if (inquiryMemoryHits.size > 5000) inquiryMemoryHits.clear();
+  return true;
+}
+
+exports.submitAssifitInquiry = onRequest(
+  { region: 'asia-northeast3', cors: INQUIRY_ALLOWED_ORIGINS, maxInstances: 10 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'POST로 보내 주세요.' });
+      return;
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const clean = value => String(value == null ? '' : value).replace(/<[^>]*>/g, '').replace(/\u0000/g, '').trim();
+    const title = clean(body.title).slice(0, 120);
+    const content = clean(body.content).slice(0, 4000);
+    const email = clean(body.email).toLowerCase().slice(0, 200);
+    const honeypot = clean(body.website);
+
+    if (honeypot) { res.status(200).json({ ok: true }); return; }
+    if (title.length < 2) { res.status(400).json({ ok: false, error: '문의 제목을 2자 이상 적어 주세요.' }); return; }
+    if (content.length < 5) { res.status(400).json({ ok: false, error: '문의 내용을 5자 이상 적어 주세요.' }); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { res.status(400).json({ ok: false, error: '이메일 형식이 올바르지 않습니다.' }); return; }
+
+    const ip = inquiryClientIp(req);
+    const ipHash = hashValue(ip);
+    if (!inquiryThrottleHit(ipHash)) {
+      res.status(429).json({ ok: false, error: '문의가 너무 잦습니다. 잠시 뒤 다시 시도해 주세요.' });
+      return;
+    }
+
+    try {
+      const db = admin.firestore();
+      const limitRef = db.collection(INQUIRY_LIMIT_COLLECTION).doc(ipHash);
+      const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+      const allowed = await db.runTransaction(async tx => {
+        const snap = await tx.get(limitRef);
+        const data = snap.exists ? snap.data() : {};
+        const count = data.dayKey === dayKey ? Number(data.count || 0) : 0;
+        if (count >= 15) return false;
+        tx.set(limitRef, {
+          dayKey, count: count + 1, lastAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return true;
+      });
+      if (!allowed) {
+        res.status(429).json({ ok: false, error: '오늘 문의 횟수를 넘었습니다. 이메일로 보내 주세요.' });
+        return;
+      }
+
+      const ref = await db.collection(INQUIRY_COLLECTION).add({
+        title,
+        content,
+        email: email || null,
+        status: 'new',
+        source: 'assifit.com',
+        page: clean(body.page).slice(0, 300) || null,
+        ipHash,
+        userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      res.status(200).json({ ok: true, id: ref.id });
+    } catch (error) {
+      console.error('submitAssifitInquiry failed', error);
+      res.status(500).json({ ok: false, error: '문의를 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' });
+    }
+  }
+);
+
+exports.listAssifitInquiries = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const limit = Math.min(200, Math.max(1, Number(request.data?.limit || 100)));
+  const snap = await admin.firestore().collection(INQUIRY_COLLECTION)
+    .orderBy('createdAt', 'desc').limit(limit).get();
+  const items = snap.docs.map(doc => {
+    const d = doc.data() || {};
+    return {
+      id: doc.id,
+      title: d.title || '',
+      content: d.content || '',
+      email: d.email || '',
+      status: d.status || 'new',
+      memo: d.memo || '',
+      source: d.source || '',
+      createdAt: d.createdAt?.toDate?.()?.toISOString() || null,
+      resolvedAt: d.resolvedAt?.toDate?.()?.toISOString() || null
+    };
+  });
+  return { ok: true, items, newCount: items.filter(x => x.status === 'new').length };
+});
+
+exports.updateAssifitInquiryStatus = onCall({ region: 'asia-northeast3' }, async (request) => {
+  requirePurchaseAdmin(request);
+  const id = String(request.data?.id || '').trim();
+  const status = String(request.data?.status || '').trim();
+  if (!id || !/^[A-Za-z0-9]{6,40}$/.test(id)) throw new HttpsError('invalid-argument', '문의 번호가 올바르지 않습니다.');
+  if (status !== 'new' && status !== 'resolved') throw new HttpsError('invalid-argument', '상태 값이 올바르지 않습니다.');
+  const patch = { status, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
+  if (status === 'resolved') {
+    patch.resolvedAt = admin.firestore.FieldValue.serverTimestamp();
+    patch.resolvedBy = String(request.auth?.token?.email || '');
+  } else {
+    patch.resolvedAt = null;
+    patch.resolvedBy = null;
+  }
+  if (request.data?.memo !== undefined) patch.memo = String(request.data.memo || '').trim().slice(0, 1000);
+  await admin.firestore().collection(INQUIRY_COLLECTION).doc(id).update(patch);
+  return { ok: true, id, status };
 });
