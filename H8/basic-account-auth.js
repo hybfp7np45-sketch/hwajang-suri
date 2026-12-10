@@ -11,7 +11,7 @@ function boot(){
  const setMode=m=>{mode=m;nameWrap.hidden=m!=='signup';root.querySelector('#authSubmit').disabled=false;root.querySelector('#entitlementBox').hidden=true;msg.textContent='';root.querySelector('#authSubmit').textContent=m==='signup'?'회원가입':'로그인';};
  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
  const ensure=()=>{if(!firebase.apps.length)firebase.initializeApp(CFG);return firebase.auth();};
- const openHome=()=>{msg.textContent='';root.hidden=true;document.documentElement.dataset.assifitPurchase='verified';window.assifitBasicShared?.load?.();};
+ const openHome=()=>{msg.textContent='';root.hidden=true;document.documentElement.dataset.assifitPurchase='verified';const cloud=document.getElementById('asfCloud');if(cloud){cloud.textContent='계정 전환';cloud.onclick=()=>ensure().signOut();}window.assifitBasicShared?.load?.();};
  const entitlement=async()=>{const r=await call('getAssifitBasicEntitlement')();return r.data?.active===true;};
  const showEntitlement=()=>{root.querySelector('#entitlementBox').hidden=false;root.querySelector('#authSubmit').disabled=true;msg.textContent='';};
  root.querySelector('#asfAuthForm').onsubmit=async e=>{e.preventDefault();msg.textContent='처리 중입니다…';try{const auth=ensure();if(mode==='signup'){const c=await auth.createUserWithEmailAndPassword(asfEmail.value,asfPassword.value);if(asfName.value)await c.user.updateProfile({displayName:asfName.value});}else await auth.signInWithEmailAndPassword(asfEmail.value,asfPassword.value);if(await entitlement())openHome();else showEntitlement();}catch(err){msg.textContent=err.message||'로그인에 실패했습니다.';}};
