@@ -41,14 +41,15 @@
   };
   let last='';
   const save=async()=>{
-    const info=codeInfo();if(!info?.code||!deviceId()||!window.firebase?.app)return;
+    const user=window.firebase?.auth?.()?.currentUser;
+    const info=codeInfo();if((!user&&!info?.code)||!deviceId()||!window.firebase?.app)return;
     const state=selectedState(), stamp=stateHash(state);if(stamp===last)return;last=stamp;
-    try{await firebase.app().functions('asia-northeast3').httpsCallable('setAssifitBasicSharedState')({code:info.code,deviceId:deviceId(),state});}catch(e){console.warn('베이직 공유 설정 저장 실패',e);}
+    try{const fn=user?'setAssifitBasicSharedStateByUser':'setAssifitBasicSharedState';const payload=user?{state}:{code:info.code,deviceId:deviceId(),state};await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);}catch(e){console.warn('베이직 공유 설정 저장 실패',e);}
   };
   const load=async()=>{
-    const info=codeInfo();if(!info?.code||!deviceId()||!window.firebase?.app)return;
+    const user=window.firebase?.auth?.()?.currentUser;const info=codeInfo();if((!user&&!info?.code)||!deviceId()||!window.firebase?.app)return;
     try{
-      const r=await firebase.app().functions('asia-northeast3').httpsCallable('getAssifitBasicSharedState')({code:info.code,deviceId:deviceId()});
+      const fn=user?'getAssifitBasicSharedStateByUser':'getAssifitBasicSharedState';const payload=user?{}:{code:info.code,deviceId:deviceId()};const r=await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);
       const s=r.data?.state||{};if(Object.keys(s).length){
         const changed=applyState(s);last=stateHash(selectedState());
         if(changed&&document.getElementById('homeDocuments')){
