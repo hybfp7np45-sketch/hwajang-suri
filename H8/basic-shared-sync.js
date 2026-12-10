@@ -1,15 +1,60 @@
-[eval]:1
-process.stdout.write(require('fs').readFileSync(H8/basic-shared-sync.js,'utf8'))
-                                                ^
-
-ReferenceError: H8 is not defined
-    at [eval]:1:49
-    at runScriptInThisContext (node:internal/vm:219:10)
-    at node:internal/process/execution:451:12
-    at [eval]-wrapper:6:24
-    at runScriptInContext (node:internal/process/execution:449:60)
-    at evalFunction (node:internal/process/execution:283:30)
-    at evalTypeScript (node:internal/process/execution:295:3)
-    at node:internal/main/eval_string:71:3
-
-Node.js v24.22.3
+/* AssiFit Basic shared settings: no photos, customers, reservations, signed consent records, or files. */
+(function(){
+  'use strict';
+  const PURCHASE_KEY='assifit.general.purchase.v1';
+  const PALETTE_KEY='suri.L2.myPalette.v1';
+  const COMBOS_KEY='hwajang-suri-h3-document-combinations-v1';
+  const stateHash=v=>{try{return JSON.stringify(v)}catch(_){return ''}};
+  const readJson=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v}catch(_){return null}};
+  const simpleValue=v=>{const raw=stateHash(v);return raw&&raw.length<100000&&!/data:|base64|blob|ArrayBuffer/i.test(raw)?v:null};
+  const codeInfo=()=>{try{return JSON.parse(localStorage.getItem(PURCHASE_KEY)||'null')}catch(_){return null}};
+  const deviceId=()=>localStorage.getItem('assifit.general.deviceId')||'';
+  const selectedState=()=>{
+    const browSettings={},lipSettings={};
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);if(!key)continue;
+      if(key===PALETTE_KEY||key===COMBOS_KEY||/assifit\.general\.deviceId|assifit\.general\.purchase/i.test(key))continue;
+      if(!/(brow|eyebrow)/i.test(key)&&!/(^|[._-])lip([._-]|$)/i.test(key))continue;
+      const value=simpleValue(readJson(key));if(value===null)continue;
+      if(/(brow|eyebrow)/i.test(key))browSettings[key]=value;else lipSettings[key]=value;
+    }
+    return {palette:simpleValue(readJson(PALETTE_KEY)),combinations:simpleValue(readJson(COMBOS_KEY)),browSettings,lipSettings};
+  };
+  const applyState=s=>{
+    let changed=false;
+    const put=(key,value)=>{const next=JSON.stringify(value);if(localStorage.getItem(key)===next)return;localStorage.setItem(key,next);changed=true;};
+    if(s?.palette!==null&&s?.palette!==undefined)put(PALETTE_KEY,s.palette);
+    if(s?.combinations!==null&&s?.combinations!==undefined)put(COMBOS_KEY,s.combinations);
+    for(const [k,v] of Object.entries(s?.browSettings||{}))put(k,v);
+    for(const [k,v] of Object.entries(s?.lipSettings||{}))put(k,v);
+    return changed;
+  };
+  let last='';
+  const save=async()=>{
+    const info=codeInfo();if(!info?.code||!deviceId()||!window.firebase?.app)return;
+    const state=selectedState(), stamp=stateHash(state);if(stamp===last)return;last=stamp;
+    try{await firebase.app().functions('asia-northeast3').httpsCallable('setAssifitBasicSharedState')({code:info.code,deviceId:deviceId(),state});}catch(e){console.warn('베이직 공유 설정 저장 실패',e);}
+  };
+  const load=async()=>{
+    const info=codeInfo();if(!info?.code||!deviceId()||!window.firebase?.app)return;
+    try{
+      const r=await firebase.app().functions('asia-northeast3').httpsCallable('getAssifitBasicSharedState')({code:info.code,deviceId:deviceId()});
+      const s=r.data?.state||{};if(Object.keys(s).length){
+        const changed=applyState(s);last=stateHash(selectedState());
+        if(changed&&document.getElementById('homeDocuments')){
+          const refreshKey='assifit.basic.shared-home-refresh',stamp=last;
+          if(sessionStorage.getItem(refreshKey)!==stamp){sessionStorage.setItem(refreshKey,stamp);location.reload();}
+        }
+      }
+      else await save();
+    }catch(e){console.warn('베이직 공유 설정 불러오기 실패',e);}
+  };
+  function install(){
+    const native=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){native.call(this,k,v);if(this===localStorage&&(/brow|eyebrow|lip|palette|combination/i.test(k)))setTimeout(save,400);};
+    window.addEventListener('storage',()=>setTimeout(save,100));
+    load();setInterval(save,3000);
+    window.assifitBasicShared={save,load};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
