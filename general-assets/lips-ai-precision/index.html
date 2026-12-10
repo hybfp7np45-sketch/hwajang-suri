@@ -209,6 +209,7 @@ button{touch-action:manipulation}
 #blendSaveRow button#blendSavePalette:disabled{opacity:.42}
 #blendSaveEditor{display:flex;gap:6px;align-items:center;background:#f9edf3;border-radius:12px;padding:6px 8px}
 #blendSaveEditor input{flex:1;min-width:0;padding:7px 9px;border:1px solid #e7c9d8;border-radius:9px;background:#fff;color:#7f5165;font-size:12px}
+#blendSaveEditor input:focus{outline:2px solid #e2a9c1;outline-offset:1px;border-color:#dfa8c0}
 #blendSaveEditor button{padding:6px 11px!important;font-size:12px!important;border-radius:10px!important}
 .mix-info{margin:0;padding:0 16px 8px;font-size:10px;line-height:1.45;color:#b0768f}
 .mix-info b{font-weight:700;color:#a75f81}
@@ -253,12 +254,17 @@ function render(){
   const mix=mixRecipeText(myColors[i]);if(mix)button.title=name+' · '+mix;
   button.onclick=()=>{if(suppressPaletteClick)return;pushLipUndo();selected[group]=i;lipState.applied[group]=color;
    colors.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
-   button.setAttribute('aria-pressed','true');paintLips()};
+   button.setAttribute('aria-pressed','true');paintLips();syncMixInfo()};
   installPaletteReorder(button,i);colors.append(button);
  });colors.scrollLeft=left;
+ syncMixInfo();
+}
+function syncMixInfo(){
  const chosen=selected[group]>=0?myColors[selected[group]]:null,mixText=chosen?mixRecipeText(chosen):'';
  const info=$('mixInfo');info.hidden=!mixText;
- if(mixText){info.replaceChildren();const label=document.createElement('b');label.textContent=chosen.name;info.append(label,document.createTextNode(' · '+mixText+' · '+chosen.hex))}
+ if(!mixText){info.replaceChildren();return}
+ info.replaceChildren();const label=document.createElement('b');label.textContent=chosen.name;
+ info.append(label,document.createTextNode(' · '+mixText+' · '+chosen.hex));
 }
 function mixRecipeText(item){
  if(!item||!Array.isArray(item.blend)||!item.blend.length)return '';
