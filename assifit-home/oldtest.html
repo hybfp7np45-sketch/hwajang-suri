@@ -13,5 +13,5 @@
 <form id="inquiryForm"><label>문의 제목<input required placeholder="문의 제목을 입력해 주세요."></label><label>문의 내용<textarea required rows="5" placeholder="사용 중인 기기와 상황을 자세히 적어 주세요."></textarea></label><button type="submit">비공개 문의 남기기</button><small id="inquiryNotice">로그인과 서버 연결 후 문의가 안전하게 저장됩니다.</small></form></div>
 <div class="support-chat"><h3>AI 답변 챗봇</h3><p>Q&amp;A에서 찾지 못한 질문을 AI에게 물어보세요.</p><button id="chatbotStart" type="button">챗봇상담 시작하기</button><div id="chatbotPanel" hidden>AI 챗봇을 준비 중입니다. 챗봇으로 해결되지 않으면 위 비공개 문의를 이용해 주세요.</div></div>
 <script>document.getElementById('inquiryForm').onsubmit=e=>{e.preventDefault();document.getElementById('inquiryNotice').textContent='문의 저장 기능을 준비 중입니다. 현재는 화면만 만들어진 상태입니다.'};document.getElementById('chatbotStart').onclick=()=>document.getElementById('chatbotPanel').hidden=false;</script>
-<script src="../assifit-support.js?v=support1" defer></script>
+<script src="../assifit-support.js?v=support2" defer></script>
 </body></html>

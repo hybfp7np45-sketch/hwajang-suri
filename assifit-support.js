@@ -393,6 +393,7 @@
   function bindInquiry() {
     var form = document.getElementById('inquiryForm');
     if (!form) return;
+    form.noValidate = true;                 /* 브라우저 기본 검증 대신 한국어 안내를 씁니다 */
     ensureEmailField(form);
     ensureHoneypot(form);
     form.onsubmit = submitInquiry;          /* 기존 인라인 onsubmit 덮어쓰기 */
