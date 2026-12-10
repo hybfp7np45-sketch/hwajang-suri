@@ -15,6 +15,7 @@ function makeField(f){
 }
 for(const f of [...M.common,...config.customer])byId('customerFields').append(makeField(f));
 for(const f of config.practitioner)byId('practitionerFields').append(makeField(f));
+try{const consultSummary=localStorage.getItem('assifit_latest_consult_summary')||'';if(consultSummary){const target=byId('practitionerFields').querySelector('textarea')||byId('practitionerFields').querySelector('input[type=text]');if(target){target.value=target.value?target.value+'\n'+consultSummary:consultSummary;target.dispatchEvent(new Event('input',{bubbles:true}));}}}catch(_){ }
 const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
 const part=t=>parts.find(p=>p.type===t).value;form.elements.namedItem('date').value=`${part('year')}-${part('month')}-${part('day')}`;
 function data(){const values={};for(const f of allFields){const controls=[...form.querySelectorAll(`[name="${f.id}"]`)];values[f.id]=f.kind==='multi'?controls.filter(x=>x.checked).map(x=>x.value):f.kind==='radio'?(controls.find(x=>x.checked)?.value||''):(controls[0]?.value||'').trim();}return values;}
