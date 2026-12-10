@@ -23,10 +23,20 @@
   const applyState=s=>{
     let changed=false;
     const put=(key,value)=>{const next=JSON.stringify(value);if(localStorage.getItem(key)===next)return;localStorage.setItem(key,next);changed=true;};
-    if(s?.palette!==null&&s?.palette!==undefined)put(PALETTE_KEY,s.palette);
-    if(s?.combinations!==null&&s?.combinations!==undefined)put(COMBOS_KEY,s.combinations);
-    for(const [k,v] of Object.entries(s?.browSettings||{}))put(k,v);
-    for(const [k,v] of Object.entries(s?.lipSettings||{}))put(k,v);
+    const remove=k=>{if(localStorage.getItem(k)===null)return;localStorage.removeItem(k);changed=true;};
+    if(s?.palette===null)remove(PALETTE_KEY);else if(s?.palette!==undefined)put(PALETTE_KEY,s.palette);
+    if(s?.combinations===null)remove(COMBOS_KEY);else if(s?.combinations!==undefined)put(COMBOS_KEY,s.combinations);
+    const syncSettings=(remote,kind)=>{
+      const incoming=remote&&typeof remote==='object'?remote:{};
+      for(const [k,v] of Object.entries(incoming))put(k,v);
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);if(!k)continue;
+        const isKind=kind==='brow'?/(brow|eyebrow)/i.test(k):/(^|[._-])lip([._-]|$)/i.test(k);
+        if(isKind&&!Object.prototype.hasOwnProperty.call(incoming,k))remove(k);
+      }
+    };
+    syncSettings(s?.browSettings,'brow');
+    syncSettings(s?.lipSettings,'lip');
     return changed;
   };
   let last='';
@@ -51,7 +61,9 @@
   };
   function install(){
     const native=Storage.prototype.setItem;
+    const nativeRemove=Storage.prototype.removeItem;
     Storage.prototype.setItem=function(k,v){native.call(this,k,v);if(this===localStorage&&(/brow|eyebrow|lip|palette|combination/i.test(k)))setTimeout(save,400);};
+    Storage.prototype.removeItem=function(k){nativeRemove.call(this,k);if(this===localStorage&&(/brow|eyebrow|lip|palette|combination/i.test(k)))setTimeout(save,0);};
     window.addEventListener('storage',()=>setTimeout(save,100));
     load();setInterval(save,3000);
     window.assifitBasicShared={save,load};
