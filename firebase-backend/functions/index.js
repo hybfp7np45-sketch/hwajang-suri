@@ -367,3 +367,29 @@ exports.addAssifitDeviceChange = onCall({ region: 'asia-northeast3' }, async (re
   await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ maxDeviceChanges: admin.firestore.FieldValue.increment(1) });
   return { ok: true };
 });
+
+
+function requireBasicAccount(request) {
+  if (!request.auth?.uid) throw new HttpsError('unauthenticated', '이메일 로그인 후 이용해 주세요.');
+  return request.auth.uid;
+}
+const BASIC_ENTITLEMENT_COLLECTION = 'assifitBasicEntitlements';
+exports.getAssifitBasicEntitlement = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const uid = requireBasicAccount(request);
+  const snap = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
+  return { active: snap.exists && snap.data()?.active === true, uid };
+});
+exports.redeemAssifitGiftCode = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const uid = requireBasicAccount(request), code = normalizePurchaseCode(request.data?.code);
+  if (!code) throw new HttpsError('invalid-argument', '선물코드를 입력해 주세요.');
+  const codeRef = admin.firestore().collection(PURCHASE_COLLECTION).doc(code);
+  const entitlementRef = admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+  return admin.firestore().runTransaction(async tx => {
+    const codeSnap = await tx.get(codeRef), entitlementSnap = await tx.get(entitlementRef);
+    if (!codeSnap.exists || codeSnap.data()?.active !== true) throw new HttpsError('not-found', '유효하지 않거나 이미 사용된 선물코드입니다.');
+    if (entitlementSnap.exists && entitlementSnap.data()?.active === true) return { active: true, status: 'already-owned' };
+    tx.set(entitlementRef, { active: true, source: 'gift', giftCode: code, uid, grantedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    tx.update(codeRef, { active: false, redeemedByUid: uid, redeemedAt: admin.firestore.FieldValue.serverTimestamp() });
+    return { active: true, status: 'redeemed' };
+  });
+});
