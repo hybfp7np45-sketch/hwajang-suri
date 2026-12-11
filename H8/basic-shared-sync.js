@@ -4,11 +4,15 @@
   const PURCHASE_KEY='assifit.general.purchase.v1';
   const PALETTE_KEY='suri.L2.myPalette.v1';
   const COMBOS_KEY='hwajang-suri-h3-document-combinations-v1';
+  const nativeSetItem=Storage.prototype.setItem;
+  const nativeRemoveItem=Storage.prototype.removeItem;
   const stateHash=v=>{try{return JSON.stringify(v)}catch(_){return ''}};
   const readJson=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v}catch(_){return null}};
   const simpleValue=v=>{const raw=stateHash(v);return raw&&raw.length<100000&&!/data:|base64|blob|ArrayBuffer/i.test(raw)?v:null};
   const codeInfo=()=>{try{return JSON.parse(localStorage.getItem(PURCHASE_KEY)||'null')}catch(_){return null}};
   const deviceId=()=>localStorage.getItem('assifit.general.deviceId')||'';
+  const isBlank=v=>v===null||v===undefined||(typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)||(typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===0);
+  const hasData=v=>!isBlank(v);
   const selectedState=()=>{
     const browSettings={},lipSettings={};
     for(let i=0;i<localStorage.length;i++){
@@ -20,54 +24,142 @@
     }
     return {palette:simpleValue(readJson(PALETTE_KEY)),combinations:simpleValue(readJson(COMBOS_KEY)),browSettings,lipSettings};
   };
+  const isStateEmpty=state=>!state.combinations&&!state.palette&&Object.keys(state.browSettings||{}).length===0&&Object.keys(state.lipSettings||{}).length===0;
+  /* 최초 서버 불러오기가 끝나기 전에는 절대 저장하지 않는다(빈 기기가 서버 값을 null로 덮어쓰는 사고 방지). */
+  let initialLoadDone=false;
+  let needsPush=false;
+  let loading=false;
+  let last='';
+  let retryAt=0;
+  let serverState=null;
+  let lastFetchAt=0;
+  const pendingDeletes=new Set();
+  /* 서버 값 적용: 서버가 비어 있으면 이 기기의 데이터를 지우지 않고 그대로 살려 둔다. */
   const applyState=s=>{
-    let changed=false;
-    const put=(key,value)=>{const next=JSON.stringify(value);if(localStorage.getItem(key)===next)return;localStorage.setItem(key,next);changed=true;};
-    const remove=k=>{if(localStorage.getItem(k)===null)return;localStorage.removeItem(k);changed=true;};
-    if(s?.palette===null)remove(PALETTE_KEY);else if(s?.palette!==undefined)put(PALETTE_KEY,s.palette);
-    if(s?.combinations===null)remove(COMBOS_KEY);else if(s?.combinations!==undefined)put(COMBOS_KEY,s.combinations);
+    let changed=false,keepLocal=false;
+    const put=(key,value)=>{const next=JSON.stringify(value);if(localStorage.getItem(key)===next)return;nativeSetItem.call(localStorage,key,next);changed=true;};
+    const remove=k=>{if(localStorage.getItem(k)===null)return;nativeRemoveItem.call(localStorage,k);changed=true;};
+    const slot=(key,incoming)=>{
+      if(incoming===undefined)return;
+      if(isBlank(incoming)){
+        if(localStorage.getItem(key)===null)return;
+        if(hasData(readJson(key))){keepLocal=true;return;}
+        remove(key);return;
+      }
+      put(key,incoming);
+    };
+    slot(PALETTE_KEY,s&&s.palette);
+    slot(COMBOS_KEY,s&&s.combinations);
     const syncSettings=(remote,kind)=>{
-      const incoming=remote&&typeof remote==='object'?remote:{};
-      for(const [k,v] of Object.entries(incoming))put(k,v);
-      for(let i=0;i<localStorage.length;i++){
-        const k=localStorage.key(i);if(!k)continue;
-        const isKind=kind==='brow'?/(brow|eyebrow)/i.test(k):/(^|[._-])lip([._-]|$)/i.test(k);
-        if(isKind&&!Object.prototype.hasOwnProperty.call(incoming,k))remove(k);
+      const incoming=remote&&typeof remote==='object'&&Object.keys(remote).length?remote:null;
+      const isKind=kind==='brow'?k=>/(brow|eyebrow)/i.test(k):k=>/(^|[._-])lip([._-]|$)/i.test(k);
+      const localKeys=[];
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!isKind(k))continue;localKeys.push(k);}
+      if(incoming)for(const [k,v] of Object.entries(incoming))slot(k,v);
+      for(const k of localKeys){
+        if(incoming&&Object.prototype.hasOwnProperty.call(incoming,k))continue;
+        if(!incoming){if(hasData(readJson(k)))keepLocal=true;continue;}
+        remove(k);
       }
     };
-    syncSettings(s?.browSettings,'brow');
-    syncSettings(s?.lipSettings,'lip');
-    return changed;
+    syncSettings(s&&s.browSettings,'brow');
+    syncSettings(s&&s.lipSettings,'lip');
+    return {changed,keepLocal};
   };
-  let last='';
+  /* 올릴 값: 이 기기에 없는 항목은 마지막으로 받은 서버 값을 그대로 다시 올린다(모르는 값을 null로 지우지 않음). */
+  const buildState=()=>{
+    const local=selectedState();
+    const server=serverState&&typeof serverState==='object'?serverState:{};
+    const out={palette:local.palette,combinations:local.combinations,browSettings:local.browSettings,lipSettings:local.lipSettings};
+    const fillSlot=(key,name)=>{if(isBlank(out[name])&&!pendingDeletes.has(key)&&hasData(server[name]))out[name]=server[name];};
+    fillSlot(PALETTE_KEY,'palette');
+    fillSlot(COMBOS_KEY,'combinations');
+    const fillSettings=name=>{
+      const remote=server[name];if(!remote||typeof remote!=='object')return;
+      for(const [k,v] of Object.entries(remote)){
+        if(Object.prototype.hasOwnProperty.call(out[name],k))continue;
+        if(pendingDeletes.has(k))continue;
+        out[name][k]=v;
+      }
+    };
+    fillSettings('browSettings');
+    fillSettings('lipSettings');
+    return out;
+  };
   const save=async()=>{
+    if(!initialLoadDone||loading)return;
+    if(Date.now()<retryAt)return;
     const user=window.firebase?.auth?.()?.currentUser;
     const info=codeInfo();if((user?false:(!info?.code||!deviceId()))||!window.firebase?.app)return;
-    const state=selectedState(), stamp=stateHash(state);if(stamp===last)return;last=stamp;
-    try{const fn=user?'setAssifitBasicSharedStateByUser':'setAssifitBasicSharedState';const payload=user?{state}:{code:info.code,deviceId:deviceId(),state};await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);}catch(e){console.warn('베이직 공유 설정 저장 실패',e);}
-  };
-  const load=async()=>{
-    const user=window.firebase?.auth?.()?.currentUser;const info=codeInfo();if((user?false:(!info?.code||!deviceId()))||!window.firebase?.app)return;
+    const local=selectedState();
+    if(isStateEmpty(local)&&pendingDeletes.size===0){needsPush=false;last=stateHash(local);return;}
+    const state=buildState(),stamp=stateHash(state);
+    if(stamp===last&&!needsPush)return;
+    last=stamp;needsPush=false;
     try{
-      const fn=user?'getAssifitBasicSharedStateByUser':'getAssifitBasicSharedState';const payload=user?{}:{code:info.code,deviceId:deviceId()};const r=await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);
-      const s=r.data?.state||{};if(Object.keys(s).length){
-        const changed=applyState(s);last=stateHash(selectedState());
-        if(changed&&document.getElementById('homeDocuments')){
-          const refreshKey='assifit.basic.shared-home-refresh',stamp=last;
-          if(sessionStorage.getItem(refreshKey)!==stamp){sessionStorage.setItem(refreshKey,stamp);location.reload();}
+      const fn=user?'setAssifitBasicSharedStateByUser':'setAssifitBasicSharedState';
+      const payload=user?{state}:{code:info.code,deviceId:deviceId(),state};
+      await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);
+      serverState=state;lastFetchAt=Date.now();pendingDeletes.clear();retryAt=0;
+    }catch(e){console.warn('베이직 공유 설정 저장 실패',e);needsPush=true;retryAt=Date.now()+15000;}
+  };
+  const fetchState=async()=>{
+    const user=window.firebase?.auth?.()?.currentUser;
+    const info=codeInfo();
+    if((user?false:(!info?.code||!deviceId()))||!window.firebase?.app)return null;
+    const fn=user?'getAssifitBasicSharedStateByUser':'getAssifitBasicSharedState';
+    const payload=user?{}:{code:info.code,deviceId:deviceId()};
+    const r=await firebase.app().functions('asia-northeast3').httpsCallable(fn)(payload);
+    return r.data?.state&&typeof r.data.state==='object'?r.data.state:{};
+  };
+  const permanentError=e=>/permission-denied|unauthenticated|not-found|invalid-argument|failed-precondition|resource-exhausted/.test(String(e?.code||''));
+  const loadOnce=async()=>{
+    if(loading)return;
+    loading=true;
+    try{
+      let state,attempts=0;const delays=[4000,10000,25000];
+      for(;;){
+        try{state=await fetchState();break;}
+        catch(e){
+          console.warn('베이직 공유 설정 불러오기 실패',e);
+          if(permanentError(e)||attempts>=delays.length)break;
+          await new Promise(r=>setTimeout(r,delays[attempts]));attempts++;
         }
       }
-      else await save();
+      if(state===null||state===undefined)return;
+      serverState=state;lastFetchAt=Date.now();
+      const applied=applyState(state);
+      last=stateHash(selectedState());
+      const serverHasData=hasData(state.palette)||hasData(state.combinations)
+        ||Object.keys(state.browSettings&&typeof state.browSettings==='object'?state.browSettings:{}).length>0
+        ||Object.keys(state.lipSettings&&typeof state.lipSettings==='object'?state.lipSettings:{}).length>0;
+      if(applied.keepLocal||(!serverHasData&&!isStateEmpty(selectedState())))needsPush=true;
+      if(applied.changed&&document.getElementById('homeDocuments')){
+        const refreshKey='assifit.basic.shared-home-refresh',stamp=last;
+        if(sessionStorage.getItem(refreshKey)!==stamp){sessionStorage.setItem(refreshKey,stamp);location.reload();}
+      }
     }catch(e){console.warn('베이직 공유 설정 불러오기 실패',e);}
+    finally{loading=false;initialLoadDone=true;if(needsPush)setTimeout(save,0);}
   };
+  let loadChain=Promise.resolve();
+  const load=()=>{loadChain=loadChain.then(loadOnce,loadOnce);return loadChain;};
   function install(){
-    const native=Storage.prototype.setItem;
-    const nativeRemove=Storage.prototype.removeItem;
-    Storage.prototype.setItem=function(k,v){native.call(this,k,v);if(this===localStorage&&(/brow|eyebrow|lip|palette|combination/i.test(k)))setTimeout(save,400);};
-    Storage.prototype.removeItem=function(k){nativeRemove.call(this,k);if(this===localStorage&&(/brow|eyebrow|lip|palette|combination/i.test(k)))setTimeout(save,0);};
+    Storage.prototype.setItem=function(k,v){
+      nativeSetItem.call(this,k,v);
+      if(this!==localStorage)return;
+      if(!/brow|eyebrow|lip|palette|combination/i.test(k))return;
+      pendingDeletes.delete(k);setTimeout(save,400);
+    };
+    Storage.prototype.removeItem=function(k){
+      nativeRemoveItem.call(this,k);
+      if(this!==localStorage)return;
+      if(!/brow|eyebrow|lip|palette|combination/i.test(k))return;
+      if(initialLoadDone)pendingDeletes.add(k);
+      setTimeout(save,0);
+    };
     window.addEventListener('storage',()=>setTimeout(save,100));
     load();setInterval(save,3000);
-    window.assifitBasicShared={save,load};
+    window.assifitBasicShared={save,load,get ready(){return initialLoadDone;}};
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
