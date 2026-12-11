@@ -22,7 +22,7 @@ function syncConsultButton(){
   btn.style.color=readyToMove?'#1f7a5c':'#2c7da4';
   btn.style.border='1px solid '+(readyToMove?'#a8dfc9':'#cce5f2');
 }
-btn.style.cssText='position:static;z-index:auto;flex:0 0 auto;border:1px solid #cce5f2;background:#eef7fc;color:#2c7da4;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:700;white-space:nowrap;margin:0;cursor:pointer';
+btn.style.cssText='position:static;z-index:auto;flex:0 0 auto;border:1px solid #cce5f2;background:#eef7fc;color:#2c7da4;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:700;white-space:nowrap;margin:0;cursor:pointer;touch-action:manipulation';
 btn.onclick=()=>{if(!readyToMove){save();readyToMove=true;syncConsultButton();}else{location.href='/hwajang-suri/H3/chart.html';}};
 syncConsultButton();
 const saveButton=document.querySelector('#save');

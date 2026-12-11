@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><base href="../19-49/"><script src="direct-hair.js"></script><script src="tail-skin.js"></script><script src="brow-refinement.js?v=1"></script><script src="skin-edge24.js?v=24"></script><script src="skin-detail22.js?v=22"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>화장수리 · 눈썹 v20.7 · 점 10개</title><style>
+<!doctype html><html lang="ko"><head><base href="../19-49/"><script src="direct-hair.js"></script><script src="tail-skin.js"></script><script src="brow-refinement.js?v=1"></script><script src="skin-edge24.js?v=24"></script><script src="skin-detail22.js?v=22"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><title>화장수리 · 눈썹 v20.7 · 점 10개</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;background:#fff;color:#262124}button{font:inherit}#app{height:100dvh;display:grid;grid-template-rows:58px minmax(0,1fr) 76px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{display:flex;align-items:center;gap:9px;padding:8px 13px;border-bottom:1px solid #f1e8eb;background:#fff;z-index:40}.tool{width:42px;height:42px;border:0;border-radius:13px;background:#eef9fe;color:#72c7f2;display:grid;place-items:center;padding:0}.tool svg{width:24px;height:24px;display:block;fill:none;stroke:#72c7f2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.save{margin-left:auto;color:#72c7f2}
 main{position:relative;min-height:0;background:#faf7f8;overflow:hidden;display:flex;justify-content:center;align-items:center;padding:8px;touch-action:none;overscroll-behavior:none}.stage{position:relative;width:min(calc(100vw - 16px),calc((100dvh - 140px)*.8));height:auto;aspect-ratio:4/5;max-height:100%;overflow:hidden;background:#eee8ea;border-radius:18px;touch-action:none}.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none;-webkit-user-drag:none}.existing-brow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#9d9095;font-size:14px;z-index:2;pointer-events:none}
@@ -142,17 +142,35 @@ nav{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid #f0e6e
 .designrail .design-card.suri-signature{background:#eff9ff;border-color:#98cfea;color:#244d64}
 .designrail .design-card.suri-signature.sel{background:#dff2fd;border-color:#72b5dc;box-shadow:inset 0 0 0 1px #72b5dc}
 </style><style id="ios-touch-zoom-guard">
-/* Rapid taps on the arrow pad must not become a double-tap zoom. touch-action does
-   that without cancelling touchend, so every tap still produces its click. */
-html,body,#app,main,header,header *,.editbar,.editbar *,.nudge,.nudge *,#bottomControls,#bottomControls *,.colorbar,.colorbar *,.sheet,.sheet *,button,[role="button"]{touch-action:manipulation}
+/* Rapid taps anywhere in the app chrome must not become a double-tap zoom. touch-action
+   covers the normal case without touching touchend; the script at the end of the page
+   cancels the second tap only in empty space for the WebKit builds that ignore it. */
+html,body,#app,#app *,body>*,button,[role="button"]{touch-action:manipulation}
 /* Keep canvas manipulation gestures disabled while editing. */
-.stage,.world,.brow,.rh,.edit-guide-line{touch-action:none}
-.layers .layerrow{touch-action:pan-y}
+.stage,main .stage,#stage,.world,.brow,.rh,.edit-guide-line,.edit-guide-line *,.dg-handle{touch-action:none!important}
+.layers,.layers .layerrow{touch-action:pan-y!important}
+.rail,.designrail,.colors{touch-action:pan-x!important}
+input[type=range]{touch-action:pan-x!important}
+</style><style id="guide-lines-v208">
+/* v20.7 guide lines: 50% thicker than before (review-fixes.css pins .6px/.42px, so !important),
+   and added lines cycle through visible pastels. */
+#editGuideLayer .edit-guide-line.v{width:.85px!important;transform:translateX(-.425px)!important}
+#editGuideLayer .edit-guide-line.h{height:.85px!important;transform:translateY(-.425px)!important}
+/* Selection is an outline only, so a line keeps its own pastel color (inline background wins). */
+#editGuideLayer .edit-guide-line.selected{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 4px rgba(0,0,0,.45)!important;z-index:2}
+/* Diagonal guide: white dashed line that pivots around the fixed nostril point. */
+.edit-guide-line.dg{position:absolute;inset:0;width:100%;height:100%;background:none!important;pointer-events:none;touch-action:none;z-index:1}
+.edit-guide-line.dg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;touch-action:none}
+.edit-guide-line.dg .dg-hit{fill:none;pointer-events:stroke;cursor:move;-webkit-tap-highlight-color:transparent}
+.edit-guide-line.dg .dg-vis{fill:none;pointer-events:none}
+.edit-guide-line.dg .dg-handle{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.55);box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:3;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.35)}
+.edit-guide-line.dg.selected .dg-vis{stroke-width:1.4px}
+.edit-guide-line.dg.selected .dg-handle{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 1px 4px rgba(0,0,0,.45)}
 </style></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
 <form><label for="newDesignName" id="newDesignLabel">내 디자인 이름</label>
 <input id="newDesignName" required maxlength="40" autocomplete="off" placeholder="예: 화장수리 시그니처">
 <div class="actions"><button type="button" id="cancelDesign">취소</button><button type="submit">추가</button></div></form>
-</dialog><div id="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='https://hybfp7np45-sketch.github.io/hwajang-suri/HH2/'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="cam" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="gallery" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button><input id="galIn" type="file" accept="image/*" hidden></header><div id="pickmenu" style="display:none;position:fixed;inset:0;background:#0005;z-index:999998;align-items:flex-end"><div style="width:100%;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:9px"><button id="pickPhotos" style="height:50px;border:0;border-radius:13px;background:#fff1f5;font-weight:700">사진 불러오기</button><button id="pickFiles" style="height:50px;border:0;border-radius:13px;background:#f6f3f4;font-weight:700">파일 불러오기</button><button id="pickCancel" style="height:44px;border:0;background:#fff;color:#777">취소</button></div></div><input id="fileIn" type="file" accept="image/*" hidden><main><div class="stage" id="stage"><div class="world" id="world"><img class="photo" id="photo" draggable="false"><canvas class="existing-brow" id="existingBrow"></canvas></div><div class="edit-guide-layer" id="editGuideLayer"></div><div id="guideActions" role="group" aria-label="가이드선 편집" hidden><button type="button" data-action="delete">삭제하기</button><button type="button" data-action="add">선 추가</button><button type="button" data-action="mirror">반전 복사</button></div><div class="empty" id="empty">사진을 촬영하거나<br>사진을 불러오세요</div></div><template id="browTemplate"><svg viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg"><g fill="#735b54" opacity=".62"><path d="M261,285 L254,286 L252,288 L255,289 Z"/><path d="M241,282 L239,287 L242,285 Z"/><path d="M357,220 L362,221 L362,219 Z"/><path d="M479,141 L480,147 L482,148 L482,144 Z"/><path d="M591,131 L585,144 L583,154 L584,158 L581,163 L581,171 L582,162 L584,162 L585,174 L586,151 L592,134 Z"/><path d="M581,108 L579,110 L572,135 L572,167 L577,131 L582,119 Z"/><path d="M572,94 L569,96 L565,110 L561,114 L563,117 L561,118 L559,124 L558,150 L559,161 L562,169 L564,125 L571,104 Z"/><path d="M515,58 L523,72 L529,89 L532,116 L532,137 L534,143 L533,148 L536,153 L535,155 L537,161 L539,162 L540,134 L545,120 L548,159 L552,170 L549,110 L563,86 L568,81 L565,80 L559,86 L558,85 L552,97 L549,94 L544,76 L539,70 L545,97 L545,109 L537,130 L535,104 L531,88 L532,84 L525,67 L521,64 L520,58 L520,64 Z"/><path d="M93,183 L126,166 L134,166 L135,164 L138,165 L139,163 L161,160 L165,158 L182,157 L156,157 L155,155 L160,152 L190,145 L197,148 L211,142 L204,143 L200,146 L182,145 L165,147 L146,152 L131,159 L129,158 L144,149 L156,145 L165,144 L168,142 L204,138 L208,139 L213,137 L231,138 L219,134 L194,135 L194,133 L227,128 L248,128 L253,126 L269,126 L288,130 L285,127 L285,124 L278,125 L253,121 L225,121 L230,119 L237,119 L245,116 L270,115 L287,118 L289,121 L294,119 L297,121 L299,120 L317,125 L324,125 L308,118 L310,115 L313,116 L314,114 L323,121 L327,121 L329,119 L346,127 L353,128 L350,125 L334,118 L334,116 L332,117 L321,112 L325,111 L344,116 L357,122 L362,122 L357,117 L337,109 L301,102 L307,100 L332,103 L359,115 L378,127 L387,129 L391,128 L385,126 L379,120 L369,115 L366,112 L368,111 L396,128 L393,129 L395,131 L400,132 L397,127 L398,125 L413,134 L420,135 L409,128 L414,127 L427,136 L431,137 L434,135 L442,139 L443,137 L452,145 L453,144 L446,135 L425,116 L428,115 L439,124 L441,122 L443,123 L452,136 L468,151 L467,147 L445,119 L447,117 L451,120 L453,118 L465,132 L476,141 L473,128 L468,121 L469,119 L476,127 L486,145 L499,157 L501,156 L490,143 L481,127 L482,126 L486,129 L488,126 L497,142 L497,136 L502,131 L505,135 L506,143 L509,146 L512,156 L515,159 L514,156 L517,156 L509,135 L510,131 L513,135 L513,131 L504,112 L506,110 L513,122 L519,140 L524,146 L526,159 L530,164 L528,156 L530,129 L528,126 L528,103 L520,79 L518,80 L521,92 L519,95 L512,82 L511,84 L507,78 L487,60 L485,61 L488,62 L492,69 L503,80 L513,97 L519,112 L518,120 L514,115 L515,112 L512,102 L501,84 L491,75 L487,74 L496,82 L500,89 L498,91 L496,87 L495,88 L473,70 L462,65 L463,68 L471,73 L482,84 L486,90 L485,92 L475,83 L471,83 L447,68 L444,68 L446,71 L445,73 L449,73 L450,76 L448,77 L458,84 L457,85 L419,68 L412,68 L412,72 L362,72 L309,81 L303,80 L336,70 L368,65 L381,66 L395,64 L387,62 L370,62 L331,67 L304,75 L299,74 L268,87 L251,92 L240,98 L238,97 L249,90 L300,70 L304,70 L319,64 L329,63 L345,57 L328,59 L318,63 L303,65 L246,86 L236,92 L233,91 L290,62 L294,62 L297,58 L308,56 L308,54 L280,62 L279,64 L229,87 L181,116 L179,114 L211,92 L237,77 L239,78 L240,75 L243,75 L250,70 L251,71 L253,68 L257,67 L259,63 L261,63 L262,59 L253,66 L231,77 L230,76 L230,78 L220,82 L215,87 L197,98 L196,97 L192,102 L191,101 L184,107 L183,106 L152,130 L143,134 L141,139 L132,145 L131,144 L131,146 L120,153 L123,155 L111,166 L113,168 L97,178 Z"/></g></svg></template><div class="layers" id="layers"></div><div class="editbar" id="editbar"><button id="flip">↔ 반전</button><button id="copyflip">⇆ 얼굴기준 반전복사</button><button id="layerbtn">레이어</button><button id="colorbtn">컬러</button><div class="nudge"><span></span><button data-n="0,-1">↑</button><span></span><button data-n="-1,0">←</button><button data-n="0,1">↓</button><button data-n="1,0">→</button></div></div><div class="colorbar" id="colorbar"><div class="colorhead"><b>눈썹 컬러</b></div><div class="colors" id="colors" style="display:flex"><button class="swatch" data-c="#2b211f" style="background:#2b211f" aria-label="다크브라운"></button><button class="swatch" data-c="#4a332b" style="background:#4a332b" aria-label="브라운"></button><button class="swatch" data-c="#68483a" style="background:#68483a" aria-label="라이트브라운"></button><button class="swatch" data-c="#211b1a" style="background:#211b1a" aria-label="블랙브라운"></button><label class="pickerwrap" aria-label="직접 컬러 선택"><input type="color" id="colorpicker" value="#5b3b2e"></label></div><div class="intensity"><span>불투명도</span><input id="intensity" type="range" min="10" max="100" value="100"><b id="intensityVal">100%</b></div><button id="savecolor" style="display:none"></button></div><section class="sheet level1" id="sheet"><div class="rail" id="rail" style="display:none"></div><div class="rail designrail" id="designRail" style="display:none"></div></section></main><div id="bottomControls" style="position:relative;height:76px;background:#fff"><div id="eraserPanelSlot"></div><nav><button class="active" id="browTab">여자눈썹</button><button id="maleBrowTab">남자눈썹</button></nav><div class="edit-guidebar"><div id="browPlacementControl"><select id="browPlacementSide" aria-label="적용할 눈썹 (사진 기준)"><option value="both">양쪽 눈썹</option><option value="right">오른쪽 눈썹</option><option value="left">왼쪽 눈썹</option></select><svg class="v206-chev" viewBox="0 0 10 6" aria-hidden="true" focusable="false"><path d="M1.2 1.3 5 4.7 8.8 1.3"/></svg></div><button id="magicEraseToggle" class="guide-toggle" type="button">지우기 ON</button><button class="guide-toggle" id="editGuideToggle">Guide ON</button><button class="guide-toggle" id="globalUndoV185" type="button" aria-label="전체 작업 되돌리기" title="되돌리기"><span>되돌리기</span></button><button class="guide-add" id="addVGuide">세로선 +</button><button class="guide-add" id="addHGuide">가로선 +</button></div></div></div><script src="./brow-selection.js"></script><script>
+</dialog><div id="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='https://hybfp7np45-sketch.github.io/hwajang-suri/HH2/'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="cam" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="gallery" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button><input id="galIn" type="file" accept="image/*" hidden></header><div id="pickmenu" style="display:none;position:fixed;inset:0;background:#0005;z-index:999998;align-items:flex-end"><div style="width:100%;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:9px"><button id="pickPhotos" style="height:50px;border:0;border-radius:13px;background:#fff1f5;font-weight:700">사진 불러오기</button><button id="pickFiles" style="height:50px;border:0;border-radius:13px;background:#f6f3f4;font-weight:700">파일 불러오기</button><button id="pickCancel" style="height:44px;border:0;background:#fff;color:#777">취소</button></div></div><input id="fileIn" type="file" accept="image/*" hidden><main><div class="stage" id="stage"><div class="world" id="world"><img class="photo" id="photo" draggable="false"><canvas class="existing-brow" id="existingBrow"></canvas></div><div class="edit-guide-layer" id="editGuideLayer"></div><div id="guideActions" role="group" aria-label="가이드선 편집" hidden><button type="button" data-action="delete">삭제하기</button><button type="button" data-action="add">선 추가</button><button type="button" data-action="mirror">반전 복사</button></div><div class="empty" id="empty">사진을 촬영하거나<br>사진을 불러오세요</div></div><template id="browTemplate"><svg viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg"><g fill="#735b54" opacity=".62"><path d="M261,285 L254,286 L252,288 L255,289 Z"/><path d="M241,282 L239,287 L242,285 Z"/><path d="M357,220 L362,221 L362,219 Z"/><path d="M479,141 L480,147 L482,148 L482,144 Z"/><path d="M591,131 L585,144 L583,154 L584,158 L581,163 L581,171 L582,162 L584,162 L585,174 L586,151 L592,134 Z"/><path d="M581,108 L579,110 L572,135 L572,167 L577,131 L582,119 Z"/><path d="M572,94 L569,96 L565,110 L561,114 L563,117 L561,118 L559,124 L558,150 L559,161 L562,169 L564,125 L571,104 Z"/><path d="M515,58 L523,72 L529,89 L532,116 L532,137 L534,143 L533,148 L536,153 L535,155 L537,161 L539,162 L540,134 L545,120 L548,159 L552,170 L549,110 L563,86 L568,81 L565,80 L559,86 L558,85 L552,97 L549,94 L544,76 L539,70 L545,97 L545,109 L537,130 L535,104 L531,88 L532,84 L525,67 L521,64 L520,58 L520,64 Z"/><path d="M93,183 L126,166 L134,166 L135,164 L138,165 L139,163 L161,160 L165,158 L182,157 L156,157 L155,155 L160,152 L190,145 L197,148 L211,142 L204,143 L200,146 L182,145 L165,147 L146,152 L131,159 L129,158 L144,149 L156,145 L165,144 L168,142 L204,138 L208,139 L213,137 L231,138 L219,134 L194,135 L194,133 L227,128 L248,128 L253,126 L269,126 L288,130 L285,127 L285,124 L278,125 L253,121 L225,121 L230,119 L237,119 L245,116 L270,115 L287,118 L289,121 L294,119 L297,121 L299,120 L317,125 L324,125 L308,118 L310,115 L313,116 L314,114 L323,121 L327,121 L329,119 L346,127 L353,128 L350,125 L334,118 L334,116 L332,117 L321,112 L325,111 L344,116 L357,122 L362,122 L357,117 L337,109 L301,102 L307,100 L332,103 L359,115 L378,127 L387,129 L391,128 L385,126 L379,120 L369,115 L366,112 L368,111 L396,128 L393,129 L395,131 L400,132 L397,127 L398,125 L413,134 L420,135 L409,128 L414,127 L427,136 L431,137 L434,135 L442,139 L443,137 L452,145 L453,144 L446,135 L425,116 L428,115 L439,124 L441,122 L443,123 L452,136 L468,151 L467,147 L445,119 L447,117 L451,120 L453,118 L465,132 L476,141 L473,128 L468,121 L469,119 L476,127 L486,145 L499,157 L501,156 L490,143 L481,127 L482,126 L486,129 L488,126 L497,142 L497,136 L502,131 L505,135 L506,143 L509,146 L512,156 L515,159 L514,156 L517,156 L509,135 L510,131 L513,135 L513,131 L504,112 L506,110 L513,122 L519,140 L524,146 L526,159 L530,164 L528,156 L530,129 L528,126 L528,103 L520,79 L518,80 L521,92 L519,95 L512,82 L511,84 L507,78 L487,60 L485,61 L488,62 L492,69 L503,80 L513,97 L519,112 L518,120 L514,115 L515,112 L512,102 L501,84 L491,75 L487,74 L496,82 L500,89 L498,91 L496,87 L495,88 L473,70 L462,65 L463,68 L471,73 L482,84 L486,90 L485,92 L475,83 L471,83 L447,68 L444,68 L446,71 L445,73 L449,73 L450,76 L448,77 L458,84 L457,85 L419,68 L412,68 L412,72 L362,72 L309,81 L303,80 L336,70 L368,65 L381,66 L395,64 L387,62 L370,62 L331,67 L304,75 L299,74 L268,87 L251,92 L240,98 L238,97 L249,90 L300,70 L304,70 L319,64 L329,63 L345,57 L328,59 L318,63 L303,65 L246,86 L236,92 L233,91 L290,62 L294,62 L297,58 L308,56 L308,54 L280,62 L279,64 L229,87 L181,116 L179,114 L211,92 L237,77 L239,78 L240,75 L243,75 L250,70 L251,71 L253,68 L257,67 L259,63 L261,63 L262,59 L253,66 L231,77 L230,76 L230,78 L220,82 L215,87 L197,98 L196,97 L192,102 L191,101 L184,107 L183,106 L152,130 L143,134 L141,139 L132,145 L131,144 L131,146 L120,153 L123,155 L111,166 L113,168 L97,178 Z"/></g></svg></template><div class="layers" id="layers"></div><div class="editbar" id="editbar"><button id="flip">↔ 반전</button><button id="copyflip">⇆ 얼굴기준 반전복사</button><button id="layerbtn">레이어</button><button id="colorbtn">컬러</button><div class="nudge"><span></span><button data-n="0,-1">↑</button><span></span><button data-n="-1,0">←</button><button data-n="0,1">↓</button><button data-n="1,0">→</button></div></div><div class="colorbar" id="colorbar"><div class="colorhead"><b>눈썹 컬러</b></div><div class="colors" id="colors" style="display:flex"><button class="swatch" data-c="#2b211f" style="background:#2b211f" aria-label="다크브라운"></button><button class="swatch" data-c="#4a332b" style="background:#4a332b" aria-label="브라운"></button><button class="swatch" data-c="#68483a" style="background:#68483a" aria-label="라이트브라운"></button><button class="swatch" data-c="#211b1a" style="background:#211b1a" aria-label="블랙브라운"></button><label class="pickerwrap" aria-label="직접 컬러 선택"><input type="color" id="colorpicker" value="#5b3b2e"></label></div><div class="intensity"><span>불투명도</span><input id="intensity" type="range" min="10" max="100" value="100"><b id="intensityVal">100%</b></div><button id="savecolor" style="display:none"></button></div><section class="sheet level1" id="sheet"><div class="rail" id="rail" style="display:none"></div><div class="rail designrail" id="designRail" style="display:none"></div></section></main><div id="bottomControls" style="position:relative;height:76px;background:#fff"><div id="eraserPanelSlot"></div><nav><button class="active" id="browTab">여자눈썹</button><button id="maleBrowTab">남자눈썹</button></nav><div class="edit-guidebar"><div id="browPlacementControl"><select id="browPlacementSide" aria-label="적용할 눈썹 (사진 기준)"><option value="both">양쪽 눈썹</option><option value="right">오른쪽 눈썹</option><option value="left">왼쪽 눈썹</option></select><svg class="v206-chev" viewBox="0 0 10 6" aria-hidden="true" focusable="false"><path d="M1.2 1.3 5 4.7 8.8 1.3"/></svg></div><button id="magicEraseToggle" class="guide-toggle" type="button">지우기 ON</button><button class="guide-toggle" id="editGuideToggle">Guide ON</button><button class="guide-toggle" id="globalUndoV185" type="button" aria-label="전체 작업 되돌리기" title="되돌리기"><span>되돌리기</span></button><button class="guide-add" id="addVGuide">세로선 +</button><button class="guide-add" id="addHGuide">가로선 +</button><button class="guide-add" id="addDGuide">대각선 +</button></div></div></div><script src="./brow-selection.js"></script><script>
 const $=q=>document.querySelector(q),stage=$('#stage'),world=$('#world'),P=$('#photo'),S=$('#sheet'),rail=$('#rail'),designRail=$('#designRail'),edit=$('#editbar'),layers=$('#layers'),EB=$('#existingBrow');
 const browSVG=$('#browTemplate').innerHTML;
 const handles='<i class="rh nw" data-h="nw"></i><i class="rh n" data-h="n"></i><i class="rh ne" data-h="ne"></i><i class="rh e" data-h="e"></i><i class="rh se" data-h="se"></i><i class="rh s" data-h="s"></i><i class="rh sw" data-h="sw"></i><i class="rh w" data-h="w"></i><i class="rh rot" data-h="rot"></i><button class="rh del" data-h="del">×</button>';
@@ -739,6 +757,10 @@ function startGuideAtPhotoPoint(event){
     event.target.closest('button,input,select,.brow,#guideActions'))return false;
  let nearest=null,distance=11.5;
  for(const line of guideLayer.children){
+  /* 대각선은 자기 선·손잡이가 직접 끌기를 받으므로 여기서 잡지 않는다. */
+  if(line.classList.contains('dg'))continue;
+  const grab=guideStarts.get(line);
+  if(!grab)continue;
   const r=line.getBoundingClientRect();
   const gap=line.classList.contains('v')?Math.abs(event.clientX-(r.left+r.width/2)):Math.abs(event.clientY-(r.top+r.height/2));
   if(gap<=distance){nearest=line;distance=gap;}
@@ -748,6 +770,19 @@ function startGuideAtPhotoPoint(event){
  return true;
 }
 const guideAxis={v:50,h:38};
+/* 세로·가로 가이드선은 추가할 때마다 다른 파스텔 컬러를 받는다(너무 연하지도 원톤도 아닌 톤). */
+const guidePalette=['#FF8FA3','#6EDCD9','#FFD166','#B892FF','#FFAD76','#74C7EC','#8CE99A','#F48FB1'];
+let guideColorIndex=0;
+function nextGuideColor(){const color=guidePalette[guideColorIndex%guidePalette.length];guideColorIndex++;return color}
+function paintGuide(line,color){
+ line.dataset.guideColor=color;
+ if(line.classList.contains('dg')){
+  const vis=line.querySelector('.dg-vis');
+  if(vis)vis.setAttribute('stroke',color);
+  const handle=line.querySelector('.dg-handle');
+  if(handle)handle.style.borderColor=color;
+ }else line.style.backgroundColor=color;
+}
 let activeGuide=null, guideSeq=0;
 function selectGuide(line){
  activeGuide?.classList.remove('selected');
@@ -781,12 +816,13 @@ function openGuideMenu(line,event){
  guideMenu.style.left=Math.max(4,Math.min(x,r.width-guideMenu.offsetWidth-4))+'px';
  guideMenu.style.top=Math.max(4,Math.min(above>=4?above:y+10,r.height-guideMenu.offsetHeight-4))+'px';
 }
-function addGuide(kind,position,axis=false){
+function addGuide(kind,position,axis=false,guideColor=null){
  setEditGuide(true);
  const line=document.createElement('div'),vertical=kind==='v',property=vertical?'left':'top';
  line.className='edit-guide-line '+kind;
  line.dataset.role=axis?'base':'added';
  line.dataset.gid=String(++guideSeq);
+ paintGuide(line,guideColor||nextGuideColor());
  function moveTo(pos){
   line.style[property]=pos+'%';
   if(axis)guideAxis[kind]=pos;
@@ -819,8 +855,130 @@ function addGuide(kind,position,axis=false){
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])line.addEventListener(name,end);
 }
+/* 대각선 가이드: 아래(콧망울 옆) 점은 고정하고, 위 점을 돌려 눈꼬리·눈썹 끝을 견준다. */
+const DG_DEFAULT={x1:43,y1:58,x2:26,y2:24};
+const DG_COLOR='rgba(255,255,255,0.92)';
+function guideSize(){
+ const W=guideLayer.clientWidth||stage.clientWidth||1,H=guideLayer.clientHeight||stage.clientHeight||1;
+ return {W,H};
+}
+function clampPct(value){return Math.max(0,Math.min(100,value))}
+function layoutDiag(line){
+ const svg=line.querySelector('svg');
+ if(!svg)return;
+ const {W,H}=guideSize();
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ const x1=(+line.dataset.x1)/100*W,y1=(+line.dataset.y1)/100*H;
+ const x2=(+line.dataset.x2)/100*W,y2=(+line.dataset.y2)/100*H;
+ svg.querySelectorAll('line').forEach(el=>{
+  el.setAttribute('x1',x1);el.setAttribute('y1',y1);el.setAttribute('x2',x2);el.setAttribute('y2',y2);
+ });
+ const from=line.querySelector('.dg-handle[data-end="1"]'),to=line.querySelector('.dg-handle[data-end="2"]');
+ if(from){from.style.left=line.dataset.x1+'%';from.style.top=line.dataset.y1+'%'}
+ if(to){to.style.left=line.dataset.x2+'%';to.style.top=line.dataset.y2+'%'}
+}
+function addDiagGuide(points,guideColor){
+ setEditGuide(true);
+ const p=points||DG_DEFAULT;
+ const line=document.createElement('div');
+ line.className='edit-guide-line dg';
+ line.dataset.role='added';
+ line.dataset.gid=String(++guideSeq);
+ line.dataset.kind='d';
+ line.dataset.x1=p.x1;line.dataset.y1=p.y1;line.dataset.x2=p.x2;line.dataset.y2=p.y2;
+ line.innerHTML='<svg aria-hidden="true"><line class="dg-hit"></line><line class="dg-vis"></line></svg>'+
+  '<div class="dg-handle" data-end="1" role="button" aria-label="대각선 고정점"></div>'+
+  '<div class="dg-handle" data-end="2" role="button" aria-label="대각선 끝점"></div>';
+ paintGuide(line,guideColor||DG_COLOR);
+ const hit=line.querySelector('.dg-hit');
+ hit.setAttribute('stroke','rgba(0,0,0,0)');
+ hit.setAttribute('stroke-width','24');
+ hit.setAttribute('stroke-linecap','round');
+ const vis=line.querySelector('.dg-vis');
+ vis.setAttribute('fill','none');
+ vis.setAttribute('stroke-width','0.85');
+ vis.setAttribute('stroke-dasharray','7 6');
+ guideLayer.appendChild(line);
+ layoutDiag(line);
+ selectGuide(line);
+ bindDiag(line);
+ return line;
+}
+function bindDiag(line){
+ let drag=null,hold=null;
+ function start(event,which){
+  if(drag)return;
+  selectGuide(line);
+  const state=drag={id:event.pointerId,which,sx:event.clientX,sy:event.clientY,moved:false,
+   x1:(+line.dataset.x1),y1:(+line.dataset.y1),x2:(+line.dataset.x2),y2:(+line.dataset.y2)};
+  try{event.currentTarget.setPointerCapture(event.pointerId)}catch(_){}
+  clearTimeout(hold);
+  hold=setTimeout(()=>{hold=null;if(!state.moved)openGuideMenu(line,event)},430);
+  event.preventDefault();event.stopPropagation();
+ }
+ function move(event){
+  if(!drag||drag.id!==event.pointerId)return;
+  const dx=event.clientX-drag.sx,dy=event.clientY-drag.sy;
+  if(!drag.moved&&Math.hypot(dx,dy)<=4)return;
+  if(!drag.moved){drag.moved=true;clearTimeout(hold);guideMenu.hidden=true}
+  const {W,H}=guideSize(),px=dx/W*100,py=dy/H*100;
+  if(drag.which==='1'){
+   /* 고정점을 옮기면 선 모양은 그대로 두고 통째로 따라온다(콧망울 위치 맞추기). */
+   const loX=Math.min(drag.x1,drag.x2),hiX=Math.max(drag.x1,drag.x2);
+   const loY=Math.min(drag.y1,drag.y2),hiY=Math.max(drag.y1,drag.y2);
+   const shiftX=Math.max(-loX,Math.min(100-hiX,px)),shiftY=Math.max(-loY,Math.min(100-hiY,py));
+   line.dataset.x1=drag.x1+shiftX;line.dataset.y1=drag.y1+shiftY;
+   line.dataset.x2=drag.x2+shiftX;line.dataset.y2=drag.y2+shiftY;
+  }else{
+   /* 끝점(또는 선 몸통)을 끄는 동안 아래 고정점은 그 자리에 꽂혀 있다. */
+   line.dataset.x2=clampPct(drag.x2+px);line.dataset.y2=clampPct(drag.y2+py);
+  }
+  layoutDiag(line);
+  event.preventDefault();event.stopPropagation();
+ }
+ function end(event,fromUp){
+  if(!drag||drag.id!==event.pointerId)return;
+  clearTimeout(hold);
+  const tapped=!drag.moved;
+  drag=null;
+  event.stopPropagation();
+  if(tapped&&fromUp)openGuideMenu(line,{clientX:event.clientX,clientY:event.clientY});
+ }
+ const hit=line.querySelector('.dg-hit');
+ hit.addEventListener('pointerdown',event=>start(event,'2'));
+ hit.addEventListener('pointermove',move);
+ hit.addEventListener('pointerup',event=>end(event,true));
+ hit.addEventListener('pointercancel',event=>end(event,false));
+ hit.addEventListener('lostpointercapture',event=>end(event,false));
+ line.querySelectorAll('.dg-handle').forEach(handle=>{
+  handle.addEventListener('pointerdown',event=>start(event,handle.dataset.end));
+  handle.addEventListener('pointermove',move);
+  handle.addEventListener('pointerup',event=>end(event,true));
+  handle.addEventListener('pointercancel',event=>end(event,false));
+  handle.addEventListener('lostpointercapture',event=>end(event,false));
+ });
+}
+function diagGuideAction(line,action){
+ const x1=(+line.dataset.x1),y1=(+line.dataset.y1),x2=(+line.dataset.x2),y2=(+line.dataset.y2);
+ if(action==='add'){
+  const {W,H}=guideSize();
+  const dx=(x2-x1)/100*W,dy=(y2-y1)/100*H,len=Math.hypot(dx,dy)||1;
+  const offset=26,nx=-dy/len*offset,ny=dx/len*offset;
+  const inside=points=>points.every(point=>point[0]>=0&&point[0]<=100&&point[1]>=0&&point[1]<=100);
+  let next=[[x1+nx/W*100,y1+ny/H*100],[x2+nx/W*100,y2+ny/H*100]];
+  if(!inside(next))next=[[x1-nx/W*100,y1-ny/H*100],[x2-nx/W*100,y2-ny/H*100]];
+  addDiagGuide({x1:clampPct(next[0][0]),y1:clampPct(next[0][1]),x2:clampPct(next[1][0]),y2:clampPct(next[1][1])});
+ }else if(action==='mirror'){
+  const axis=guideAxis.v,mirrorX=value=>2*axis-value;
+  if([mirrorX(x1),mirrorX(x2)].some(value=>value<0||value>100)){alert('반전 위치가 화면 밖이에요. 선을 중심선에 더 가깝게 옮겨 주세요.');return}
+  addDiagGuide({x1:mirrorX(x1),y1,x2:mirrorX(x2),y2},DG_COLOR);
+ }
+}
 $('#addVGuide').onclick=()=>addGuide('v');
 $('#addHGuide').onclick=()=>addGuide('h');
+const addDButton=$('#addDGuide');
+if(addDButton)addDButton.onclick=()=>addDiagGuide();
+addEventListener('resize',()=>{guideLayer.querySelectorAll('.edit-guide-line.dg').forEach(layoutDiag)});
 document.addEventListener('pointerdown',event=>{
  if(!guideMenu.hidden&&!guideMenu.contains(event.target))guideMenu.hidden=true;
 },true);
@@ -830,6 +988,7 @@ guideMenu.onclick=event=>{
  if(!line||!action)return;
  event.stopPropagation();guideMenu.hidden=true;
  if(action==='delete'){line.remove();selectGuide(null);return}
+ if(line.classList.contains('dg')){diagGuideAction(line,action);return}
  const vertical=line.classList.contains('v'),kind=vertical?'v':'h';
  const pos=parseFloat(vertical?line.style.left:line.style.top);
  if(action==='add'){
@@ -838,7 +997,8 @@ guideMenu.onclick=event=>{
  }else if(action==='mirror'){
   const reflected=2*guideAxis[kind]-pos;
   if(reflected<0||reflected>100){alert('반전 위치가 화면 밖이에요. 선을 중심선에 더 가깝게 옮겨 주세요.');return}
-  addGuide(kind,reflected);
+  /* 반전 복사는 선택한 선의 컬러를 그대로 가져간다. */
+  addGuide(kind,reflected,false,line.dataset.guideColor);
  }
 };
 function renderOriginalComposite(canvas, layersOnly=false){
@@ -897,7 +1057,7 @@ async function saveComposite(){
  }catch(e){alert('사진 저장을 완료하지 못했어요. 다시 시도해 주세요.')}
 }
 $('#save').onclick=saveComposite;renderLayers();
-const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" style="position:fixed;right:8px;top:8px;z-index:99999;background:#111;color:#fff;font:11px/1.2 sans-serif;padding:4px 6px;border-radius:6px;opacity:.72">v20.7 · 눈썹 영역 조정 · 점 10개</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
+const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" style="position:fixed;right:8px;top:8px;z-index:99999;background:#111;color:#fff;font:11px/1.2 sans-serif;padding:4px 6px;border-radius:6px;opacity:.72;touch-action:manipulation">v20.7 · 눈썹 영역 조정 · 점 10개</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
 const cv=$('#camview'),video=$('#camvideo'),grid=$('#grid');
 let cameraSession=0,cameraBusy=false;
 const knownCameras={user:null,environment:null};
@@ -1931,10 +2091,25 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
 
 <style id="camera-overlay-priority">#camview{z-index:2147483647!important;isolation:isolate}#camview .camclose,#camview .gridbtn,#camview .flipcam,#camview .camctl{z-index:3}#camview .flipcam{touch-action:manipulation}</style><script src="./touch-icons.js"></script><script src="./html2canvas.min.js"></script><script src="./mp4-muxer.js"></script><script src="./replay-time.js"></script><script src="../19-54/app-replay.js?v=drag1"></script><script src="../19-54/edit-replay.js?v=drag1"></script><script>installEditReplay(P, canvas => renderOriginalComposite(canvas, true));</script><script src="../../H3/consult-history.js?v=history3"></script><script id="ios-doubletap-zoom-guard">
 (function(){
-  /* Rather than cancelling touchend (which also cancelled the click on the arrow
-     buttons), the double-tap zoom is blocked by touch-action in #ios-touch-zoom-guard.
-     Only the pinch gesture of the page itself is still stopped here. */
+  /* touch-action in #ios-touch-zoom-guard already tells the browser that nothing in
+     the app chrome wants a double-tap zoom, but iOS Safari still zooms on a quick
+     double tap in empty space. So the second tap's touchend is cancelled - only for
+     empty, non-interactive areas. Buttons keep their click (a cancelled touch loses
+     it), and .stage/.brow/guide lines are never touched, so the photo's own
+     double-tap deselect and guide dragging keep working. */
   document.addEventListener('gesturestart',function(event){event.preventDefault();},{passive:false});
+  var INTERACTIVE='button,a,input,select,textarea,label,[role="button"],.stage,#stage,.brow,.rh,.rail,.designrail,.layers,.colorbar,#editbar,#browErasePanel,#browErasePanelV133,#guideActions,.edit-guide-line,.dg-handle';
+  var last=0,lx=0,ly=0;
+  document.addEventListener('touchend',function(event){
+    if(event.touches&&event.touches.length)return;         /* still pinching */
+    if(!event.cancelable)return;
+    var target=event.target;
+    if(target&&target.closest&&target.closest(INTERACTIVE)){last=0;return;}
+    var touch=event.changedTouches&&event.changedTouches[0];
+    var x=touch?touch.clientX:0,y=touch?touch.clientY:0,now=Date.now();
+    if(now-last<350&&Math.hypot(x-lx,y-ly)<25){last=0;event.preventDefault();return;}
+    last=now;lx=x;ly=y;
+  },{passive:false});
 })();
 </script></body></html>
 <style id="v134-eraser-followup">
@@ -2173,3 +2348,16 @@ document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHai
 }
 </style>
 
+<style id="guide-bar-diagonal-v208">
+/* v20.7 대각선 가이드 버튼: Guide ON 일 때 콤보 토글 자리에 들어간다(폭 390 폰에서 줄바꿈 없이). */
+#bottomControls .edit-guidebar.guide-on > #comboMode{display:none!important}
+#bottomControls .edit-guidebar.guide-on > #addDGuide{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;height:26px!important;
+  margin:0!important;padding:0 8px!important;box-sizing:border-box!important;
+  border:1px solid #d9eef8!important;background:#f4fbfe!important;color:#4caedc!important;
+  border-radius:13px!important;line-height:1!important;white-space:nowrap!important;
+  font-family:'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',-apple-system,BlinkMacSystemFont,sans-serif!important;
+  font-size:10.5px!important;font-weight:700!important;letter-spacing:-.2px!important;
+}
+</style>
