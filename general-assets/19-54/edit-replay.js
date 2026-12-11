@@ -89,8 +89,12 @@ function installEditReplay(photo, paint) {
   function tick() {
     timer=0;
     if (dialog.open || document.hidden || frozen) return;
+    // A finger held on the screen (dragging a brow, pinching, using a slider) is
+    // excluded: the full-size composite and the app screen capture cost more than a
+    // frame, which made dragging stutter. The next tick after release samples the
+    // state the gesture ended on.
     const now=performance.now();
-    if (now-last>=interval){sample();screenReplay.schedule()}
+    if (now-last>=interval && !window.__suriHeavyDrag){sample();screenReplay.schedule()}
     if (now<awakeUntil) timer=setTimeout(tick,interval);
   }
   window.editReplay={begin};

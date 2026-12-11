@@ -251,7 +251,9 @@ function createAppReplay(dialog, clock) {
     await pending;
   }
   function schedule(){
-    if(!session || dialog.open || timer)return;
+    // Skip while a finger is down: this capture clones and paints the whole page and
+    // is what made dragging feel heavy. It resumes as soon as the gesture ends.
+    if(!session || dialog.open || timer || window.__suriHeavyDrag)return;
     timer=setTimeout(async()=>{
       timer=0;
       if(dialog.open)return;
@@ -284,7 +286,13 @@ function createAppReplay(dialog, clock) {
     const r=target?.getBoundingClientRect();
     session.press={x:e.clientX,y:e.clientY,target,fx:r?.width?(e.clientX-r.left)/r.width:0,
       fy:r?.height?(e.clientY-r.top)/r.height:0,radius:target?parseFloat(getComputedStyle(target).borderTopLeftRadius)||0:0};
-    if(e.type==='pointerdown')captureControl();else schedule();
+    // A finger landing on the photo itself only starts a drag or a look; capturing that
+    // full-page frame cost more than a frame and delayed the start of the drag. Controls
+    // still capture their pressed state, and the state after the gesture is captured too.
+    if(e.type==='pointerdown'){
+      if(!target && e.target&&e.target.closest&&e.target.closest('#stage'))return;
+      captureControl();
+    }else schedule();
   }
   async function finish(){
     clearTimeout(timer);timer=0;

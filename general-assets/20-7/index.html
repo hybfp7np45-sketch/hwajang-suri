@@ -142,9 +142,12 @@ nav{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid #f0e6e
 .designrail .design-card.suri-signature{background:#eff9ff;border-color:#98cfea;color:#244d64}
 .designrail .design-card.suri-signature.sel{background:#dff2fd;border-color:#72b5dc;box-shadow:inset 0 0 0 1px #72b5dc}
 </style><style id="ios-touch-zoom-guard">
-html,body,button,[role="button"],.editbar button,.nudge button{touch-action:manipulation}
+/* Rapid taps on the arrow pad must not become a double-tap zoom. touch-action does
+   that without cancelling touchend, so every tap still produces its click. */
+html,body,#app,main,header,header *,.editbar,.editbar *,.nudge,.nudge *,#bottomControls,#bottomControls *,.colorbar,.colorbar *,.sheet,.sheet *,button,[role="button"]{touch-action:manipulation}
 /* Keep canvas manipulation gestures disabled while editing. */
-.stage,main,.brow,.rh,.world{touch-action:none}
+.stage,.world,.brow,.rh,.edit-guide-line{touch-action:none}
+.layers .layerrow{touch-action:pan-y}
 </style></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
 <form><label for="newDesignName" id="newDesignLabel">내 디자인 이름</label>
 <input id="newDesignName" required maxlength="40" autocomplete="off" placeholder="예: 화장수리 시그니처">
@@ -650,7 +653,21 @@ layers.addEventListener('pointermove',e=>{
 });
 function finishLayer(e){if(!layerPress||e.pointerId!==layerPress.pid)return;if(layerPress.active){layerPress.row.classList.remove('dragging');commitLayerOrder()}layerPress=null}
 layers.addEventListener('pointerup',finishLayer);layers.addEventListener('pointercancel',finishLayer);
-let lastTap=0,gestureMoved=new Map(),stageDrag=null;
+let lastTap=0,lastTapX=0,lastTapY=0,gestureMoved=new Map(),stageDrag=null;
+const TAP_SLOP=12,DOUBLE_TAP_MS=380,DOUBLE_TAP_SLOP=24,DOUBLE_TAP_DRAG=20;
+/* 이동 중 렉 방지: 손가락이 화면을 누르고 있는 동안에는 사진 합성·앱 화면 캡처를 쉰다.
+   edit-replay.js / app-replay.js 가 window.__suriHeavyDrag 를 보고 캡처를 건너뛴다. */
+(function(){
+ let down=false,at=0;
+ const release=()=>{if(!down)return;down=false;setTimeout(()=>{window.__suriHeavyDrag=false},0)};
+ document.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;down=true;at=Date.now();window.__suriHeavyDrag=true},true);
+ document.addEventListener('pointerup',release,true);
+ document.addEventListener('pointercancel',release,true);
+ window.addEventListener('blur',release);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+ /* pointerup 이 사라져도 캡처가 영영 멈춰 있지 않도록 하는 안전장치 */
+ setInterval(()=>{if(down&&Date.now()-at>4000)release()},1500);
+})();
 let worldFrame=0;
 function flushWorld(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;world.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';brows.forEach(sizeHandles)}
 function setWorld(){if(!worldFrame)worldFrame=requestAnimationFrame(flushWorld)}
@@ -672,29 +689,46 @@ stage.addEventListener('pointerdown',e=>{
   const p=[...touches.values()],dx=p[1].x-p[0].x,dy=p[1].y-p[0].y;
   pinch=beginPhotoPinch(p[0],p[1]);stageDrag=null;lastTap=0;e.preventDefault();return
  }
- if(selected&&!isExistingHair(selected)){stageDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:parseFloat(selected.style.left)||0,top:parseFloat(selected.style.top)||0,el:selected}}
+ if(selected&&!isExistingHair(selected)){stageDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:parseFloat(selected.style.left)||0,top:parseFloat(selected.style.top)||0,el:selected,moved:false}}
 });
 stage.addEventListener('pointermove',e=>{
  const t=touches.get(e.pointerId);if(!t)return;t.x=e.clientX;t.y=e.clientY;
- const moved=Math.hypot(t.x-t.startX,t.y-t.startY)>7;if(moved)gestureMoved.set(e.pointerId,true);
+ const moved=Math.hypot(t.x-t.startX,t.y-t.startY)>TAP_SLOP;if(moved)gestureMoved.set(e.pointerId,true);
  if(touches.size===2&&pinch){
   const p=[...touches.values()];
   movePhotoPinch(pinch,p[0],p[1]);e.preventDefault();return
  }
  if(moved&&stageDrag&&stageDrag.id===e.pointerId&&selected===stageDrag.el){
-  if(!stageDrag.saved){globalUndoSnapshotV185();stageDrag.saved=true}
+  if(!stageDrag.moved){
+   /* 문턱을 넘은 지점부터 끌기 시작해야 박스가 손가락 아래에서 튀지 않는다. */
+   stageDrag.moved=true;stageDrag.x=e.clientX;stageDrag.y=e.clientY;
+   stageDrag.left=parseFloat(stageDrag.el.style.left)||0;stageDrag.top=parseFloat(stageDrag.el.style.top)||0;
+   globalUndoSnapshotV185()
+  }
   stageDrag.el.style.left=(stageDrag.left+(e.clientX-stageDrag.x)/zoom)+'px';stageDrag.el.style.top=(stageDrag.top+(e.clientY-stageDrag.y)/zoom)+'px';e.preventDefault()
  }
 });
-function endPointer(e){
- const wasTwo=!!pinch||touches.size>1,moved=gestureMoved.get(e.pointerId);
+function endPointer(e,cancelled=false){
+ const t=touches.get(e.pointerId);
+ const wasTwo=!!pinch||touches.size>1,moved=!!gestureMoved.get(e.pointerId);
+ const travel=t?Math.hypot(e.clientX-t.startX,e.clientY-t.startY):0;
+ const drag=stageDrag&&stageDrag.id===e.pointerId?stageDrag:null;
  touches.delete(e.pointerId);gestureMoved.delete(e.pointerId);if(touches.size<2&&pinch){pinch=null;endViewGesture();}
- if(stageDrag&&stageDrag.id===e.pointerId)stageDrag=null;
- if(!wasTwo&&!moved&&!e.target.closest('.brow')&&!e.target.closest('.edit-guide-line')){
-  const now=Date.now();if(now-lastTap<330){select(null);rail.style.display='none';designRail.style.display='none';S.className='sheet level1';S.style.height='0px';lastTap=0}else lastTap=now
- }else if(wasTwo||moved)lastTap=0
+ if(drag)stageDrag=null;
+ if(cancelled||wasTwo){lastTap=0;return}
+ if(!t){lastTap=0;return}
+ if(e.target.closest('.brow')||e.target.closest('.edit-guide-line')){lastTap=0;return}
+ const now=Date.now();
+ const near=!!lastTap&&now-lastTap<DOUBLE_TAP_MS&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<DOUBLE_TAP_SLOP;
+ if(near&&travel<DOUBLE_TAP_DRAG){
+  /* 사진 빈 곳 더블터치: 핑크 박스(선택)를 닫는다. 두 번째 터치가 살짝 끌렸으면 그만큼 되돌린다. */
+  if(drag&&drag.moved){drag.el.style.left=drag.left+'px';drag.el.style.top=drag.top+'px'}
+  select(null);rail.style.display='none';designRail.style.display='none';S.className='sheet level1';S.style.height='0px';
+  lastTap=0;return
+ }
+ if(!moved){lastTap=now;lastTapX=e.clientX;lastTapY=e.clientY}else lastTap=0
 }
-stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',endPointer);
+stage.addEventListener('pointerup',e=>endPointer(e));stage.addEventListener('pointercancel',e=>endPointer(e,true));
 ['contextmenu','selectstart','dragstart'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.target.closest('#stage'))e.preventDefault()},{passive:false});
 const guideLayer=$('#editGuideLayer'),guideMenu=$('#guideActions'),guideToggle=$('#editGuideToggle');
@@ -1895,16 +1929,11 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
 #camview .flipcam{z-index:2;pointer-events:auto}
 </style>
 
-<style id="camera-overlay-priority">#camview{z-index:2147483647!important;isolation:isolate}#camview .camclose,#camview .gridbtn,#camview .flipcam,#camview .camctl{z-index:3}#camview .flipcam{touch-action:manipulation}</style><script src="./touch-icons.js"></script><script src="./html2canvas.min.js"></script><script src="./mp4-muxer.js"></script><script src="./replay-time.js"></script><script src="../19-54/app-replay.js"></script><script src="../19-54/edit-replay.js"></script><script>installEditReplay(P, canvas => renderOriginalComposite(canvas, true));</script><script src="../../H3/consult-history.js?v=history3"></script><script id="ios-doubletap-zoom-guard">
+<style id="camera-overlay-priority">#camview{z-index:2147483647!important;isolation:isolate}#camview .camclose,#camview .gridbtn,#camview .flipcam,#camview .camctl{z-index:3}#camview .flipcam{touch-action:manipulation}</style><script src="./touch-icons.js"></script><script src="./html2canvas.min.js"></script><script src="./mp4-muxer.js"></script><script src="./replay-time.js"></script><script src="../19-54/app-replay.js?v=drag1"></script><script src="../19-54/edit-replay.js?v=drag1"></script><script>installEditReplay(P, canvas => renderOriginalComposite(canvas, true));</script><script src="../../H3/consult-history.js?v=history3"></script><script id="ios-doubletap-zoom-guard">
 (function(){
-  var lastTap=0;
-  document.addEventListener('touchend',function(event){
-    var target=event.target&&event.target.closest?event.target.closest('button,.nudge'):null;
-    if(!target)return;
-    var now=Date.now();
-    if(now-lastTap<300){event.preventDefault();}
-    lastTap=now;
-  },{capture:true,passive:false});
+  /* Rather than cancelling touchend (which also cancelled the click on the arrow
+     buttons), the double-tap zoom is blocked by touch-action in #ios-touch-zoom-guard.
+     Only the pinch gesture of the page itself is still stopped here. */
   document.addEventListener('gesturestart',function(event){event.preventDefault();},{passive:false});
 })();
 </script></body></html>
