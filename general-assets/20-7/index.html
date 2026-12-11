@@ -2107,7 +2107,7 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
     if(target&&target.closest&&target.closest(INTERACTIVE)){last=0;return;}
     var touch=event.changedTouches&&event.changedTouches[0];
     var x=touch?touch.clientX:0,y=touch?touch.clientY:0,now=Date.now();
-    if(now-last<350&&Math.hypot(x-lx,y-ly)<25){last=0;event.preventDefault();return;}
+    if(now-last<450&&Math.hypot(x-lx,y-ly)<25){last=0;event.preventDefault();return;}
     last=now;lx=x;ly=y;
   },{passive:false});
 })();
