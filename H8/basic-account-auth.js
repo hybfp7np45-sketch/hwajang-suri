@@ -4,7 +4,7 @@ const koErr=(err,fallback='잠시 후 다시 시도해 주세요.')=>{const c=St
 const CFG={apiKey:'AIzaSyD-qWYZltsXn7gfuElWByJZr_0by6oeadQ',authDomain:'makeupsuri-auth-test-16e83.firebaseapp.com',projectId:'makeupsuri-auth-test-16e83',storageBucket:'makeupsuri-auth-test-16e83.firebasestorage.app',messagingSenderId:'181043915599',appId:'1:181043915599:web:51804e8066d2d73a1ab33a'};
 const call=n=>firebase.app().functions('asia-northeast3').httpsCallable(n);
 function boot(){
- const root=document.getElementById('asfAuth');if(!root)return;root.hidden=false;
+ const root=document.getElementById('asfAuth');if(!root)return;root.hidden=true;
  const box=root.querySelector('.box');
  box.innerHTML='<h2>어시핏 로그인</h2><div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:10px"><button type="button" data-mode="login" style="flex:1;background:#3c8fb6;color:#fff">로그인</button><button type="button" data-mode="signup" style="flex:1;background:#edf5f9;color:#263d4d">회원가입</button></div><label id="authNameWrap" hidden><input id="asfName" placeholder="이름" autocomplete="name"></label><div class="email-row" style="display:flex;gap:8px;align-items:center"><input id="asfEmail" type="email" placeholder="이메일" autocomplete="username" required style="flex:1;min-width:0;margin:0"><button type="button" class="secondary" id="emailCheck" hidden style="flex:0 0 auto;width:auto;white-space:nowrap;margin:0">중복 확인</button></div><input id="asfPassword" type="password" placeholder="어시핏 비밀번호 (6자 이상)" minlength="6" autocomplete="new-password" required><input id="asfPasswordConfirm" type="password" placeholder="비밀번호 확인" minlength="6" autocomplete="new-password" hidden><p id="asfAuthMsg"></p><div class="row"><button type="submit" id="authSubmit" style="background:#3c8fb6;color:#fff">로그인</button><button type="button" class="secondary" id="authReset">비밀번호 재설정</button></div><button type="button" id="googleLogin" style="width:100%;margin-top:10px;background:#fff;color:#3c8fb6;border:1px solid #c9dbe3">Google로 로그인하기</button><div id="verifyBox" hidden><p id="verifyMsg">회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함에서 인증 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.</p><button type="button" id="verifyCheck">인증 완료 확인</button><button type="button" class="secondary" id="verifyResend">인증 메일 재발송</button><button type="button" class="secondary" id="verifyOther">다른 계정으로 로그인</button></div><div id="entitlementBox" hidden><p>베이직 이용권이 아직 없습니다.</p><input id="giftCode" placeholder="선물코드 입력"><button type="button" id="giftSubmit" style="background:#3c8fb6;color:#fff">선물코드 등록</button><button type="button" class="secondary" id="paySoon">결제하기(준비 중)</button></div>';
  const q=id=>root.querySelector(id),msg=q('#asfAuthMsg'),nameWrap=q('#authNameWrap'),email=q('#asfEmail'),password=q('#asfPassword'),confirm=q('#asfPasswordConfirm'),submit=q('#authSubmit'),reset=q('#authReset'),check=q('#emailCheck'),verify=q('#verifyBox');let mode='login',emailChecked=false,signingUp=false;
@@ -14,7 +14,7 @@ function boot(){
  check.onclick=async()=>{const v=email.value.trim().toLowerCase();if(!v||!v.includes('@')){msg.textContent='이메일을 입력해 주세요.';return;}msg.textContent='확인 중입니다…';try{const r=await call('checkAssifitEmailAvailable')({email:v});emailChecked=r.data?.available===true;msg.textContent=emailChecked?'사용 가능한 이메일입니다':'이미 가입된 이메일입니다';}catch(e){msg.textContent=koErr(e,'이메일 확인에 실패했습니다.');}};
  const entitlement=async()=>{const r=await call('getAssifitBasicEntitlement')();return r.data?.active===true;};
  const openHome=()=>{msg.textContent='';verify.hidden=true;root.hidden=true;document.documentElement.dataset.assifitPurchase='verified';const cloud=document.querySelector('#asfCloud');if(cloud){cloud.textContent='계정 전환';cloud.onclick=async()=>{await ensure().signOut();root.hidden=false;setMode('login');};}window.assifitBasicShared?.load?.();};
- const showEntitlement=()=>{msg.textContent='';verify.hidden=true;q('#entitlementBox').hidden=false;submit.disabled=true;};
+ const showEntitlement=()=>{root.hidden=false;msg.textContent='';verify.hidden=true;q('#entitlementBox').hidden=false;submit.disabled=true;};
  const VERIFY_SENT_MSG='인증 메일을 보냈습니다. 메일함(스팸함 포함)에서 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.';
  const VERIFY_WAIT_MSG='회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함(스팸함 포함)에서 인증 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.';
  const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
@@ -32,7 +32,7 @@ function boot(){
  reset.onclick=async()=>{try{await ensure().sendPasswordResetEmail(email.value.trim());msg.textContent='비밀번호 재설정 메일을 보냈습니다.';}catch(e){msg.textContent=koErr(e,'이메일을 확인해 주세요.');}};
  q('#giftSubmit').onclick=async()=>{try{const r=await call('redeemAssifitGiftCode')({code:q('#giftCode').value});if(r.data?.active)openHome();}catch(e){msg.textContent=koErr(e,'선물코드 등록에 실패했습니다.');}};
  q('#paySoon').onclick=()=>{msg.textContent='결제 기능을 준비 중입니다.';};
- ensure().onAuthStateChanged(user=>{if(signingUp)return;if(user)continueUser(user).catch(()=>{});});
+ ensure().onAuthStateChanged(user=>{if(signingUp)return;if(user){continueUser(user).catch(()=>{root.hidden=false;setMode('login');});}else{root.hidden=false;setMode('login');}});
 }
 window.bootBasicAccountAuth=boot;
 })();
