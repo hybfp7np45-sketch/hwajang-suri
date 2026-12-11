@@ -141,6 +141,10 @@ nav{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid #f0e6e
 .designrail .new-design{border-style:dashed}
 .designrail .design-card.suri-signature{background:#eff9ff;border-color:#98cfea;color:#244d64}
 .designrail .design-card.suri-signature.sel{background:#dff2fd;border-color:#72b5dc;box-shadow:inset 0 0 0 1px #72b5dc}
+</style><style id="ios-touch-zoom-guard">
+html,body,button,[role="button"],.editbar button,.nudge button{touch-action:manipulation}
+/* Keep canvas manipulation gestures disabled while editing. */
+.stage,main,.brow,.rh,.world{touch-action:none}
 </style></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
 <form><label for="newDesignName" id="newDesignLabel">내 디자인 이름</label>
 <input id="newDesignName" required maxlength="40" autocomplete="off" placeholder="예: 화장수리 시그니처">
@@ -1891,7 +1895,19 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
 #camview .flipcam{z-index:2;pointer-events:auto}
 </style>
 
-<style id="camera-overlay-priority">#camview{z-index:2147483647!important;isolation:isolate}#camview .camclose,#camview .gridbtn,#camview .flipcam,#camview .camctl{z-index:3}#camview .flipcam{touch-action:manipulation}</style><script src="./touch-icons.js"></script><script src="./html2canvas.min.js"></script><script src="./mp4-muxer.js"></script><script src="./replay-time.js"></script><script src="../19-54/app-replay.js"></script><script src="../19-54/edit-replay.js"></script><script>installEditReplay(P, canvas => renderOriginalComposite(canvas, true));</script><script src="../../H3/consult-history.js?v=history3"></script></body></html>
+<style id="camera-overlay-priority">#camview{z-index:2147483647!important;isolation:isolate}#camview .camclose,#camview .gridbtn,#camview .flipcam,#camview .camctl{z-index:3}#camview .flipcam{touch-action:manipulation}</style><script src="./touch-icons.js"></script><script src="./html2canvas.min.js"></script><script src="./mp4-muxer.js"></script><script src="./replay-time.js"></script><script src="../19-54/app-replay.js"></script><script src="../19-54/edit-replay.js"></script><script>installEditReplay(P, canvas => renderOriginalComposite(canvas, true));</script><script src="../../H3/consult-history.js?v=history3"></script><script id="ios-doubletap-zoom-guard">
+(function(){
+  var lastTap=0;
+  document.addEventListener('touchend',function(event){
+    var target=event.target&&event.target.closest?event.target.closest('button,.nudge'):null;
+    if(!target)return;
+    var now=Date.now();
+    if(now-lastTap<300){event.preventDefault();}
+    lastTap=now;
+  },{capture:true,passive:false});
+  document.addEventListener('gesturestart',function(event){event.preventDefault();},{passive:false});
+})();
+</script></body></html>
 <style id="v134-eraser-followup">
 /* V13.4: brush guide is shown only inside magnifier */
 #beCursorV133{display:none!important}
