@@ -16,17 +16,27 @@ function save(){const text=summary()+'\n[최종 확정] '+(kind==='brow'?browFin
 document.addEventListener('click',e=>{const el=e.target.closest('.design-card,.card.tech-card,.swatch,.design-card[data-male]');if(!el||el.closest('#paletteBuilder'))return;record(el);},true);
 let readyToMove=false;
 const btn=document.createElement('button');btn.type='button';
-function syncConsultButton(){
-  btn.textContent=readyToMove?'기록지 이동 →':'상담 확정';
-  btn.style.background=readyToMove?'#e6f7f1':'#eef7fc';
-  btn.style.color=readyToMove?'#1f7a5c':'#2c7da4';
-  btn.style.border='1px solid '+(readyToMove?'#a8dfc9':'#cce5f2');
-}
-btn.style.cssText='position:static;z-index:auto;flex:0 0 auto;border:1px solid #cce5f2;background:#eef7fc;color:#2c7da4;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:700;white-space:nowrap;margin:0;cursor:pointer;touch-action:manipulation';
-btn.onclick=()=>{if(!readyToMove){save();readyToMove=true;syncConsultButton();}else{location.href='/hwajang-suri/H3/chart.html';}};
-syncConsultButton();
 const saveButton=document.querySelector('#save');
 const header=saveButton&&saveButton.closest('header');
-if(header&&saveButton)header.insertBefore(btn,saveButton);else document.body.append(btn);
+/* 사진 저장(다운로드) 버튼과 한 가족처럼 보이도록 그 버튼의 실제 계산값을 그대로 쓴다. */
+const saveTone=(()=>{const cs=saveButton?getComputedStyle(saveButton):null;const pick=(v,fallback)=>v&&v!=='rgba(0, 0, 0, 0)'?v:fallback;return{
+  bg:pick(cs&&cs.backgroundColor,'rgb(238, 249, 254)'),
+  fg:pick(cs&&cs.color,'rgb(114, 199, 242)'),
+  radius:pick(cs&&cs.borderRadius,'13px'),
+  h:(cs&&parseFloat(cs.height))?parseFloat(cs.height)+'px':'42px',
+  shadow:pick(cs&&cs.boxShadow,'none')
+};})();
+function syncConsultButton(){
+  const mint=readyToMove;
+  btn.textContent=mint?'기록지 이동 →':'상담 확정';
+  btn.style.background=mint?'#e6f7f1':saveTone.bg;
+  btn.style.color=mint?'#1f7a5c':saveTone.fg;
+  btn.style.border='0';
+  btn.style.boxShadow=mint?'none':saveTone.shadow;
+}
+btn.style.cssText='position:static;z-index:auto;flex:0 0 auto;margin-left:auto;border:0;background:'+saveTone.bg+';color:'+saveTone.fg+';border-radius:'+saveTone.radius+';height:'+saveTone.h+';min-height:'+saveTone.h+';padding:0 12px;box-sizing:border-box;font-size:11px;font-weight:700;line-height:1;white-space:nowrap;margin:0 0 0 auto;cursor:pointer;touch-action:manipulation;box-shadow:'+saveTone.shadow;
+syncConsultButton();
+btn.onclick=()=>{if(!readyToMove){save();readyToMove=true;syncConsultButton();}else{location.href='/hwajang-suri/H3/chart.html';}};
+if(header&&saveButton){saveButton.style.marginLeft='0';header.insertBefore(btn,saveButton)}else document.body.append(btn);
 window.assifitConsultHistory={record,save,summary};
 })();
