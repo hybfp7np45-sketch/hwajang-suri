@@ -153,7 +153,7 @@
     document.documentElement.dataset.assifitEdition=config.premium?'premium':'general';
     if(!config.premium){
       addLocalNotice();
-      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account11')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
+      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account12')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
         if(!target)return;

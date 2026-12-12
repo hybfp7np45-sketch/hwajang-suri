@@ -252,6 +252,15 @@ exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, asy
   requirePurchaseAdmin(request);
   const count = Math.min(100, Math.max(1, Number(request.data?.count || 1)));
   const maxDeviceChanges = Math.min(5, Math.max(0, Number(request.data?.maxDeviceChanges ?? 1)));
+  const isVipReferral = request.data?.isVipReferral === true;
+  const customReferralCode = String(request.data?.customReferralCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  const recipientName = String(request.data?.recipientName || '').trim().slice(0, 100);
+  if (customReferralCode) {
+    if (customReferralCode.length < 2) throw new HttpsError('invalid-argument', '초대코드는 영문·숫자 2자 이상으로 입력해 주세요.');
+    if (count > 1) throw new HttpsError('invalid-argument', '전용 초대코드는 선물코드 1개를 만들 때만 지정할 수 있습니다. 수량을 1로 맞춰 주세요.');
+    const owned = await admin.firestore().collection('assifitReferralCodes').doc(customReferralCode).get();
+    if (owned.exists) throw new HttpsError('already-exists', '이미 사용 중인 초대코드입니다. 다른 코드를 정해 주세요.');
+  }
   const batch = admin.firestore().batch();
   const codes = [];
   for (let i = 0; i < count; i += 1) {
@@ -259,12 +268,13 @@ exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, asy
     codes.push(code);
     batch.set(admin.firestore().collection(PURCHASE_COLLECTION).doc(code), {
       code, deviceHash: null, contactHash: null, devices: [], maxDevices: 2,
-      changesUsed: 0, maxDeviceChanges, active: true, recipientName: '', memo: '',
+      changesUsed: 0, maxDeviceChanges, active: true, recipientName, memo: '',
+      isVipReferral, customReferralCode: customReferralCode || null,
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
   }
   await batch.commit();
-  return { ok: true, codes };
+  return { ok: true, codes, isVipReferral, customReferralCode: customReferralCode || null };
 });
 exports.redeemAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
   const code = normalizePurchaseCode(request.data?.code);
@@ -346,11 +356,22 @@ exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, as
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
   const recipientName = String(request.data?.recipientName || '').trim().slice(0, 100);
   const memo = String(request.data?.memo || '').trim().slice(0, 500);
-  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({
-    recipientName,
-    memo,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  });
+  const patch = { recipientName, memo, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
+  if (request.data?.isVipReferral !== undefined) patch.isVipReferral = request.data.isVipReferral === true;
+  if (request.data?.customReferralCode !== undefined) {
+    const customReferralCode = String(request.data.customReferralCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (customReferralCode) {
+      const owned = await admin.firestore().collection('assifitReferralCodes').doc(customReferralCode).get();
+      const owner = owned.exists ? (owned.data() || {}).uid : null;
+      const giftSnap = await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).get();
+      const redeemedBy = giftSnap.exists ? (giftSnap.data() || {}).redeemedByUid : null;
+      if (owned.exists && owner && redeemedBy && owner !== redeemedBy) {
+        throw new HttpsError('already-exists', '이미 다른 계정이 쓰는 초대코드입니다.');
+      }
+    }
+    patch.customReferralCode = customReferralCode || null;
+  }
+  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update(patch);
   return { ok: true };
 });
 exports.deleteAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
@@ -377,21 +398,60 @@ const BASIC_ENTITLEMENT_COLLECTION = 'assifitBasicEntitlements';
 exports.getAssifitBasicEntitlement = onCall({ region: 'asia-northeast3' }, async (request) => {
   const uid = requireBasicAccount(request);
   const snap = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
-  return { active: snap.exists && snap.data()?.active === true, uid };
+  const data = snap.exists ? (snap.data() || {}) : {};
+  return {
+    active: snap.exists && data.active === true,
+    uid,
+    tier: data.tier === 'vip' ? 'vip' : 'standard',
+    referralCode: data.referralCode || '',
+    firstUsedAt: data.firstUsedAt ? true : false,
+  };
 });
 exports.redeemAssifitGiftCode = onCall({ region: 'asia-northeast3' }, async (request) => {
   const uid = requireBasicAccount(request), code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '선물코드를 입력해 주세요.');
   const codeRef = admin.firestore().collection(PURCHASE_COLLECTION).doc(code);
   const entitlementRef = admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
-  return admin.firestore().runTransaction(async tx => {
+  const accountName = String(request.auth?.token?.name || '').trim().slice(0, 60);
+  const accountEmail = String(request.auth?.token?.email || '').trim().toLowerCase();
+  const result = await admin.firestore().runTransaction(async tx => {
     const codeSnap = await tx.get(codeRef), entitlementSnap = await tx.get(entitlementRef);
     if (!codeSnap.exists || codeSnap.data()?.active !== true) throw new HttpsError('not-found', '유효하지 않거나 이미 사용된 선물코드입니다.');
     if (entitlementSnap.exists && entitlementSnap.data()?.active === true) return { active: true, status: 'already-owned' };
-    tx.set(entitlementRef, { active: true, source: 'gift', giftCode: code, uid, grantedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    const gift = codeSnap.data() || {};
+    const isVip = gift.isVipReferral === true;
+    tx.set(entitlementRef, {
+      active: true, source: 'gift', giftCode: code, uid,
+      tier: isVip ? 'vip' : 'standard',
+      name: accountName || null,
+      email: accountEmail || null,
+      grantedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
     tx.update(codeRef, { active: false, redeemedByUid: uid, redeemedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { active: true, status: 'redeemed' };
+    return {
+      active: true, status: 'redeemed', isVip,
+      preferredCode: gift.customReferralCode || '',
+      existingCode: (entitlementSnap.exists ? entitlementSnap.data()?.referralCode : '') || '',
+    };
   });
+  if (result.status !== 'redeemed') return result;
+  let referralCode = result.existingCode;
+  let fallbackFrom = null;
+  let tier = result.isVip ? 'vip' : 'standard';
+  if (!referralCode) {
+    const issued = await allocateReferralCode(uid, {
+      tier, preferredCode: result.preferredCode, email: accountEmail, name: accountName,
+    });
+    referralCode = issued.code;
+    fallbackFrom = issued.fallbackFrom || null;
+    await entitlementRef.set({ referralCode }, { merge: true });
+  } else if (result.isVip) {
+    tier = 'vip';
+  }
+  return {
+    active: true, status: 'redeemed', tier, isVip: result.isVip,
+    referralCode, referralFallbackFrom: fallbackFrom,
+  };
 });
 
 exports.getAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' }, async (request) => {
@@ -551,4 +611,553 @@ exports.updateAssifitInquiryStatus = onCall({ region: 'asia-northeast3' }, async
   if (request.data?.memo !== undefined) patch.memo = String(request.data.memo || '').trim().slice(0, 1000);
   await admin.firestore().collection(INQUIRY_COLLECTION).doc(id).update(patch);
   return { ok: true, id, status };
+});
+/* ------------------------------------------------------------------
+ * 어시핏 베이직 · 포트원 V2 결제 + 초대코드 + 정산
+ *  - 기존 규칙(requireBasicAccount, requirePurchaseAdmin, 리전 asia-northeast3)을 그대로 쓴다.
+ *  - 포트원 V2 API Secret 은 Firebase Secret(PORTONE_V2_API_SECRET)에만 두고 저장소에 남기지 않는다.
+ * ------------------------------------------------------------------ */
+const PORTONE_V2_API_SECRET = defineSecret('PORTONE_V2_API_SECRET');
+const PORTONE_STORE_ID = 'store-74b98e43-a785-49e4-b70d-6942c0a3645f';
+const PORTONE_CHANNEL_KEY = 'channel-key-c960f7f0-d91f-4ef5-860c-8dba89e1f9a3';
+
+const ASSIFIT_PRICE_LIST = 250000;        // 정가
+const ASSIFIT_PRICE_OPEN = 212500;        // 오픈 15% 할인가(기본 판매가)
+const ASSIFIT_REFERRAL_DISCOUNT = 21250;  // 초대코드 추가 10% (212,500 × 10%)
+const ASSIFIT_PRICE_REFERRAL = 191250;    // 초대코드 적용가
+const ASSIFIT_VIP_RATE = 0.15;            // VIP 원장님 현금 커미션
+const ASSIFIT_STANDARD_RATE = 0.05;       // 일반 구매자 적립금
+const ASSIFIT_SETTLE_DELAY_MS = 7 * 24 * 60 * 60 * 1000; // 미사용 7일 대기
+
+const REFERRAL_CODES = 'assifitReferralCodes';
+const REFERRALS = 'assifitReferrals';
+const ORDERS = 'assifitOrders';
+const PAYOUT_ACCOUNTS = 'assifitPayoutAccounts';
+
+// 헷갈리는 O, 0, I, 1 을 뺀 32자
+const REFERRAL_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function referralDb() { return admin.firestore(); }
+
+function normalizeReferralInput(value) {
+  return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+}
+
+function randomReferralCode() {
+  const buf = crypto.randomBytes(4);
+  let out = '';
+  for (let i = 0; i < 4; i += 1) out += REFERRAL_ALPHABET[buf[i] % REFERRAL_ALPHABET.length];
+  return out;
+}
+
+function normalizeReferralTier(value) { return String(value || '').toLowerCase() === 'vip' ? 'vip' : 'standard'; }
+
+function referralRewardAmount(tier, paidAmount) {
+  const rate = normalizeReferralTier(tier) === 'vip' ? ASSIFIT_VIP_RATE : ASSIFIT_STANDARD_RATE;
+  return Math.round(Number(paidAmount || 0) * rate);
+}
+
+// 이름 마스킹: 마지막 글자만 남기고 가운데를 가린다 (이슬기 -> **기, 두 글자면 *기)
+function maskReferralName(name) {
+  const chars = Array.from(String(name || '').trim()).filter(c => c !== ' ');
+  if (!chars.length) return '**';
+  if (chars.length === 1) return `*${chars[0]}`;
+  return '*'.repeat(chars.length - 1) + chars[chars.length - 1];
+}
+
+function maskedBuyerLabel(name) { return `${maskReferralName(name)} 원장님`; }
+
+function seoulDateTime(value) {
+  let date = null;
+  if (!value) return '';
+  if (typeof value.toDate === 'function') date = value.toDate();
+  else date = value instanceof Date ? value : new Date(value);
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(date).reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+  return `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
+function millisOf(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (typeof value.toDate === 'function') return value.toDate().getTime();
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function referralStatusLabel(status, tier) {
+  const key = String(status || 'pending');
+  const vip = normalizeReferralTier(tier) === 'vip';
+  if (key === 'paid') return '지급 완료';
+  if (key === 'confirmed') return vip ? '정산 확정' : '적립 확정';
+  return vip ? '정산 대기' : '적립 대기';
+}
+
+const REFERRAL_REASON_MESSAGES = {
+  not_found: '초대코드를 찾을 수 없습니다. 코드를 다시 확인해 주세요.',
+  self: '내 초대코드는 사용할 수 없습니다.',
+  already_owned: '이미 베이직 이용권을 보유한 계정입니다.',
+  inactive: '사용할 수 없는 초대코드입니다.',
+};
+
+async function readBasicEntitlement(uid) {
+  const snap = await referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
+  return snap.exists ? (snap.data() || {}) : null;
+}
+
+async function checkReferralCodeFor({ uid, email, code }) {
+  const normalized = normalizeReferralInput(code);
+  if (!normalized) return { valid: false, reason: 'not_found' };
+  const snap = await referralDb().collection(REFERRAL_CODES).doc(normalized).get();
+  if (!snap.exists) return { valid: false, reason: 'not_found' };
+  const item = snap.data() || {};
+  if (item.active === false) return { valid: false, reason: 'inactive' };
+  if (item.uid && item.uid === uid) return { valid: false, reason: 'self' };
+  if (email && item.email && String(item.email).toLowerCase() === String(email).toLowerCase()) return { valid: false, reason: 'self' };
+  const mine = await readBasicEntitlement(uid);
+  if (mine && mine.active === true) return { valid: false, reason: 'already_owned' };
+  return {
+    valid: true,
+    code: normalized,
+    referrerUid: item.uid || null,
+    referrerTier: normalizeReferralTier(item.tier),
+    referrerName: item.name || '',
+    referrerDisplayName: maskedBuyerLabel(item.name || ''),
+  };
+}
+
+class ReferralCodeTakenError extends Error {}
+
+/**
+ * 계정에 초대코드를 귀속시킨다. 이미 있으면 그 코드를 돌려준다.
+ * preferredCode(예: SURI)가 다른 사람 것이면 새 4자리 코드로 대체한다.
+ */
+async function allocateReferralCode(uid, options = {}) {
+  const tier = normalizeReferralTier(options.tier);
+  const preferred = normalizeReferralInput(options.preferredCode);
+  const email = options.email ? String(options.email).toLowerCase() : '';
+  const name = options.name || '';
+
+  const owned = await referralDb().collection(REFERRAL_CODES).where('uid', '==', uid).limit(1).get();
+  if (!owned.empty) {
+    const found = owned.docs[0].data() || {};
+    const sameTier = normalizeReferralTier(found.tier) === tier;
+    if (sameTier || tier !== 'vip') return { code: owned.docs[0].id, fallbackFrom: null };
+  }
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const code = attempt === 0 && preferred ? preferred : randomReferralCode();
+    try {
+      await referralDb().runTransaction(async tx => {
+        const ref = referralDb().collection(REFERRAL_CODES).doc(code);
+        const snap = await tx.get(ref);
+        if (snap.exists) {
+          const item = snap.data() || {};
+          if (item.uid === uid) return;
+          throw new ReferralCodeTakenError(code);
+        }
+        tx.set(ref, {
+          code,
+          uid,
+          tier,
+          email: email || null,
+          name: name || null,
+          active: true,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      });
+      return { code, fallbackFrom: attempt > 0 && preferred ? preferred : null };
+    } catch (error) {
+      if (error instanceof ReferralCodeTakenError) continue;
+      throw error;
+    }
+  }
+  throw new HttpsError('resource-exhausted', '초대코드를 발급하지 못했습니다. 관리자에게 문의해 주세요.');
+}
+
+function requestDisplayName(request, fallback) {
+  const token = (request.auth && request.auth.token) || {};
+  return String(token.name || fallback || '').trim().slice(0, 60);
+}
+
+exports.validateAssifitReferralCode = onCall({ region: 'asia-northeast3' }, async request => {
+  const uid = requireBasicAccount(request);
+  const email = String(request.auth.token.email || '').toLowerCase();
+  const code = normalizeReferralInput(request.data && request.data.code);
+  if (!code) return { ok: true, valid: false, reason: 'not_found', message: REFERRAL_REASON_MESSAGES.not_found };
+  const checked = await checkReferralCodeFor({ uid, email, code });
+  if (!checked.valid) {
+    return { ok: true, valid: false, reason: checked.reason, message: REFERRAL_REASON_MESSAGES[checked.reason] || REFERRAL_REASON_MESSAGES.not_found };
+  }
+  return {
+    ok: true,
+    valid: true,
+    code: checked.code,
+    referrerTier: checked.referrerTier,
+    referrerDisplayName: checked.referrerDisplayName,
+    discountAmount: ASSIFIT_REFERRAL_DISCOUNT,
+    finalAmount: ASSIFIT_PRICE_REFERRAL,
+    openAmount: ASSIFIT_PRICE_OPEN,
+    listAmount: ASSIFIT_PRICE_LIST,
+  };
+});
+
+exports.prepareAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+  const uid = requireBasicAccount(request);
+  const email = String(request.auth.token.email || '').toLowerCase();
+  const code = normalizeReferralInput(request.data && request.data.referralCode);
+
+  const mine = await readBasicEntitlement(uid);
+  if (mine && mine.active === true) throw new HttpsError('failed-precondition', '이미 베이직 이용권을 보유한 계정입니다.');
+
+  let referral = null;
+  if (code) {
+    const checked = await checkReferralCodeFor({ uid, email, code });
+    if (!checked.valid) throw new HttpsError('invalid-argument', REFERRAL_REASON_MESSAGES[checked.reason] || REFERRAL_REASON_MESSAGES.not_found);
+    referral = checked;
+  }
+
+  const amount = referral ? ASSIFIT_PRICE_REFERRAL : ASSIFIT_PRICE_OPEN;
+  const paymentId = `asf-${uid.slice(0, 12)}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`.slice(0, 40);
+  const name = requestDisplayName(request, '');
+
+  await referralDb().collection(ORDERS).doc(paymentId).set({
+    paymentId,
+    uid,
+    email: email || null,
+    name: name || null,
+    amount,
+    listAmount: ASSIFIT_PRICE_LIST,
+    openAmount: ASSIFIT_PRICE_OPEN,
+    referralCode: referral ? referral.code : null,
+    referrerUid: referral ? referral.referrerUid : null,
+    referrerTier: referral ? referral.referrerTier : null,
+    status: 'pending',
+    storeId: PORTONE_STORE_ID,
+    channelKey: PORTONE_CHANNEL_KEY,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  return {
+    ok: true,
+    paymentId,
+    amount,
+    currency: 'CURRENCY_KRW',
+    orderName: '어시핏 베이직 이용권',
+    storeId: PORTONE_STORE_ID,
+    channelKey: PORTONE_CHANNEL_KEY,
+    referralApplied: Boolean(referral),
+    discountAmount: referral ? ASSIFIT_REFERRAL_DISCOUNT : 0,
+  };
+});
+
+exports.completeAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+  const uid = requireBasicAccount(request);
+  const paymentId = String((request.data && request.data.paymentId) || '').trim();
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(paymentId)) throw new HttpsError('invalid-argument', '주문 번호가 올바르지 않습니다.');
+
+  const orderRef = referralDb().collection(ORDERS).doc(paymentId);
+  const orderSnap = await orderRef.get();
+  if (!orderSnap.exists) throw new HttpsError('not-found', '주문 정보를 찾을 수 없습니다.');
+  const order = orderSnap.data() || {};
+  if (order.uid !== uid) throw new HttpsError('permission-denied', '본인 주문만 확인할 수 있습니다.');
+  if (order.status === 'paid') {
+    return { ok: true, already: true, active: true, referralCode: order.issuedReferralCode || null, amount: Number(order.amount) };
+  }
+
+  let payment = null;
+  try {
+    const response = await fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}`, {
+      headers: { Authorization: `PortOne ${PORTONE_V2_API_SECRET.value()}` },
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      console.error('portone payment lookup failed', response.status, body.slice(0, 300));
+      throw new HttpsError('failed-precondition', '포트원에서 결제 정보를 확인하지 못했습니다.');
+    }
+    payment = await response.json();
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    console.error('portone payment lookup error', error);
+    throw new HttpsError('unavailable', '결제 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+
+  const pgStatus = String((payment && payment.status) || '');
+  if (pgStatus !== 'PAID') throw new HttpsError('failed-precondition', `결제가 완료되지 않았습니다. (${pgStatus || 'UNKNOWN'})`);
+
+  const paidTotal = Number(payment && payment.amount && payment.amount.total);
+  if (!Number.isFinite(paidTotal) || paidTotal !== Number(order.amount)) {
+    throw new HttpsError('failed-precondition', '결제 금액이 주문 금액과 다릅니다. 고객센터로 문의해 주세요.');
+  }
+  if (payment.storeId && String(payment.storeId) !== PORTONE_STORE_ID) {
+    throw new HttpsError('failed-precondition', '결제 상점 정보가 일치하지 않습니다.');
+  }
+
+  const email = String(request.auth.token.email || order.email || '').toLowerCase();
+  const buyerName = requestDisplayName(request, order.name);
+
+  const outcome = await referralDb().runTransaction(async tx => {
+    const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+    const entSnap = await tx.get(entRef);
+    const current = entSnap.exists ? (entSnap.data() || {}) : {};
+    const orderSnap2 = await tx.get(orderRef);
+    if ((orderSnap2.data() || {}).status === 'paid') return { alreadyPaid: true, referralCreated: false };
+
+    const firstUsedAt = current.firstUsedAt || null;
+    tx.set(entRef, {
+      active: true,
+      uid,
+      source: 'payment',
+      paymentId,
+      tier: current.tier || 'standard',
+      name: current.name || buyerName || null,
+      email: current.email || email || null,
+      grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      paidAmount: Number(order.amount),
+    }, { merge: true });
+
+    tx.set(orderRef, {
+      status: 'paid',
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      pgStatus,
+      pgTxId: (payment && payment.txId) || null,
+      pgPayMethod: (payment && payment.method && payment.method.type) || null,
+    }, { merge: true });
+
+    if (order.referralCode && order.referrerUid) {
+      const referralRef = referralDb().collection(REFERRALS).doc(`r_${uid}`);
+      tx.set(referralRef, {
+        referrerUid: order.referrerUid,
+        referrerCode: order.referralCode,
+        referrerTier: normalizeReferralTier(order.referrerTier),
+        buyerUid: uid,
+        buyerName: buyerName || '',
+        buyerEmail: email || '',
+        paidAmount: Number(order.amount),
+        rewardAmount: referralRewardAmount(order.referrerTier, order.amount),
+        status: firstUsedAt ? 'confirmed' : 'pending',
+        settleAvailableAt: admin.firestore.Timestamp.fromMillis(Date.now() + ASSIFIT_SETTLE_DELAY_MS),
+        paymentId,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        confirmedAt: firstUsedAt ? admin.firestore.FieldValue.serverTimestamp() : null,
+      });
+      return { alreadyPaid: false, referralCreated: true };
+    }
+    return { alreadyPaid: false, referralCreated: false };
+  });
+
+  let referralCode = order.issuedReferralCode || '';
+  if (!referralCode) {
+    const current = await readBasicEntitlement(uid);
+    referralCode = (current && current.referralCode) || '';
+    if (!referralCode) {
+      const issued = await allocateReferralCode(uid, {
+        tier: 'standard',
+        email,
+        name: buyerName || (current && current.name) || '',
+      });
+      referralCode = issued.code;
+    }
+    await referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).set({ referralCode }, { merge: true });
+    await orderRef.set({ issuedReferralCode: referralCode }, { merge: true });
+  }
+
+  return {
+    ok: true,
+    active: true,
+    already: Boolean(outcome.alreadyPaid),
+    referralCode,
+    amount: Number(order.amount),
+    referralCreated: Boolean(outcome.referralCreated),
+  };
+});
+
+exports.markAssifitFirstUse = onCall({ region: 'asia-northeast3' }, async request => {
+  const uid = requireBasicAccount(request);
+  const feature = String((request.data && request.data.feature) || '').slice(0, 40);
+  const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+  const entSnap = await entRef.get();
+  if (!entSnap.exists || (entSnap.data() || {}).active !== true) return { ok: true, skipped: true };
+  const current = entSnap.data() || {};
+  if (!current.firstUsedAt) {
+    await entRef.set({
+      firstUsedAt: admin.firestore.FieldValue.serverTimestamp(),
+      firstFeature: feature || null,
+    }, { merge: true });
+  }
+  const referralRef = referralDb().collection(REFERRALS).doc(`r_${uid}`);
+  const referralSnap = await referralRef.get();
+  if (referralSnap.exists && (referralSnap.data() || {}).status === 'pending') {
+    await referralRef.set({
+      status: 'confirmed',
+      confirmedAt: admin.firestore.FieldValue.serverTimestamp(),
+      confirmedReason: 'first-use',
+    }, { merge: true });
+    return { ok: true, confirmed: true };
+  }
+  return { ok: true, confirmed: false };
+});
+
+exports.getMyAssifitReferralInfo = onCall({ region: 'asia-northeast3' }, async request => {
+  const uid = requireBasicAccount(request);
+  const entitle = await readBasicEntitlement(uid);
+  const active = Boolean(entitle && entitle.active === true);
+  const tier = normalizeReferralTier(entitle && entitle.tier);
+  const code = (entitle && entitle.referralCode) || '';
+
+  const accountSnap = await referralDb().collection(PAYOUT_ACCOUNTS).doc(uid).get();
+  const payoutAccount = accountSnap.exists ? (accountSnap.data() || null) : null;
+
+  if (!active) {
+    return {
+      ok: true,
+      hasEntitlement: false,
+      tier,
+      isVip: tier === 'vip',
+      code: '',
+      invitedCount: 0,
+      summary: { confirmedAmount: 0, pendingAmount: 0, paidAmount: 0, totalAmount: 0 },
+      payoutAccount,
+      referrals: [],
+    };
+  }
+
+  const snap = await referralDb().collection(REFERRALS).where('referrerUid', '==', uid).limit(300).get();
+  const rows = snap.docs.map(doc => {
+    const d = doc.data() || {};
+    return {
+      id: doc.id,
+      name: maskedBuyerLabel(d.buyerName),
+      at: seoulDateTime(d.createdAt),
+      status: String(d.status || 'pending'),
+      statusLabel: referralStatusLabel(d.status, d.referrerTier),
+      amount: Number(d.rewardAmount || 0),
+      paidAmount: Number(d.paidAmount || 0),
+      sortKey: millisOf(d.createdAt),
+    };
+  }).sort((a, b) => b.sortKey - a.sortKey);
+
+  const summary = { confirmedAmount: 0, pendingAmount: 0, paidAmount: 0, totalAmount: 0 };
+  rows.forEach(row => {
+    summary.totalAmount += row.amount;
+    if (row.status === 'paid') summary.paidAmount += row.amount;
+    else if (row.status === 'confirmed') summary.confirmedAmount += row.amount;
+    else summary.pendingAmount += row.amount;
+  });
+
+  return {
+    ok: true,
+    hasEntitlement: true,
+    tier,
+    isVip: tier === 'vip',
+    code,
+    invitedCount: rows.length,
+    summary,
+    payoutAccount,
+    referrals: rows.map(({ sortKey, ...rest }) => rest),
+  };
+});
+
+exports.saveMyAssifitPayoutAccount = onCall({ region: 'asia-northeast3' }, async request => {
+  const uid = requireBasicAccount(request);
+  const bank = String((request.data && request.data.bank) || '').trim().slice(0, 30);
+  const accountNumber = String((request.data && request.data.accountNumber) || '').replace(/[^0-9-]/g, '').slice(0, 30);
+  const holder = String((request.data && request.data.holder) || '').trim().slice(0, 30);
+  if (!bank) throw new HttpsError('invalid-argument', '은행을 입력해 주세요.');
+  if (accountNumber.replace(/-/g, '').length < 6) throw new HttpsError('invalid-argument', '계좌번호를 확인해 주세요.');
+  if (!holder) throw new HttpsError('invalid-argument', '예금주를 입력해 주세요.');
+  await referralDb().collection(PAYOUT_ACCOUNTS).doc(uid).set({
+    bank,
+    accountNumber,
+    holder,
+    uid,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+  return { ok: true, payoutAccount: { bank, accountNumber, holder } };
+});
+
+exports.listAssifitReferrals = onCall({ region: 'asia-northeast3' }, async request => {
+  requirePurchaseAdmin(request);
+  const wanted = String((request.data && request.data.status) || '').trim();
+  const snap = await referralDb().collection(REFERRALS).orderBy('createdAt', 'desc').limit(300).get();
+  const rows = snap.docs.map(doc => doc.data() || {});
+  const filtered = wanted ? rows.filter(row => String(row.status || 'pending') === wanted) : rows;
+
+  const referrerUids = [...new Set(filtered.map(row => row.referrerUid).filter(Boolean))];
+  const referralCodes = [...new Set(filtered.map(row => row.referrerCode).filter(Boolean))];
+
+  const accountSnaps = referrerUids.length
+    ? await referralDb().getAll(...referrerUids.map(uid => referralDb().collection(PAYOUT_ACCOUNTS).doc(uid)))
+    : [];
+  const accounts = {};
+  accountSnaps.forEach(doc => { if (doc.exists) accounts[doc.id] = doc.data() || {}; });
+
+  const codeSnaps = referralCodes.length
+    ? await referralDb().getAll(...referralCodes.map(code => referralDb().collection(REFERRAL_CODES).doc(code)))
+    : [];
+  const codeNames = {};
+  codeSnaps.forEach(doc => { if (doc.exists) codeNames[doc.id] = (doc.data() || {}).name || ''; });
+
+  const items = filtered.map(row => {
+    const tier = normalizeReferralTier(row.referrerTier);
+    return {
+      id: `r_${row.buyerUid}`,
+      referrerUid: row.referrerUid || '',
+      referrerCode: row.referrerCode || '',
+      referrerTier: tier,
+      referrerName: codeNames[row.referrerCode] || '',
+      buyerName: row.buyerName || '',
+      buyerEmail: row.buyerEmail || '',
+      paidAmount: Number(row.paidAmount || 0),
+      rewardAmount: Number(row.rewardAmount || 0),
+      status: String(row.status || 'pending'),
+      statusLabel: referralStatusLabel(row.status, row.referrerTier),
+      at: seoulDateTime(row.createdAt),
+      settleAvailableAt: seoulDateTime(row.settleAvailableAt),
+      paidAtLabel: seoulDateTime(row.paidAt),
+      paymentId: row.paymentId || '',
+      account: accounts[row.referrerUid] || null,
+    };
+  });
+
+  const totals = { pending: 0, confirmed: 0, paid: 0 };
+  const standardTotals = { pending: 0, confirmed: 0, paid: 0, count: 0 };
+  items.forEach(item => {
+    if (item.referrerTier === 'vip') {
+      if (item.status === 'pending') totals.pending += item.rewardAmount;
+      else if (item.status === 'confirmed') totals.confirmed += item.rewardAmount;
+      else totals.paid += item.rewardAmount;
+    } else {
+      standardTotals.count += 1;
+      if (item.status === 'pending') standardTotals.pending += item.rewardAmount;
+      else if (item.status === 'confirmed') standardTotals.confirmed += item.rewardAmount;
+      else standardTotals.paid += item.rewardAmount;
+    }
+  });
+
+  return { ok: true, items, totals, standardTotals };
+});
+
+exports.markAssifitReferralPaid = onCall({ region: 'asia-northeast3' }, async request => {
+  requirePurchaseAdmin(request);
+  const ids = Array.isArray(request.data && request.data.ids) ? request.data.ids.map(String).filter(Boolean) : [];
+  if (!ids.length) throw new HttpsError('invalid-argument', '지급 완료로 바꿀 건을 선택해 주세요.');
+  const who = String(request.auth.token.email || '');
+  const batch = referralDb().batch();
+  const done = [];
+  for (const id of ids.slice(0, 100)) {
+    if (!/^r_[A-Za-z0-9]{6,128}$/.test(id)) continue;
+    batch.set(referralDb().collection(REFERRALS).doc(id), {
+      status: 'paid',
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      paidBy: who,
+    }, { merge: true });
+    done.push(id);
+  }
+  await batch.commit();
+  return { ok: true, count: done.length, ids: done };
 });

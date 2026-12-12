@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>어시핏 관리자</title>
 <style>
-body{margin:0;background:#eef7fb;color:#294c5d;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}main{max-width:680px;margin:auto;padding:24px 16px}section{background:#fff;border:1px solid #d9e8ef;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #456a7a14}h1{font-size:22px}h2{font-size:16px}button,input{font:inherit}input{box-sizing:border-box;padding:10px;border:1px solid #cbdde5;border-radius:10px;width:100%;margin:5px 0}button{border:0;border-radius:10px;padding:10px 13px;background:#3e8eaf;color:#fff;font-weight:700;margin:4px 3px 4px 0}.secondary{background:#edf5f8;color:#496775}.danger{background:#b85a65}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.msg{min-height:22px;color:#b34d5b;font-size:13px}.code{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #e8f0f3;font-family:ui-monospace,monospace;font-size:13px}.code button{font-size:11px;padding:6px}.code{display:block}.codeMain{min-width:0}.codeActions{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}.codeMeta{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:12px;color:#5b7480;margin-top:6px}.codeInput{display:block;width:100%;margin:5px 0;padding:9px;font-size:13px}
+body{margin:0;background:#eef7fb;color:#294c5d;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}main{max-width:680px;margin:auto;padding:24px 16px}section{background:#fff;border:1px solid #d9e8ef;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 24px #456a7a14}h1{font-size:22px}h2{font-size:16px}h3{font-size:14px}button,input,select{font:inherit}input,select{box-sizing:border-box;padding:10px;border:1px solid #cbdde5;border-radius:10px;width:100%;margin:5px 0}button{border:0;border-radius:10px;padding:10px 13px;background:#3e8eaf;color:#fff;font-weight:700;margin:4px 3px 4px 0}.secondary{background:#edf5f8;color:#496775}.danger{background:#b85a65}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.msg{min-height:22px;color:#b34d5b;font-size:13px}.code{display:block;padding:9px 0;border-bottom:1px solid #e8f0f3;font-family:ui-monospace,monospace;font-size:13px}.codeMain{min-width:0}.codeActions{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}.codeMeta{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:12px;color:#5b7480;margin-top:6px}.codeInput{display:block;width:100%;margin:5px 0;padding:9px;font-size:13px}
+.check{display:flex;align-items:center;gap:7px;margin:8px 0;font-size:13px;color:#3d5f70}.check input{width:auto;margin:0}
+.hint{font-size:11.5px;color:#8399a6;margin:2px 0 8px;line-height:1.5}
 .inq{border:1px solid #e3eef2;border-radius:14px;padding:12px;margin:10px 0;background:#fbfdfe}
 .inq.new{border-color:#bcd8e3;background:#f4fbfe}
 .inqTop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
@@ -9,28 +11,48 @@ body{margin:0;background:#eef7fb;color:#294c5d;font-family:-apple-system,BlinkMa
 .inqMeta{font-size:12px;color:#718897;margin-top:3px;word-break:break-all}
 .inqBody{white-space:pre-line;color:#3d5f70;font-size:13px;line-height:1.6;margin:9px 0;word-break:break-word}
 .badge{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:#eef5f8;color:#5b7480;white-space:nowrap}
-.badge.new{background:#ffe9ef;color:#b3486a}
-.badge.done{background:#e6f4ec;color:#2f7d5b}
+.badge.new{background:#ffe9ef;color:#b3486a}.badge.done{background:#e6f4ec;color:#2f7d5b}
+.badge.wait{background:#fff3e0;color:#b1691f}.badge.vip{background:#eef3ff;color:#3f5da8}
 .empty{color:#8aa0ae;font-size:13px;padding:8px 0}
+.stats{display:flex;gap:8px;margin:6px 0 12px}.stat{flex:1;background:#f6fafc;border:1px solid #e4eef3;border-radius:12px;padding:9px;text-align:center}.stat span{display:block;font-size:11px;color:#7d949f;margin-bottom:2px}.stat b{font-size:14px}
+.ref{border:1px solid #e6eff3;border-radius:14px;padding:11px 12px;margin:9px 0;background:#fbfdfe}
+.refTop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.refName{font-weight:700;font-size:13.5px;color:#2d5468}.refLine{font-size:12px;color:#5b7480;margin-top:4px;line-height:1.55;word-break:break-all}
+.refMoney{text-align:right;font-size:12px;color:#4b6876;white-space:nowrap}.refMoney b{display:block;font-size:14px;color:#2d5468}
+.refActions{margin-top:7px;display:flex;gap:5px;flex-wrap:wrap}.refActions button{font-size:12px;padding:7px 10px}
 </style></head><body><main>
 <h1>어시핏 관리자</h1><p>관리자 계정: makeupsuri0308@gmail.com</p>
 <section id="login"><h2>관리자 로그인</h2><label>관리자 이메일<input id="adminEmail" type="email" value="makeupsuri0308@gmail.com" autocomplete="username" readonly></label><label>비밀번호<input id="adminPassword" type="password" autocomplete="current-password" placeholder="비밀번호 입력"></label><button id="loginBtn">이메일로 로그인</button><button id="googleLoginBtn" class="secondary">Google로 로그인</button><button id="resetBtn" class="secondary">비밀번호 재설정 메일</button><p class="msg" id="loginMsg"></p></section>
-<section id="panel" hidden><h2>구매 코드 생성</h2><div class="row"><label>수량<input id="count" type="number" min="1" max="100" value="10"></label><label>기기 변경 허용<input id="changes" type="number" min="0" max="5" value="1"><small style="display:block;color:#6b8490;font-size:11px">기본 등록 기기: 최대 2대</small></label></div><button id="generate">코드 생성</button><button id="logout" class="secondary">로그아웃</button><p class="msg" id="panelMsg"></p><div id="generated"></div></section>
+<section id="panel" hidden><h2>구매 코드 생성</h2><div class="row"><label>수량<input id="count" type="number" min="1" max="100" value="10"></label><label>기기 변경 허용<input id="changes" type="number" min="0" max="5" value="1"><small style="display:block;color:#6b8490;font-size:11px">기본 등록 기기: 최대 2대</small></label></div><label class="check"><input type="checkbox" id="isVip"> VIP 원장님 선물코드 (초대 시 15% 현금 정산)</label><div id="vipWrap" hidden><input id="customRef" maxlength="12" placeholder="전용 초대코드 (예: SURI)" autocapitalize="characters"><p class="hint">영문 대문자·숫자로 정해 주세요. 선물코드를 등록한 계정에 이 초대코드가 귀속됩니다. 비워 두면 4자리 코드가 자동 발급됩니다.</p></div><button id="generate">코드 생성</button><button id="logout" class="secondary">로그아웃</button><p class="msg" id="panelMsg"></p><div id="generated"></div></section>
 <section id="status" hidden><h2>사용 상태 관리</h2><button id="refresh" class="secondary">새로고침</button><div id="items"></div></section>
+<section id="settle" hidden><h2>초대 정산 관리</h2><p class="hint">VIP 원장님 초대로 발생한 현금 정산과 일반 구매자 적립 현황입니다. 구매자가 앱을 1회라도 쓰면 바로 정산 확정, 한 번도 안 썼으면 7일 뒤 확정됩니다.</p><div class="row"><button id="settleRefresh" class="secondary">새로고침</button><button id="settlePayAll" class="secondary">확정 건 전체 지급 완료</button></div><p class="msg" id="settleMsg"></p><div id="settleStats"></div><div id="settleList" class="empty">아직 불러오지 않았습니다.</div><h3 style="margin-top:18px">일반 구매자 적립 현황</h3><div id="standardList" class="empty">아직 불러오지 않았습니다.</div></section>
 <section id="inquiries" hidden><h2>고객 문의 <span id="inqCount" class="badge new" hidden></span></h2><p style="font-size:12px;color:#718897;margin:0 0 6px">assifit.com 비공개 문의로 접수된 내용입니다. 처리 후 완료로 바꿔 주세요.</p><div class="row"><button id="inqRefresh" class="secondary">새로고침</button><button id="inqFilterNew" class="secondary">새 문의만</button></div><p class="msg" id="inqMsg"></p><div id="inqItems" class="empty">문의를 불러오지 않았습니다.</div><div id="inqOld" hidden><h3 style="font-size:14px">완료된 문의</h3><div id="inqItemsOld"></div></div></section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
 <script>
 const cfg={apiKey:'AIzaSyD-qWYZltsXn7gfuElWByJZr_0by6oeadQ',authDomain:'makeupsuri-auth-test-16e83.firebaseapp.com',projectId:'makeupsuri-auth-test-16e83',storageBucket:'makeupsuri-auth-test-16e83.firebasestorage.app',messagingSenderId:'181043915599',appId:'1:181043915599:web:51804e8066d2d73a1ab33a'};
 firebase.initializeApp(cfg);const auth=firebase.auth(),fn=()=>firebase.app().functions('asia-northeast3'),$=id=>document.getElementById(id),admin='makeupsuri0308@gmail.com';
-function show(s){$('login').hidden=!!s;$('panel').hidden=!s;$('status').hidden=!s;$('inquiries').hidden=!s;if(s)loadInquiries()}
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const won=n=>Number(n||0).toLocaleString('ko-KR');
+let referrals=[];
+function show(s){$('login').hidden=!!s;$('panel').hidden=!s;$('status').hidden=!s;$('settle').hidden=!s;$('inquiries').hidden=!s;if(s){loadInquiries();loadSettlements();}}
+$('isVip').onchange=()=>{$('vipWrap').hidden=!$('isVip').checked;};
+
+/* ---------- 구매 코드 ---------- */
 let inqOnlyNew=false,inquiries=[];
 function inqDate(iso){if(!iso)return'';try{return new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return iso}}
 function inqCard(x){const done=x.status==='resolved';return '<div class="inq'+(done?'':' new')+'"><div class="inqTop"><div><div class="inqTitle">'+esc(x.title||'(제목 없음)')+'</div><div class="inqMeta">'+esc(inqDate(x.createdAt))+' · '+esc(x.email||'이메일 미입력')+'</div></div><span class="badge '+(done?'done':'new')+'">'+(done?'완료':'새 문의')+'</span></div><div class="inqBody">'+esc(x.content||'')+'</div><div class="codeActions">'+(x.email?'<button class="secondary" data-copy="'+esc(x.email)+'">이메일 복사</button>':'')+'<button data-inq="'+esc(x.id)+'" data-to="'+(done?'new':'resolved')+'" class="'+(done?'secondary':'')+'">'+(done?'새 문의로':'완료 처리')+'</button></div></div>'}
 async function loadInquiries(){try{const r=await fn().httpsCallable('listAssifitInquiries')({limit:100});inquiries=r.data.items||[];const fresh=inquiries.filter(x=>x.status!=='resolved');const done=inquiries.filter(x=>x.status==='resolved');$('inqMsg').textContent='';const c=$('inqCount');c.textContent='새 '+fresh.length;c.hidden=!fresh.length;$('inqItems').className=fresh.length?'':'empty';$('inqItems').innerHTML=fresh.length?fresh.map(inqCard).join(''):'새 문의가 없습니다.';$('inqOld').hidden=!done.length;$('inqItemsOld').innerHTML=done.map(inqCard).join('');}catch(e){$('inqMsg').textContent=e.message||'문의를 불러오지 못했습니다.'}}
 $('inqRefresh').onclick=loadInquiries;$('inqFilterNew').onclick=()=>{inqOnlyNew=!inqOnlyNew;$('inqFilterNew').textContent=inqOnlyNew?'전체 보기':'새 문의만';$('inqItemsOld').parentNode.hidden=inqOnlyNew||!inquiries.some(x=>x.status==='resolved')};
-async function refresh(){try{const r=await fn().httpsCallable('listAssifitPurchaseCodes')({});const items=r.data.items||[];$('panelMsg').textContent='';$('items').innerHTML=items.map(x=>{const code=esc(x.code);const deviceCount=Number(x.deviceCount??(x.deviceHash?1:0));const maxDevices=Number(x.maxDevices||2);const status=deviceCount?'사용 중':'미사용';const note=esc([x.recipientName,x.memo].filter(Boolean).join(' · '));return '<div class="code"><div class="codeMain"><div>'+code+' · '+status+' · 기기 '+deviceCount+'/'+maxDevices+' · 변경 '+(x.changesUsed||0)+'/'+(x.maxDeviceChanges||0)+'</div><div class="codeMeta">비고</div><input class="codeInput" data-note type="text" maxlength="500" placeholder="예: 화장수리 / 홍길동 / 지인 선물" value="'+note+'"></div><div class="codeActions"><button data-save="'+code+'">저장</button><button data-delete="'+code+'" class="danger">삭제</button><button data-reset="'+code+'" class="danger">잠금 초기화</button><button data-add="'+code+'">변경+1</button></div></div>'}).join('')||'<p>생성된 코드가 없습니다.</p>';}catch(e){$('panelMsg').textContent=e.message||'목록을 불러오지 못했습니다.'}}
+
+function referralSummaryText(x){
+  if(!x.isVipReferral&&!x.customReferralCode)return'';
+  const parts=[];
+  if(x.isVipReferral)parts.push('VIP 15% 현금');
+  if(x.customReferralCode)parts.push('초대코드 '+x.customReferralCode);
+  return parts.join(' · ');
+}
+async function refresh(){try{const r=await fn().httpsCallable('listAssifitPurchaseCodes')({});const items=r.data.items||[];$('panelMsg').textContent='';$('items').innerHTML=items.map(x=>{const code=esc(x.code);const deviceCount=Number(x.deviceCount??(x.deviceHash?1:0));const maxDevices=Number(x.maxDevices||2);const status=deviceCount?'사용 중':'미사용';const note=esc([x.recipientName,x.memo].filter(Boolean).join(' · '));const meta=[referralSummaryText(x)].filter(Boolean).join('');return '<div class="code"><div class="codeMain"><div>'+code+' · '+status+' · 기기 '+deviceCount+'/'+maxDevices+' · 변경 '+(x.changesUsed||0)+'/'+(x.maxDeviceChanges||0)+'</div>'+(meta?'<div class="codeMeta">'+esc(meta)+'</div>':'')+'<div class="codeMeta">비고</div><input class="codeInput" data-note type="text" maxlength="500" placeholder="예: 화장수리 / 홍길동 / 지인 선물" value="'+note+'"><label class="check"><input type="checkbox" data-vip '+(x.isVipReferral?'checked':'')+'> VIP 원장님 (15% 현금 정산)</label><input class="codeInput" data-ref maxlength="12" placeholder="전용 초대코드 (예: SURI)" autocapitalize="characters" value="'+esc(x.customReferralCode||'')+'"></div><div class="codeActions"><button data-save="'+code+'">저장</button><button data-delete="'+code+'" class="danger">삭제</button><button data-reset="'+code+'" class="danger">잠금 초기화</button><button data-add="'+code+'">변경+1</button></div></div>'}).join('')||'<p>생성된 코드가 없습니다.</p>';}catch(e){$('panelMsg').textContent=e.message||'목록을 불러오지 못했습니다.'}}
 auth.onAuthStateChanged(u=>{if(!u){show(false);return}if((u.email||'').toLowerCase()!==admin){$('loginMsg').textContent='관리자 계정만 사용할 수 있습니다.';auth.signOut();return}show(true);refresh()});
 $('loginBtn').onclick=async()=>{
   $('loginMsg').textContent='로그인 확인 중…';
@@ -42,9 +64,93 @@ $('resetBtn').onclick=async()=>{
   try{await auth.sendPasswordResetEmail($('adminEmail').value.trim());$('loginMsg').textContent='비밀번호 재설정 메일을 보냈습니다.';}
   catch(e){$('loginMsg').textContent=e.message||'재설정 메일을 보내지 못했습니다.';}
 };
-$('logout').onclick=()=>auth.signOut();$('refresh').onclick=refresh;$('generate').onclick=async()=>{try{const r=await fn().httpsCallable('generateAssifitPurchaseCodes')({count:Number($('count').value),maxDeviceChanges:Number($('changes').value)});$('panelMsg').textContent='코드를 생성했습니다.';$('generated').innerHTML='<h3>생성된 코드</h3>'+r.data.codes.map(c=>'<div class="code"><span>'+esc(c)+'</span><button data-copy="'+esc(c)+'">복사</button></div>').join('');await refresh()}catch(e){$('panelMsg').textContent=e.message||'생성 실패'}};
+$('logout').onclick=()=>auth.signOut();$('refresh').onclick=refresh;
+$('generate').onclick=async()=>{
+  const isVip=$('isVip').checked;
+  const customRef=String($('customRef').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const count=Number($('count').value);
+  if(isVip&&customRef&&count>1){$('panelMsg').textContent='전용 초대코드는 선물코드 1개를 만들 때만 지정할 수 있습니다. 수량을 1로 맞춰 주세요.';return;}
+  try{
+    const r=await fn().httpsCallable('generateAssifitPurchaseCodes')({count,maxDeviceChanges:Number($('changes').value),isVipReferral:isVip,customReferralCode:customRef});
+    $('panelMsg').textContent=isVip?'VIP 선물코드를 생성했습니다.':'코드를 생성했습니다.';
+    $('generated').innerHTML='<h3>생성된 코드</h3>'+r.data.codes.map(c=>'<div class="code"><span>'+esc(c)+'</span><button data-copy="'+esc(c)+'">복사</button></div>').join('');
+    await refresh();
+  }catch(e){$('panelMsg').textContent=e.message||'생성 실패'}
+};
+
+/* ---------- 초대 정산 ---------- */
+function statBox(label,value){return '<div class="stat"><span>'+esc(label)+'</span><b>'+value+'</b></div>';}
+function refCard(x,isVip){
+  const status=x.paidAtLabel?'done':(x.status==='confirmed'?'ok':'wait');
+  const badgeClass=x.status==='paid'?'done':(x.status==='confirmed'?'':'wait');
+  const acct=x.account?('계좌 '+esc(x.account.bank)+' '+esc(x.account.accountNumber)+' ('+esc(x.account.holder)+')'):'<span style="color:#b34b5c">계좌 미등록</span>';
+  return '<div class="ref"><div class="refTop"><div><div class="refName">'+esc(x.buyerName||'이름 없음')+(isVip?' → '+esc(x.referrerName||x.referrerCode||'')+' ('+esc(x.referrerCode)+')':(' ← '+esc(x.referrerCode)))+'</div>'
+    +'<div class="refLine">결제 '+won(x.paidAmount)+'원 · '+esc(x.at)+(x.status==='pending'&&x.settleAvailableAt?' · '+esc(x.settleAvailableAt)+' 확정 예정':'')+(x.paidAtLabel?' · '+esc(x.paidAtLabel)+' 지급':'')+'</div>'
+    +(isVip?'<div class="refLine">'+acct+'</div>':'')
+    +'<div class="refLine" style="color:#8aa0ae">'+esc(x.buyerEmail||'')+'</div></div>'
+    +'<div class="refMoney"><b>'+won(x.rewardAmount)+'원</b><span class="badge '+badgeClass+'">'+esc(x.statusLabel)+'</span></div></div>'
+    +(isVip&&x.status!=='paid'?'<div class="refActions"><button data-payref="'+esc(x.id)+'" data-status="'+esc(x.status)+'">정산 완료</button><button class="secondary" data-copy="'+esc(x.account?x.account.accountNumber:'')+'" '+(x.account?'':'disabled')+'>계좌번호 복사</button></div>':'')
+    +'</div>';
+}
+async function loadSettlements(){
+  $('settleMsg').textContent='';
+  try{
+    const r=await fn().httpsCallable('listAssifitReferrals')({});const d=r.data||{};
+    referrals=d.items||[];
+    const vip=referrals.filter(x=>x.referrerTier==='vip');
+    const standard=referrals.filter(x=>x.referrerTier!=='vip');
+    const t=d.totals||{};
+    $('settleStats').innerHTML='<div class="stats">'+statBox('정산 대기',won(t.pending)+'원')+statBox('정산 확정',won(t.confirmed)+'원')+statBox('지급 완료',won(t.paid)+'원')+'</div>';
+    $('settleList').className=vip.length?'':'empty';
+    $('settleList').innerHTML=vip.length?vip.map(x=>refCard(x,true)).join(''):'VIP 초대 정산 내역이 없습니다.';
+    const s=d.standardTotals||{};
+    $('standardList').className=standard.length?'':'empty';
+    $('standardList').innerHTML=(standard.length?'<div class="stats">'+statBox('적립 대기',won(s.pending)+'원')+statBox('적립 확정',won(s.confirmed)+'원')+statBox('지급 완료',won(s.paid)+'원')+'</div>':'')+(standard.length?standard.map(x=>refCard(x,false)).join(''):'일반 구매자 초대 내역이 없습니다.');
+  }catch(e){$('settleMsg').textContent=e.message||'정산 내역을 불러오지 못했습니다.';}
+}
+$('settleRefresh').onclick=loadSettlements;
+$('settlePayAll').onclick=async()=>{
+  const ids=(referrals||[]).filter(x=>x.referrerTier==='vip'&&x.status==='confirmed').map(x=>x.id);
+  if(!ids.length){$('settleMsg').textContent='지급 완료로 바꿀 확정 건이 없습니다.';return;}
+  if(!window.confirm('확정된 VIP 정산 '+ids.length+'건을 지급 완료로 바꿀까요? 계좌이체를 마친 뒤 눌러 주세요.'))return;
+  try{const r=await fn().httpsCallable('markAssifitReferralPaid')({ids});$('settleMsg').textContent=r.data.count+'건을 지급 완료로 바꿨습니다.';await loadSettlements();}
+  catch(e){$('settleMsg').textContent=e.message||'상태를 바꾸지 못했습니다.';}
+};
+
 document.addEventListener('click',async e=>{
   const inq=e.target.dataset.inq;
   if(inq){try{await fn().httpsCallable('updateAssifitInquiryStatus')({id:inq,status:e.target.dataset.to});$('inqMsg').textContent=e.target.dataset.to==='resolved'?'완료로 바꿨습니다.':'새 문의로 되돌렸습니다.';await loadInquiries()}catch(err){$('inqMsg').textContent=err.message||'상태를 바꾸지 못했습니다.'}return}
-  const c=e.target.dataset.copy;if(c){await navigator.clipboard.writeText(c);e.target.textContent='복사됨';return}const row=e.target.closest('.code');const save=e.target.dataset.save;if(save&&row){try{const note=row.querySelector('[data-note]').value.trim();await fn().httpsCallable('updateAssifitPurchaseCodeNote')({code:save,recipientName:'',memo:note});$('panelMsg').textContent='비고를 저장했습니다.';await refresh()}catch(err){$('panelMsg').textContent=err.message||'비고 저장에 실패했습니다.'}return}const del=e.target.dataset.delete;if(del){if(!window.confirm('이 구매코드를 삭제할까요? 삭제하면 복구할 수 없습니다.'))return;try{await fn().httpsCallable('deleteAssifitPurchaseCode')({code:del});$('panelMsg').textContent='구매코드를 삭제했습니다.';await refresh()}catch(err){$('panelMsg').textContent=err.message||'삭제에 실패했습니다.'}return}const reset=e.target.dataset.reset;if(reset){if(!window.confirm('이 코드의 기기 잠금만 초기화할까요? 코드는 유지됩니다.'))return;await fn().httpsCallable('resetAssifitPurchaseDevice')({code:reset});await refresh();return}const add=e.target.dataset.add;if(add){await fn().httpsCallable('addAssifitDeviceChange')({code:add});await refresh()}});
-</script></body></html>
+  const payRef=e.target.dataset.payref;
+  if(payRef){
+    const item=(referrals||[]).find(x=>x.id===payRef);
+    const warn=item&&item.status==='pending'?'\n아직 7일 대기 중인 건입니다. 그래도 지급 완료로 바꿀까요?':'';
+    if(!window.confirm('이 건을 지급 완료로 바꿀까요? 계좌이체를 마친 뒤 눌러 주세요.'+warn))return;
+    try{await fn().httpsCallable('markAssifitReferralPaid')({ids:[payRef]});$('settleMsg').textContent='지급 완료로 바꿨습니다.';await loadSettlements();}
+    catch(err){$('settleMsg').textContent=err.message||'상태를 바꾸지 못했습니다.';}
+    return;
+  }
+  const c=e.target.dataset.copy;
+  if(c){await navigator.clipboard.writeText(c);const before=e.target.textContent;e.target.textContent='복사됨';setTimeout(()=>{e.target.textContent=before;},1200);return}
+  const row=e.target.closest('.code');const save=e.target.dataset.save;
+  if(save&&row){
+    try{
+      const note=row.querySelector('[data-note]').value.trim();
+      const vipBox=row.querySelector('[data-vip]');
+      const refInput=row.querySelector('[data-ref]');
+      const payload={code:save,recipientName:'',memo:note};
+      if(vipBox)payload.isVipReferral=vipBox.checked;
+      if(refInput)payload.customReferralCode=String(refInput.value||'').trim().toUpperCase();
+      await fn().httpsCallable('updateAssifitPurchaseCodeNote')(payload);
+      $('panelMsg').textContent='저장했습니다.';await refresh();
+    }catch(err){$('panelMsg').textContent=err.message||'저장에 실패했습니다.'}
+    return;
+  }
+  const del=e.target.dataset.delete;
+  if(del){if(!window.confirm('이 구매코드를 삭제할까요? 삭제하면 복구할 수 없습니다.'))return;try{await fn().httpsCallable('deleteAssifitPurchaseCode')({code:del});$('panelMsg').textContent='구매코드를 삭제했습니다.';await refresh()}catch(err){$('panelMsg').textContent=err.message||'삭제에 실패했습니다.'}return}
+  const reset=e.target.dataset.reset;
+  if(reset){if(!window.confirm('이 코드의 기기 잠금만 초기화할까요? 코드는 유지됩니다.'))return;await fn().httpsCallable('resetAssifitPurchaseDevice')({code:reset});await refresh();return}
+  const add=e.target.dataset.add;
+  if(add){await fn().httpsCallable('addAssifitDeviceChange')({code:add});await refresh()}
+});
+</script>
+</body></html>
