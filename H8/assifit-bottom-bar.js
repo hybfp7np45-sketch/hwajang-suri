@@ -159,6 +159,9 @@
       }
     }
     authLangRow();
+    setTimeout(authLangRow, 400);
+    setTimeout(authLangRow, 1200);
+    setTimeout(authLangRow, 2500);
     syncPressed();
   }
 
