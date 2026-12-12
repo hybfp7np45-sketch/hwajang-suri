@@ -1,5 +1,5 @@
 /* 어시핏 홈 화면(B1-1 · dark-1) 사전 */
-window.ASFIT_DICT_ADD({
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   '베이직': { en: 'Basic', ja: 'ベーシック', zh: '基础版' },
   '광고': { en: 'Ad', ja: '広告', zh: '广告' },
   '어시핏': { en: 'ASSIFIT', ja: 'ASSIFIT', zh: 'ASSIFIT' },
@@ -73,7 +73,7 @@ window.ASFIT_DICT_ADD({
 });
 
 /* 홈 예약 요약의 날짜 조합 문구 */
-window.ASFIT_PATTERN_ADD([
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
   { re: /^(\d+)월 (\d+)일$/, fn: function (m, l) {
       var mo = Number(m[1]), d = Number(m[2]);
       var en = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

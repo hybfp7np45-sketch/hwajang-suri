@@ -1,5 +1,5 @@
 /* 어시핏 입술 화면(lips-ai-precision · dark) 사전 */
-window.ASFIT_DICT_ADD({
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   '화장수리 · 입술 AI 정밀 시험': { en: 'Hwajang Suri · Lips AI precision', ja: 'ファジャンスリ・リップAI精密', zh: '花水里·唇部 AI 精修' },
   '화장수리 · 입술 AI 정밀 시험 · dark-1': { en: 'Hwajang Suri · Lips AI precision · dark-1', ja: 'ファジャンスリ・リップAI精密・dark-1', zh: '花水里·唇部 AI 精修·dark-1' },
   '입술 AI 정밀 시험 · 차트 기준 컬러 · 색상 경계 보정 OFF': {

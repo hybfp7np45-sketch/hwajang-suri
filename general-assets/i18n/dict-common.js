@@ -1,5 +1,5 @@
 /* 어시핏 공통 사전 — 로그인·결제·초대코드·동의서 목록·공통 버튼 */
-window.ASFIT_DICT_ADD({
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   /* 하단 바 */
   '로그아웃': { en: 'Log out', ja: 'ログアウト', zh: '退出登录' },
   '계정 전환': { en: 'Log out', ja: 'ログアウト', zh: '退出登录' },
@@ -193,7 +193,7 @@ window.ASFIT_DICT_ADD({
 });
 
 /* 숫자·조합 문구는 규칙으로 처리 */
-window.ASFIT_PATTERN_ADD([
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
   { re: /^([\d,]+)원$/, fn: function (m, l) { return m[1] + (l === 'ja' ? 'ウォン' : (l === 'zh' ? ' 韩元' : ' KRW')); } },
   { re: /^([\d,]+)원 할인$/, fn: function (m, l) { return l === 'ja' ? m[1] + 'ウォン割引' : l === 'zh' ? '优惠 ' + m[1] + ' 韩元' : m[1] + ' KRW off'; } },
   { re: /^결제하기 \(([\d,]+)원\)$/, fn: function (m, l) { return l === 'ja' ? '決済する（' + m[1] + 'ウォン）' : l === 'zh' ? '支付（' + m[1] + ' 韩元）' : 'Pay (' + m[1] + ' KRW)'; } },

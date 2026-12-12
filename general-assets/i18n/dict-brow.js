@@ -1,5 +1,5 @@
 /* 어시핏 눈썹 화면(20-7 · 20-7-dark) 사전 */
-window.ASFIT_DICT_ADD({
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   '화장수리 · 눈썹': { en: 'Hwajang Suri · Eyebrows', ja: 'ファジャンスリ・眉', zh: '花水里·眉毛' },
   '화장수리 · 눈썹 · dark-1': { en: 'Hwajang Suri · Eyebrows · dark-1', ja: 'ファジャンスリ・眉・dark-1', zh: '花水里·眉毛·dark-1' },
   '홈으로 돌아가기': { en: 'Back to home', ja: 'ホームに戻る', zh: '返回首页' },
