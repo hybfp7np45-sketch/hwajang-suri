@@ -63,6 +63,36 @@
     '@media (min-width:700px){.asf-locale{gap:10px;padding:14px 24px 18px}}'
   ].join('');
 
+  function authLangRow() {
+    var host = document.getElementById('asfAuth');
+    if (!host || host.querySelector('.asf-auth-lang')) return;
+    var row = document.createElement('div');
+    row.className = 'asf-auth-lang';
+    row.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:center;gap:2px;z-index:100001;pointer-events:auto';
+    LANGS.forEach(function (item, i) {
+      if (i) {
+        var sep = document.createElement('span');
+        sep.textContent = '·';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.setAttribute('data-i18n-skip', '');
+        sep.style.cssText = 'color:#c9d6dd;font-size:10px';
+        row.appendChild(sep);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'asf-lang';
+      btn.dataset.lang = item.code;
+      btn.setAttribute('data-i18n-skip', '');
+      btn.setAttribute('aria-pressed', String(item.code === lang));
+      btn.textContent = item.label;
+      btn.style.cssText = 'border:0;background:rgba(255,255,255,.92);color:#7d949f;font:600 12px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer;box-shadow:0 1px 3px #1b35451a';
+      btn.addEventListener('click', function () { chooseLang(item.code); });
+      row.appendChild(btn);
+    });
+    host.appendChild(row);
+    syncPressed();
+  }
+
   function build() {
     document.documentElement.setAttribute('data-asf-theme', current);
     if (!document.getElementById('asfLocaleStyle')) {
@@ -106,7 +136,6 @@
       themeBtn.className = 'asf-theme';
       themeBtn.id = 'asfThemeToggle';
       themeBtn.textContent = current === 'light' ? '🌙 다크' : '☀️ 라이트';
-      themeBtn.setAttribute('aria-label', current === 'light' ? 'Switch to dark' : 'Switch to light');
       themeBtn.addEventListener('click', function () {
         var next = current === 'light' ? 'dark' : 'light';
         try { localStorage.setItem(KEY_THEME, next); } catch (e) {}
@@ -129,13 +158,12 @@
         });
       }
     }
+    authLangRow();
     syncPressed();
   }
 
   function syncPressed() {
-    var bar = document.getElementById('asfLangBar');
-    if (!bar) return;
-    var btns = bar.querySelectorAll('.asf-lang');
+    var btns = document.querySelectorAll('.asf-lang');
     for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', String(btns[i].dataset.lang === lang));
   }
 
