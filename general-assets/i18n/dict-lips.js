@@ -80,3 +80,28 @@
   '사진 미리보기': { en: 'Photo preview', ja: '写真プレビュー', zh: '照片预览' },
   '입술 컬러 영역': { en: 'Lip color area', ja: 'リップカラー領域', zh: '唇色区域' }
 });
+
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '불러온 고객 사진': { en: 'Customer photo', ja: '読み込んだお客様の写真', zh: '已导入的客户照片' },
+  '색 추출용 사진': { en: 'Photo for color sampling', ja: '色抽出用の写真', zh: '用于取色的照片' },
+  '입술 영역 직접 지정': { en: 'Select lip area manually', ja: '唇エリアを手動指定', zh: '手动指定唇部区域' },
+  '입술 자동 인식 중 · 기다리지 않고 아래 버튼으로 직접 지정할 수도 있어요.': {
+    en: 'Detecting lips… you can also set the area yourself with the button below.',
+    ja: '唇を自動認識中… 下のボタンで手動指定することもできます。',
+    zh: '正在自动识别唇部…也可以点下方按钮手动指定。'
+  },
+  '입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.': {
+    en: 'Lip area ready · choose a color above.',
+    ja: '唇エリアの準備完了・上からカラーを選択してください。',
+    zh: '唇部区域已就绪·请在上方选择颜色。'
+  },
+  '진하기 조절': { en: 'Intensity', ja: '濃さ調整', zh: '浓淡调整' },
+  '컬러 적용 중': { en: 'Applying color', ja: 'カラー適用中', zh: '正在上色' }
+});
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^조색 (\d+) · (.+)$/, fn: function (m, l) {
+      if (l === 'ja') return '調色' + m[1] + ' · ' + m[2];
+      if (l === 'zh') return '调色 ' + m[1] + ' · ' + m[2];
+      return 'Mix ' + m[1] + ' · ' + m[2];
+    } }
+]);
