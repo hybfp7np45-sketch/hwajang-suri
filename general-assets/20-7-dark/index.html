@@ -204,8 +204,8 @@ header{background:#000!important;border-bottom:1px solid rgba(255,255,255,.08)!i
 .tool.save:active{background:#EDEDEF!important}
 
 /* photo canvas — real black so the face stands out */
-main{background:#000!important;padding:0!important}
-.stage{background:#000!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-height:100%!important}
+main{background:#000!important}
+.stage{background:#000!important;box-shadow:none!important;border-radius:0!important}
 .empty{color:#7A8088!important}
 
 /* bottom area */
@@ -229,7 +229,8 @@ nav button.active{color:#F06292!important;box-shadow:inset 0 -2px 0 #F06292!impo
 .sheet{background:#141416!important;box-shadow:0 -10px 30px rgba(0,0,0,.75)!important;border-top:1px solid rgba(255,255,255,.07)!important}
 .handle{background:rgba(255,255,255,.22)!important}
 .sheet .label{color:#EDEDEF!important}
-#rail .card,.rail .card{background:#18181A!important;border:1px solid rgba(255,255,255,.09)!important}
+#rail .card,.rail .card{background:#141416!important;border:1px solid rgba(255,255,255,.09)!important}
+#rail .card .mini{background:#E8E8EA!important;border-radius:10px;overflow:hidden!important}
 #rail .card small,.rail .card small{color:#C9CDD4!important}
 #rail .card .mini img,#rail .card svg{filter:none!important}
 #rail .card.sel,.rail .card.sel{outline:2px solid #F06292!important;border-color:transparent!important}
@@ -275,6 +276,7 @@ nav button.active{color:#F06292!important;box-shadow:inset 0 -2px 0 #F06292!impo
 #newDesignDialog button[type="submit"]{background:#fff!important;border-color:#fff!important;color:#0B0B0D!important;font-weight:700!important}
 
 /* build badge — centred just above the bottom controls */
+body:has(#sheet.level2) #build-badge-v5,body:has(#sheet.level3) #build-badge-v5{opacity:0!important}
 html body #build-badge-v5{color:#6E747D!important;opacity:1!important;bottom:calc(env(safe-area-inset-bottom,0px) + 80px)!important;top:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;font-size:9px!important;letter-spacing:.6px!important;text-align:center!important}
 
 /* photo detail canvas + floating photo controls */
