@@ -68,7 +68,7 @@
     if (!host || host.querySelector('.asf-auth-lang')) return;
     var row = document.createElement('div');
     row.className = 'asf-auth-lang';
-    row.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:center;gap:2px;z-index:100001;pointer-events:auto';
+    row.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:inline-flex;justify-content:center;align-items:center;gap:2px;z-index:100001;pointer-events:auto;background:#fff;border:1px solid #e2ecf1;border-radius:999px;padding:4px 6px;box-shadow:0 4px 16px #1b35451f';
     LANGS.forEach(function (item, i) {
       if (i) {
         var sep = document.createElement('span');
@@ -85,7 +85,7 @@
       btn.setAttribute('data-i18n-skip', '');
       btn.setAttribute('aria-pressed', String(item.code === lang));
       btn.textContent = item.label;
-      btn.style.cssText = 'border:0;background:rgba(255,255,255,.92);color:#7d949f;font:600 12px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer;box-shadow:0 1px 3px #1b35451a';
+      btn.style.cssText = 'flex:none;width:auto;margin:0;border:0;background:transparent;color:#7d949f;font:600 11.5px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer';
       btn.addEventListener('click', function () { chooseLang(item.code); });
       row.appendChild(btn);
     });
