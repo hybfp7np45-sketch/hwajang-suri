@@ -188,7 +188,8 @@ body.dg-lens-on #suriMaskLens188{display:none!important}
 .edit-guide-line.dg .dg-handle{position:absolute;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.25);box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:3;box-shadow:0 0 0 .5px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.3)}
 .edit-guide-line.dg .dg-handle::after{content:'';position:absolute;inset:-9px;border-radius:50%}
 /* A selected diagonal keeps its crisp 0.85px dashes; the hairline ring on the knobs marks it, nothing glows. */
-.edit-guide-line.dg.selected .dg-handle{box-shadow:0 0 0 .35px rgba(255,255,255,.95),0 1px 3px rgba(0,0,0,.28)}
+.edit-guide-line.dg.selected .dg-handle{box-shadow:0 0 0 .35px rgba(255,255,255,.95),0 1px 3px rgba(0,0,0,.28);background:rgba(240,98,146,.45);border-color:#F06292}
+.edit-guide-line.selected .gl-dot{background:rgba(240,98,146,.45);border-color:#F06292}
 </style></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
 <form><label for="newDesignName" id="newDesignLabel">내 디자인 이름</label>
 <input id="newDesignName" required maxlength="40" autocomplete="off" placeholder="예: 화장수리 시그니처">
@@ -796,7 +797,7 @@ function startGuideAtPhotoPoint(event){
 }
 const guideAxis={v:50,h:38};
 /* 세로·가로 가이드선은 추가할 때마다 다른 파스텔 컬러를 받는다(너무 연하지도 원톤도 아닌 톤). */
-const guidePalette=['#FF8FA3','#6EDCD9','#FFD166','#B892FF','#FFAD76','#74C7EC','#8CE99A','#F48FB1'];
+const guidePalette=['#F06292','#5AA9E6','#4FD1A5','#F2C14E','#FF8FA3','#B892FF','#FFAD76','#74C7EC'];
 let guideColorIndex=0;
 function nextGuideColor(){const color=guidePalette[guideColorIndex%guidePalette.length];guideColorIndex++;return color}
 /* 기본선(중심 세로선·눈높이 가로선)은 언제나 흰색이다. 추가한 선만 파스텔을 받는다. */
@@ -924,7 +925,8 @@ function addDiagGuide(points,guideColor){
  line.innerHTML='<svg aria-hidden="true"><line class="dg-hit"></line><line class="dg-vis"></line></svg>'+
   '<div class="dg-handle" data-end="1" role="button" aria-label="대각선 고정점"></div>'+
   '<div class="dg-handle" data-end="2" role="button" aria-label="대각선 끝점"></div>';
- paintGuide(line,guideColor||DG_COLOR);
+ /* 대각선도 추가할 때마다 팔레트의 다음 색을 받아 다른 선과 구분된다(기본 대각선만 흰색). */
+ paintGuide(line,guideColor||nextGuideColor());
  const hit=line.querySelector('.dg-hit');
  hit.setAttribute('stroke','rgba(0,0,0,0)');
  hit.setAttribute('stroke-width','24');
@@ -968,15 +970,35 @@ function guideLensShow(cx,cy,line){
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(P,(cx-pr.left-half)*ratio,(cy-pr.top-half)*ratio,view*ratio,view*ratio,0,0,size,size);
  }
- if(line){
+ /* 확대경 안에는 사진과 함께 지금 화면에 있는 가이드 선 전부(가로·세로·대각선)를 각자 색으로 그린다.
+    이미 놓인 선 위에 새 선을 정확히 겹쳐 놓기 위한 것이라, 드래그 중인 선도 같은 규칙으로 보인다. */
+ {
   const gr=guideLayer.getBoundingClientRect();
   if(gr.width&&gr.height){
-   const ax=gr.left+(+line.dataset.x1)/100*gr.width,ay=gr.top+(+line.dataset.y1)/100*gr.height,
-         bx=gr.left+(+line.dataset.x2)/100*gr.width,by=gr.top+(+line.dataset.y2)/100*gr.height;
+   const focus=line||activeGuide;
    ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size/2-2*dpr,0,Math.PI*2);ctx.clip();
-   ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=.85*k;ctx.lineCap='round';ctx.setLineDash([7*k,6*k]);
-   ctx.beginPath();ctx.moveTo(size/2+(ax-cx)*k,size/2+(ay-cy)*k);ctx.lineTo(size/2+(bx-cx)*k,size/2+(by-cy)*k);ctx.stroke();
-   ctx.restore();
+   ctx.lineCap='round';
+   for(const g of guideLayer.children){
+    const color=g.dataset.guideColor||'rgba(255,255,255,.96)';
+    const selected=g===focus;
+    ctx.strokeStyle=color;
+    ctx.lineWidth=(selected?1.5:.95)*k;
+    ctx.setLineDash(g.classList.contains('dg')?[7*k,6*k]:[]);
+    ctx.beginPath();
+    if(g.classList.contains('dg')){
+     const ax=gr.left+(+g.dataset.x1)/100*gr.width,ay=gr.top+(+g.dataset.y1)/100*gr.height,
+           bx=gr.left+(+g.dataset.x2)/100*gr.width,by=gr.top+(+g.dataset.y2)/100*gr.height;
+     ctx.moveTo(size/2+(ax-cx)*k,size/2+(ay-cy)*k);ctx.lineTo(size/2+(bx-cx)*k,size/2+(by-cy)*k);
+    }else if(g.classList.contains('v')){
+     const x=gr.left+(parseFloat(g.style.left)||0)/100*gr.width;
+     ctx.moveTo(size/2+(x-cx)*k,0);ctx.lineTo(size/2+(x-cx)*k,size);
+    }else{
+     const y=gr.top+(parseFloat(g.style.top)||0)/100*gr.height;
+     ctx.moveTo(0,size/2+(y-cy)*k);ctx.lineTo(size,size/2+(y-cy)*k);
+    }
+    ctx.stroke();
+   }
+   ctx.setLineDash([]);ctx.restore();
   }
  }
  if(ring)ring.style.display='none';
@@ -1071,7 +1093,12 @@ function diagAddButton(){
   b.id='diagAddV208';b.type='button';b.textContent='대각선 +';
   b.title='대각선 가이드 추가';b.setAttribute('aria-label','대각선 가이드 추가');
   b.addEventListener('pointerdown',event=>event.stopPropagation());
-  b.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();addDiagGuide()});
+  b.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  /* 왼쪽·오른쪽 눈꼬리를 한 번에 견주도록 대각선 두 개(기본 + 좌우 반전)를 함께 만든다. */
+  addDiagGuide();
+  addDiagGuide({x1:clampPct(100-DG_DEFAULT.x1),y1:DG_DEFAULT.y1,x2:clampPct(100-DG_DEFAULT.x2),y2:DG_DEFAULT.y2});
+ });
  }
  if(controls&&b.parentElement!==controls)controls.insertBefore(b,controls.firstChild);
  /* 다른 스크립트가 나중에 이 줄에 버튼을 끼워 넣어도 대각선 + 는 맨 왼쪽을 지킨다. */
@@ -1095,7 +1122,10 @@ function liftGuideRowForPanel(){
  }
  const sheet=document.getElementById('sheet'),shr=sheet?sheet.getBoundingClientRect():null;
  const sheetOpen=!!shr&&shr.height>0&&getComputedStyle(sheet).visibility!=='hidden';
- controls.style.bottom=Math.max(10,Math.round((sheetOpen?Math.min(sr.bottom,shr.top):sr.bottom)-sr.bottom)+4)+'px';
+ /* 시트(디자인 레일)가 올라오면 줄을 그 위로 올린다. v20.9 이전에는 빼는 순서가 뒤집혀
+    값이 늘 음수가 되고 Math.max(10,…)에 걸려 10px로 고정됐다 → 레일 썸네일 뒤에 깔렸다. */
+ const lift=Math.round(sr.bottom-(sheetOpen?Math.min(sr.bottom,shr.top):sr.bottom));
+ controls.style.bottom=Math.max(10,lift+4)+'px';
 }
 function syncDiagAddButton(){
  const b=diagAddButton();
@@ -1161,8 +1191,21 @@ function watchGuideRow(){
   panel.dataset.dgPanelWatch='1';
   new MutationObserver(liftGuideRowForPanel).observe(panel,{attributes:true,attributeFilter:['class','style']});
  }
+ /* 디자인 레일(#sheet)이 열리고 닫힐 때, Guide ON/OFF가 바뀔 때도 줄 위치와 대각선 버튼을 다시 맞춘다.
+    이 두 변화는 body childList 감시로는 잡히지 않아 줄이 레일 뒤에 남아 있었다. */
+ const sheet=document.getElementById('sheet');
+ if(sheet&&!sheet.dataset.dgSheetWatch){
+  sheet.dataset.dgSheetWatch='1';
+  new MutationObserver(()=>{liftGuideRowForPanel();syncGuideRow()}).observe(sheet,{attributes:true,attributeFilter:['class','style']});
+ }
+ const gl=document.getElementById('editGuideLayer');
+ if(gl&&!gl.dataset.dgLayerWatch){
+  gl.dataset.dgLayerWatch='1';
+  new MutationObserver(()=>{syncDiagAddButton()}).observe(gl,{attributes:true,attributeFilter:['class']});
+ }
  syncDiagAddButton();
 }
+addEventListener('resize',()=>{liftGuideRowForPanel()});
 if(window.MutationObserver)new MutationObserver(watchGuideRow).observe(document.body,{childList:true,subtree:true});
 setTimeout(watchGuideRow,600);
 setTimeout(watchGuideRow,1600);
@@ -2546,5 +2589,9 @@ document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHai
   white-space:nowrap!important;touch-action:manipulation!important}
 #diagAddV208[hidden]{display:none!important}
 /* 다른 화면(automatic-layer.css)의 빌드 배지 규칙(top:4px)이 이 페이지 버전 표기를 위로 끌어올리지 않게 한다. */
-#build-badge-v5{top:auto!important;bottom:50px!important;left:auto!important;right:9px!important;font-size:9px!important;line-height:1.05!important;padding:0!important}
+/* 모양 탭(기본형~각진아치, + 내 결 추가) 글씨만 '상담 확정'과 같은 색(#72C7F2)으로 — 배경·테두리는 그대로 */
+.designrail .design-card,.designrail .new-design,.designrail .card.personal-add{color:#72C7F2!important}
+.designrail .design-card.sel{color:#72C7F2!important}
+#build-badge-v5{top:auto!important;bottom:calc(env(safe-area-inset-bottom, 0px) + 1px)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;font-size:8px!important;line-height:1!important;padding:0!important;text-align:center!important;z-index:60!important;pointer-events:none!important;color:#8E949C!important;opacity:.9!important}
+#bottomControls .edit-guidebar{align-items:flex-start!important;padding-top:2px!important;padding-bottom:10px!important;box-sizing:border-box!important}
 </style>

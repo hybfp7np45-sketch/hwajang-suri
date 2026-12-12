@@ -113,6 +113,15 @@ main.app .ads:after{color:#8B9098!important}
 main.app .ads .dot{background:rgba(255,255,255,.26)!important}
 main.app .ads .dot.on{background:#F06292!important}
 
+/* documents — 아이콘 뒤 사각 배경 박스 제거, 핑크 라인 아이콘만 카드 위에 */
+main.app #homeDocuments .form-card .form-icon,
+main.app #homeDocuments .form-card .combo-home-mark{
+ background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+main.app #homeDocuments .form-card .form-icon svg,
+main.app #homeDocuments .form-card .combo-home-mark svg{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+/* 눈썹·입술 상담차트 아이콘은 밝은 사진 썸네일이라 다크에서 네모로 튐 → 모서리만 부드럽게, 밝기 낮춤 */
+main.app #homeDocuments .form-card .form-icon:has(image){overflow:hidden!important;border-radius:7px!important;filter:brightness(.85) saturate(1.02)}
+
 /* documents */
 main.app .forms{background:#000!important}
 main.app .forms-heading h2{color:#fff!important}
