@@ -1,0 +1,7 @@
+nav{align-items:center}.nav-login{color:#c76e87!important;font-weight:700}.hero-actions{display:flex;gap:10px;flex-wrap:wrap}.button.secondary{background:#fff;color:var(--ink);border:1px solid #ddd}
+.global-price-hide{display:none!important}
+.language-picker{max-width:960px;margin:0 auto;padding:24px 24px 34px;background:#fff9f5;text-align:center;color:#716b78}
+.language-picker-label{display:block;margin-bottom:10px;font-size:12px;letter-spacing:.08em;color:#716b78}
+.language-picker-list{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.language-picker button{border:1px solid #eee3df;border-radius:999px;padding:7px 12px;background:#fff;color:#716b78;font:inherit;font-size:12px;cursor:pointer}
+.language-picker button[aria-pressed="true"]{background:#e9a9b9;color:#26232b;border-color:#e9a9b9;font-weight:700}
