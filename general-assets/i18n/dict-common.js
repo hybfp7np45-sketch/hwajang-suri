@@ -231,5 +231,11 @@
     } },
   { re: /^총 (\d+)명 중 (\d+)명 선택$/, fn: function (m, l) { return l === 'ja' ? '全' + m[1] + '名中' + m[2] + '名を選択' : l === 'zh' ? '共 ' + m[1] + ' 人，已选 ' + m[2] + ' 人' : m[2] + ' of ' + m[1] + ' selected'; } },
   { re: /^“(.+)” 문서를 삭제할까요\?$/, fn: function (m, l) { return l === 'ja' ? '「' + m[1] + '」を削除しますか？' : l === 'zh' ? '要删除“' + m[1] + '”吗？' : 'Delete “' + m[1] + '”?'; } },
-  { re: /^기록지 이동 →$/, fn: function (m, l) { return l === 'ja' ? '記録書へ →' : l === 'zh' ? '前往记录表 →' : 'Go to chart →'; } }
+  { re: /^(\d+)번 조합 (수정|만들기)$/, fn: function (m, l) {
+      var what = m[2] === '수정' ? (l === 'ja' ? '編集' : l === 'zh' ? '修改' : 'Edit') : (l === 'ja' ? '作成' : l === 'zh' ? '创建' : 'Create');
+      if (l === 'ja') return 'ホーム枠' + m[1] + ' ' + what;
+      if (l === 'zh') return '首页位置 ' + m[1] + ' ' + what;
+      return what + ' set ' + m[1];
+    } },
+  { re: /^기록지 이동 →$/,  fn: function (m, l) { return l === 'ja' ? '記録書へ →' : l === 'zh' ? '前往记录表 →' : 'Go to chart →'; } }
 ]);
