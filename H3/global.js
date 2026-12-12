@@ -127,8 +127,10 @@
       return '<select class="' + cls + '" data-k="' + esc(k) + '"><option value=""></option>' + (f.options || []).map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select>';
     }
     if (f.type === 'check') return '<label class="g-check-inline"><input type="checkbox" data-k="' + esc(k) + '"> ' + esc(f.label || '') + '</label>';
-    var inputType = f.type === 'date' ? 'date' : f.type === 'tel' ? 'tel' : 'text';
-    return '<input class="' + cls + '" type="' + inputType + '" data-k="' + esc(k) + '" placeholder="' + esc(f.placeholder || '') + '">';
+    var inputType = f.type === 'tel' ? 'tel' : 'text';
+    var ph = f.type === 'date' ? 'YYYY-MM-DD' : (f.placeholder || '');
+    var extra = f.type === 'date' ? ' inputmode="numeric"' : '';
+    return '<input class="' + cls + '" type="' + inputType + '"' + extra + ' data-k="' + esc(k) + '" placeholder="' + esc(ph) + '">';
   }
 
   function renderBlocks(blocks) {
@@ -176,7 +178,7 @@
             return '<tr><td class="label">' + md(s) + '</td>' +
               '<td><input class="g-in" data-k="' + esc(docId + '.sign' + i + '.name') + '"></td>' +
               '<td><input class="g-in" data-k="' + esc(docId + '.sign' + i + '.sign') + '"></td>' +
-              '<td><input class="g-in" type="date" data-k="' + esc(docId + '.sign' + i + '.date') + '"></td></tr>';
+              '<td><input class="g-in" inputmode="numeric" placeholder="YYYY-MM-DD" data-k="' + esc(docId + '.sign' + i + '.date') + '"></td></tr>';
           }).join('') + '</tbody></table>';
       }
       if (b.t === 'pagebreak') return '<div class="g-break"></div>';
