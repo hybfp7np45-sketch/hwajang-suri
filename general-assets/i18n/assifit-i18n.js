@@ -190,7 +190,10 @@
     s.id = 'asfI18nFont';
     s.textContent = [
       'html[lang="ja"] body,html[lang="ja"] button,html[lang="ja"] input,html[lang="ja"] select,html[lang="ja"] textarea{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif}',
-      'html[lang="zh-Hans"] body,html[lang="zh-Hans"] button,html[lang="zh-Hans"] input,html[lang="zh-Hans"] select,html[lang="zh-Hans"] textarea{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}'
+      'html[lang="zh-Hans"] body,html[lang="zh-Hans"] button,html[lang="zh-Hans"] input,html[lang="zh-Hans"] select,html[lang="zh-Hans"] textarea{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}',
+      'html[lang="en"] main.app .ads:after{content:"Ad"}',
+      'html[lang="ja"] main.app .ads:after{content:"広告"}',
+      'html[lang="zh-Hans"] main.app .ads:after{content:"广告"}'
     ].join('\n');
     document.head.appendChild(s);
   }
