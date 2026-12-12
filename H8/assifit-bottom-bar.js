@@ -64,32 +64,41 @@
   ].join('');
 
   function authLangRow() {
-    var host = document.getElementById('asfAuth');
-    if (!host || host.querySelector('.asf-auth-lang')) return;
-    var row = document.createElement('div');
-    row.className = 'asf-auth-lang';
-    row.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:inline-flex;justify-content:center;align-items:center;gap:2px;z-index:100001;pointer-events:auto;background:#fff;border:1px solid #e2ecf1;border-radius:999px;padding:4px 6px;box-shadow:0 4px 16px #1b35451f';
-    LANGS.forEach(function (item, i) {
-      if (i) {
-        var sep = document.createElement('span');
-        sep.textContent = '·';
-        sep.setAttribute('aria-hidden', 'true');
-        sep.setAttribute('data-i18n-skip', '');
-        sep.style.cssText = 'color:#c9d6dd;font-size:10px';
-        row.appendChild(sep);
-      }
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'asf-lang';
-      btn.dataset.lang = item.code;
-      btn.setAttribute('data-i18n-skip', '');
-      btn.setAttribute('aria-pressed', String(item.code === lang));
-      btn.textContent = item.label;
-      btn.style.cssText = 'flex:none;width:auto;margin:0;border:0;background:transparent;color:#7d949f;font:600 11.5px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer';
-      btn.addEventListener('click', function () { chooseLang(item.code); });
-      row.appendChild(btn);
-    });
-    host.appendChild(row);
+    var auth = document.getElementById('asfAuth');
+    if (!auth) { setTimeout(authLangRow, 500); return; }
+    var row = document.getElementById('asfAuthLang');
+    if (!row) {
+      row = document.createElement('div');
+      row.id = 'asfAuthLang';
+      row.className = 'asf-auth-lang';
+      row.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;justify-content:center;align-items:center;gap:2px;z-index:100050;pointer-events:auto;background:#fff;border:1px solid #e2ecf1;border-radius:999px;padding:4px 6px;box-shadow:0 4px 16px #1b35451f';
+      LANGS.forEach(function (item, i) {
+        if (i) {
+          var sep = document.createElement('span');
+          sep.textContent = '·';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.setAttribute('data-i18n-skip', '');
+          sep.style.cssText = 'color:#c9d6dd;font-size:10px';
+          row.appendChild(sep);
+        }
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'asf-lang';
+        btn.dataset.lang = item.code;
+        btn.setAttribute('data-i18n-skip', '');
+        btn.setAttribute('aria-pressed', String(item.code === lang));
+        btn.textContent = item.label;
+        btn.style.cssText = 'flex:none;width:auto;margin:0;border:0;background:transparent;color:#7d949f;font:600 11.5px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer';
+        btn.addEventListener('click', function () { chooseLang(item.code); });
+        row.appendChild(btn);
+      });
+      document.body.appendChild(row);
+      var sync = function () { row.style.display = auth.hidden ? 'none' : 'inline-flex'; };
+      sync();
+      try { new MutationObserver(sync).observe(auth, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); } catch (e) {}
+      auth.addEventListener('transitionend', sync);
+    }
+    row.style.display = auth.hidden ? 'none' : 'inline-flex';
     syncPressed();
   }
 
