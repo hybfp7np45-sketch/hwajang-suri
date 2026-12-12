@@ -1,6 +1,8 @@
 /* 어시핏 홈 화면(B1-1 · dark-1) 사전 */
 window.ASFIT_DICT_ADD({
   '베이직': { en: 'Basic', ja: 'ベーシック', zh: '基础版' },
+  '광고': { en: 'Ad', ja: '広告', zh: '广告' },
+  '어시핏': { en: 'ASSIFIT', ja: 'ASSIFIT', zh: 'ASSIFIT' },
   '프리미엄': { en: 'Premium', ja: 'プレミアム', zh: '高级版' },
   '스케줄 보기 ›': { en: 'View schedule ›', ja: 'スケジュールを見る ›', zh: '查看日程 ›' },
   '눈썹 디자인': { en: 'Eyebrow design', ja: '眉デザイン', zh: '眉毛设计' },
@@ -67,7 +69,7 @@ window.ASFIT_DICT_ADD({
   '입술 상담차트': { en: 'Lip consultation chart', ja: 'リップカウンセリングチャート', zh: '唇部咨询图表' },
   '아이라인 상담차트': { en: 'Eyeliner consultation chart', ja: 'アイラインカウンセリングチャート', zh: '眼线咨询图表' },
   '해외 동의서 · 기록지 (US · JP · CN)': { en: 'Global consent & chart (US · JP · CN)', ja: '海外同意書・記録書（US・JP・CN）', zh: '海外同意书·记录表（US · JP · CN）' },
-  'global-card-sub': { en: 'State / 医師法 / 医疗美容', ja: '州法・医師法・医療美容', zh: '州法·医师法·医疗美容' }
+  '주(州)법 · 医師法 · 医疗美容': { en: 'State law · 医師法 · medical aesthetics', ja: '州法・医師法・医療美容', zh: '州法·医师法·医疗美容' }
 });
 
 /* 홈 예약 요약의 날짜 조합 문구 */

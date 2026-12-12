@@ -125,7 +125,6 @@
     if (root.nodeType === 1) {
       if (SKIP_TAGS[root.tagName]) return;
       if (root.hasAttribute && root.hasAttribute('data-i18n-skip')) return;
-      if (root.id === 'asfLangBar') return; /* 언어 이름은 원래 글자 그대로 */
       handleAttrs(root);
     }
     var child = root.firstChild;
@@ -133,7 +132,7 @@
       var next = child.nextSibling;
       if (child.nodeType === 3) handleText(child);
       else if (child.nodeType === 1) {
-        if (!SKIP_TAGS[child.tagName] && !(child.hasAttribute && child.hasAttribute('data-i18n-skip')) && child.id !== 'asfLangBar') {
+        if (!SKIP_TAGS[child.tagName] && !(child.hasAttribute && child.hasAttribute('data-i18n-skip'))) {
           handleAttrs(child);
           if (child.firstChild) walkChildren(child);
         }
@@ -146,7 +145,7 @@
     while (child) {
       var next = child.nextSibling;
       if (child.nodeType === 3) handleText(child);
-      else if (child.nodeType === 1 && !SKIP_TAGS[child.tagName] && !(child.hasAttribute && child.hasAttribute('data-i18n-skip')) && child.id !== 'asfLangBar') {
+      else if (child.nodeType === 1 && !SKIP_TAGS[child.tagName] && !(child.hasAttribute && child.hasAttribute('data-i18n-skip'))) {
         handleAttrs(child);
         if (child.firstChild) walkChildren(child);
       }

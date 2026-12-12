@@ -86,6 +86,7 @@
           sep.className = 'asf-sep';
           sep.textContent = '·';
           sep.setAttribute('aria-hidden', 'true');
+          sep.setAttribute('data-i18n-skip', '');
           langRow.appendChild(sep);
         }
         var btn = document.createElement('button');
@@ -94,6 +95,7 @@
         btn.dataset.lang = item.code;
         btn.textContent = item.label;
         btn.setAttribute('aria-pressed', String(item.code === lang));
+        btn.setAttribute('data-i18n-skip', '');
         btn.addEventListener('click', function () { chooseLang(item.code); });
         langRow.appendChild(btn);
       });
