@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9e4e1;display:flex;gap:24px;padding:20px;font-family:sans-serif;align-items:flex-start}
+iframe{width:390px;height:820px;border:0;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.14);background:#fff}
+</style></head><body><iframe id="ko" src="page.html"></iframe><iframe id="ja" src="page.html"></iframe>
+<script>
+document.getElementById('ja').onload=function(){
+  try{
+    var d=this.contentDocument;
+    var btns=d.querySelectorAll('#languagePicker button, [data-lang]');
+    for(var i=0;i<btns.length;i++){
+      var t=btns[i].textContent||'';
+      if(t.indexOf('日本語')>=0||btns[i].getAttribute('data-lang')==='ja'){btns[i].click();break;}
+    }
+  }catch(e){}
+};
+</script></body></html>
