@@ -71,14 +71,15 @@
       row = document.createElement('div');
       row.id = 'asfAuthLang';
       row.className = 'asf-auth-lang';
-      row.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;justify-content:center;align-items:center;gap:2px;z-index:100050;pointer-events:auto;background:#fff;border:1px solid #e2ecf1;border-radius:999px;padding:4px 6px;box-shadow:0 4px 16px #1b35451f';
+      row.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));display:none;justify-content:center;align-items:center;gap:2px;z-index:100050;pointer-events:auto;border-radius:999px;padding:4px 6px;' +
+        (current === 'dark' ? 'background:rgba(28,28,30,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 4px 16px #00000066' : 'background:#fff;border:1px solid #e2ecf1;box-shadow:0 4px 16px #1b35451f');
       LANGS.forEach(function (item, i) {
         if (i) {
           var sep = document.createElement('span');
           sep.textContent = '·';
           sep.setAttribute('aria-hidden', 'true');
           sep.setAttribute('data-i18n-skip', '');
-          sep.style.cssText = 'color:#c9d6dd;font-size:10px';
+          sep.style.cssText = 'color:' + (current === 'dark' ? '#4A4D53' : '#c9d6dd') + ';font-size:10px';
           row.appendChild(sep);
         }
         var btn = document.createElement('button');
@@ -88,7 +89,7 @@
         btn.setAttribute('data-i18n-skip', '');
         btn.setAttribute('aria-pressed', String(item.code === lang));
         btn.textContent = item.label;
-        btn.style.cssText = 'flex:none;width:auto;margin:0;border:0;background:transparent;color:#7d949f;font:600 11.5px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer';
+        btn.style.cssText = 'flex:none;width:auto;margin:0;border:0;background:transparent;color:' + (current === 'dark' ? '#C9CDD4' : '#7d949f') + ';font:600 11.5px/1.2 inherit;padding:6px 9px;border-radius:999px;cursor:pointer';
         btn.addEventListener('click', function () { chooseLang(item.code); });
         row.appendChild(btn);
       });
