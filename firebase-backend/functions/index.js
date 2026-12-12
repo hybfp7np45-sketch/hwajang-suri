@@ -703,6 +703,26 @@ const REFERRAL_REASON_MESSAGES = {
   inactive: '사용할 수 없는 초대코드입니다.',
 };
 
+function shouldAutoConfirmReferral(status, settleAvailableAt) {
+  if (String(status || 'pending') !== 'pending') return false;
+  const due = millisOf(settleAvailableAt);
+  return due > 0 && due <= Date.now();
+}
+
+// 7일 대기(환불 가능 기간)가 지난 건은 조회 시점에 정산 확정으로 올린다.
+async function autoConfirmSettledReferrals(entries) {
+  const targets = entries.filter(entry => shouldAutoConfirmReferral((entry.data || {}).status, (entry.data || {}).settleAvailableAt));
+  if (!targets.length) return;
+  const batch = referralDb().batch();
+  targets.forEach(entry => batch.set(entry.ref, {
+    status: 'confirmed',
+    confirmedAt: admin.firestore.FieldValue.serverTimestamp(),
+    confirmedReason: 'settle-window',
+  }, { merge: true }));
+  await batch.commit();
+  targets.forEach(entry => { entry.data.status = 'confirmed'; });
+}
+
 async function readBasicEntitlement(uid) {
   const snap = await referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
   return snap.exists ? (snap.data() || {}) : null;
@@ -1027,10 +1047,12 @@ exports.getMyAssifitReferralInfo = onCall({ region: 'asia-northeast3' }, async r
   }
 
   const snap = await referralDb().collection(REFERRALS).where('referrerUid', '==', uid).limit(300).get();
-  const rows = snap.docs.map(doc => {
-    const d = doc.data() || {};
+  const entries = snap.docs.map(doc => ({ ref: doc.ref, data: doc.data() || {} }));
+  await autoConfirmSettledReferrals(entries);
+  const rows = entries.map(entry => {
+    const d = entry.data;
     return {
-      id: doc.id,
+      id: entry.ref.id,
       name: maskedBuyerLabel(d.buyerName),
       at: seoulDateTime(d.createdAt),
       status: String(d.status || 'pending'),
@@ -1084,7 +1106,9 @@ exports.listAssifitReferrals = onCall({ region: 'asia-northeast3' }, async reque
   requirePurchaseAdmin(request);
   const wanted = String((request.data && request.data.status) || '').trim();
   const snap = await referralDb().collection(REFERRALS).orderBy('createdAt', 'desc').limit(300).get();
-  const rows = snap.docs.map(doc => doc.data() || {});
+  const entries = snap.docs.map(doc => ({ ref: doc.ref, data: doc.data() || {} }));
+  await autoConfirmSettledReferrals(entries);
+  const rows = entries.map(entry => entry.data);
   const filtered = wanted ? rows.filter(row => String(row.status || 'pending') === wanted) : rows;
 
   const referrerUids = [...new Set(filtered.map(row => row.referrerUid).filter(Boolean))];
