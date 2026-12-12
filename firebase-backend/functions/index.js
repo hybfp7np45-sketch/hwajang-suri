@@ -822,7 +822,7 @@ exports.prepareAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PO
 
   const amount = referral ? ASSIFIT_PRICE_REFERRAL : ASSIFIT_PRICE_OPEN;
   const paymentId = `asf-${uid.slice(0, 12)}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`.slice(0, 40);
-  const name = requestDisplayName(request, '');
+  const name = String((request.data && request.data.buyerName) || '').trim().slice(0, 60) || requestDisplayName(request, '');
 
   await referralDb().collection(ORDERS).doc(paymentId).set({
     paymentId,
@@ -897,7 +897,7 @@ exports.completeAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [P
   }
 
   const email = String(request.auth.token.email || order.email || '').toLowerCase();
-  const buyerName = requestDisplayName(request, order.name);
+  const buyerName = String(order.name || '').trim() || requestDisplayName(request, '');
 
   const outcome = await referralDb().runTransaction(async tx => {
     const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
