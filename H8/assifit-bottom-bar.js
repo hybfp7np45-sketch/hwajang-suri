@@ -145,7 +145,7 @@
       themeBtn.type = 'button';
       themeBtn.className = 'asf-theme';
       themeBtn.id = 'asfThemeToggle';
-      themeBtn.textContent = current === 'light' ? '🌙 다크' : '☀️ 라이트';
+      themeBtn.textContent = current === 'light' ? '다크' : '라이트';
       themeBtn.addEventListener('click', function () {
         var next = current === 'light' ? 'dark' : 'light';
         try { localStorage.setItem(KEY_THEME, next); } catch (e) {}
