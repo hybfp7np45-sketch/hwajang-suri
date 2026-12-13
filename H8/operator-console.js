@@ -759,6 +759,24 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
     });
   }
 
+  async function loadPayments() {
+    const host = el('opPayList'), stats = el('opPayStats');
+    if (!host) return;
+    try {
+      const data = await api('listAssifitOrders', { limit: 100 });
+      const items = data.items || [];
+      const totals = data.totals || {};
+      if (stats) stats.innerHTML = '<div class="asfop-stats"><div class="asfop-stat"><span>결제 완료</span><b>' + won(totals.paid) + '원</b></div><div class="asfop-stat"><span>건수</span><b>' + won(totals.count) + '건</b></div><div class="asfop-stat"><span>결제 대기</span><b>' + won(totals.pending) + '건</b></div></div>';
+      if (!items.length) { host.innerHTML = '<p class="asfop-empty">결제 내역이 없습니다.</p>'; return; }
+      host.innerHTML = items.map(x =>
+        '<div class="asfop-card"><div class="top"><div class="who"><b>' + esc(x.name || x.email || x.paymentId) + '</b><small>' + esc(x.email || '') + ' · ' + esc(x.at) + '</small></div><span class="asfop-tag ' + (x.status === 'paid' ? 'standard' : 'none') + '">' + (x.status === 'paid' ? '결제 완료' : (x.status === 'pending' ? '결제 대기' : esc(x.status))) + '</span></div>' +
+        '<div class="asfop-meta">' + won(x.amount) + '원 · ' + (x.kind === 'tier' ? esc(TIER_LABEL[x.tier] || x.tier) + ' 월 구독' : '베이직 이용권') + (x.referralCode ? ' · 초대 ' + esc(x.referralCode) : '') + '</div></div>'
+      ).join('');
+    } catch (error) {
+      host.innerHTML = '<p class="asfop-empty">' + esc(error.message || '결제 내역을 불러오지 못했습니다.') + '</p>';
+    }
+  }
+
   async function loadInquiries(manual) {
     const host = el('opInqList');
     if (!host) return;
