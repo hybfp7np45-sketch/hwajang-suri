@@ -196,6 +196,8 @@ body.dg-lens-on #suriMaskLens188{display:none!important}
 #browErasePanelV133 .r{align-items:center!important}
 #browErasePanelV133 .a button{font-weight:700!important}
 /* v20.12 ── 레이어 창: 닫기 버튼이 안내 문구를 덮지 않게 */
+/* v20.12 ── 레이어 창: 행이 버튼줄에 잘려 보이지 않게 내용 높이에 맞춰 펼친다(최대 340px) */
+#layers{height:auto!important;max-height:min(340px,calc(100dvh - 250px))!important;overflow-y:auto!important}
 #layers .layerclose{margin:0!important;border-radius:8px!important;border-bottom:0!important;position:sticky!important;top:0!important;z-index:6!important}
 #layers>div:not(.layer-controls){padding:6px 2px 4px!important;line-height:1.35!important}
 #layers .layer-controls{background:#fff!important;padding-top:4px!important}
