@@ -13,6 +13,7 @@
   var theme = m[1] === 'dark-1' ? 'dark' : 'light';
 
   var KEY_DONE = 'assifit.onboarding.v1.';
+  var KEY_PENDING = 'assifit.onboarding.pending.';
   var KEY_LANG = 'assifit_lang';
   var KEY_THEME = 'assifit_theme';
   var LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh', '中文']];
@@ -278,7 +279,9 @@
   }
 
   function storageKey() {
-    if (!resolvedKey) resolvedKey = KEY_DONE + currentUid();
+    var uid = currentUid();
+    if (uid === 'local' && resolvedKey) return resolvedKey;
+    resolvedKey = KEY_DONE + uid;
     return resolvedKey;
   }
 
@@ -288,6 +291,22 @@
 
   function markSeen(kind) {
     try { localStorage.setItem(storageKey(), kind || 'done'); } catch (e) {}
+    clearPending();
+  }
+
+  /* 테마를 바꾸면 다른 주소(dark-1 ↔ B1-1)로 이동하므로, 온보딩 도중이었다는 표시를 남겨
+     새 화면에서 계정 확인이 끝나는 즉시 같은 온보딩을 이어서 띄웁니다. */
+  function pendingKey(uid) { return KEY_PENDING + (uid || currentUid()); }
+  function setPending() {
+    try { localStorage.setItem(pendingKey(), '1'); } catch (e) {}
+  }
+  function clearPending() {
+    try { localStorage.removeItem(pendingKey()); localStorage.removeItem(KEY_PENDING + 'local'); } catch (e) {}
+  }
+  function hasPending() {
+    var uid = currentUid();
+    if (uid === 'local') return false;
+    try { return localStorage.getItem(KEY_PENDING + uid) === '1'; } catch (e) { return false; }
   }
 
   function readyToShow() {
@@ -510,6 +529,7 @@
     if (next !== 'dark' && next !== 'light') return;
     if (next === theme) { paint(); return; }
     try { localStorage.setItem(KEY_THEME, next); } catch (e) {}
+    setPending();
     var base = path.slice(0, path.indexOf('/' + m[1] + '/') + 1);
     location.href = base + (next === 'dark' ? 'dark-1/?theme=dark' : 'B1-1/?theme=light');
   }
@@ -541,6 +561,12 @@
   }
 
   function maybeShow() {
+    if (hasPending()) {
+      if (alreadySeen()) { clearPending(); return; }
+      if (root && root.hidden === false) return;
+      open(false);
+      return;
+    }
     if (!readyToShow()) return;
     if (alreadySeen()) return;
     open(false);
@@ -581,8 +607,11 @@
     new MutationObserver(function () { maybeShow(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-assifit-purchase'] });
     var auth = document.getElementById('asfAuth');
     if (auth) new MutationObserver(function () { setTimeout(maybeShow, 260); }).observe(auth, { attributes: true, attributeFilter: ['hidden'] });
+    document.addEventListener('assifit:account', function () { setTimeout(maybeShow, 120); });
+    if (hasPending()) { setTimeout(maybeShow, 300); setTimeout(maybeShow, 1200); }
     setTimeout(maybeShow, 900);
     setTimeout(maybeShow, 2200);
+    setTimeout(maybeShow, 4200);
     setTimeout(syncHelpLabel, 1500);
     document.addEventListener('keydown', function (e) {
       if (!root || root.hidden) return;
