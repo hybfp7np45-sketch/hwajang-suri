@@ -909,13 +909,12 @@
 
   const selectedBrow = () => doc.querySelector('#world .brow.selected') || doc.querySelector('.brow.selected');
 
-  /* '눈썹 영역 조정' 버튼은 눈썹을 선택했을 때만 보인다(켜자마자는 숨김).
-   * 눈썹 선택이 풀리거나 눈썹이 지워지면 다시 숨긴다. */
+  /* v20.10 ── 사진을 불러온 일반 편집 상태에서도 늘 보인다(눈썹 선택과 무관).
+   * (이전에는 눈썹을 선택했을 때만 보여서 '버튼이 사라졌다'로 보였다.) */
   function syncButtonVisible() {
     const b = doc.getElementById('areaAdjustV201');
     if (!b) return;
-    const show = !!editEl || !!selectedBrow();
-    if (show) b.removeAttribute('hidden'); else b.setAttribute('hidden', '');
+    b.removeAttribute('hidden');
   }
 
   function toggle() {
@@ -949,7 +948,7 @@
     const geo = sheetTopOnScreen();
     if (!geo) return;
     const b = doc.getElementById('areaAdjustV201');
-    if (b) {
+    if (b && b.parentElement && b.parentElement.id === 'stage') {
       b.style.bottom = Math.max(10, geo.stageRect.bottom - geo.panelTop + 4) + 'px';
       b.style.zIndex = '2147483000';
     }
@@ -1004,24 +1003,35 @@
   }
 
   /* ---------------------------------------------------------- lifecycle */
+  /* v20.10 ── '눈썹 영역 조정' 버튼은 사진 위 플로팅 줄(#photoHistoryControls)에서
+   * '확대 초기화' 바로 왼쪽에 붙는다. 사진을 불러온 편집 화면이면 눈썹을 고르지 않아도
+   * 늘 보이고, 사진이 없을 때는 이 줄 자체가 숨겨지므로 같이 숨는다. */
   function installButton() {
-    const stage = doc.getElementById('stage');
-    if (!stage) return;
+    const controls = doc.getElementById('photoHistoryControls');
+    if (!controls) return;
     let b = doc.getElementById('areaAdjustV201');
-    if (b) {
-      if (b.parentElement !== stage) stage.appendChild(b);
-      return;
+    if (!b) {
+      b = doc.createElement('button');
+      b.id = 'areaAdjustV201';
+      b.className = 'area-row-button';
+      b.type = 'button';
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(); });
     }
-    b = doc.createElement('button');
-    b.id = 'areaAdjustV201';
-    b.className = 'area-stage-button';
-    b.type = 'button';
-    b.textContent = '눈썹 영역 조정';
-    b.setAttribute('aria-label', '눈썹 영역 조정');
-    b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('pointerdown', (e) => e.stopPropagation());
-    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(); });
-    stage.appendChild(b);
+    const anchor = doc.getElementById('zoomResetV203') || doc.getElementById('globalUndoV185');
+    if (b.parentElement !== controls) {
+      if (anchor && anchor.parentElement === controls) controls.insertBefore(b, anchor);
+      else controls.appendChild(b);
+    } else if (anchor && b.nextElementSibling !== anchor) {
+      controls.insertBefore(b, anchor);
+    }
+    /* 이 함수는 body 변화를 지켜보는 옵서버에서도 불리므로, 값이 같으면 DOM을 건드리지 않는다
+       (건드리면 옵서버가 다시 불려 끝없이 도는 고리가 된다). */
+    const label = editEl ? '✓ 영역 조정 완료' : '눈썹 영역 조정';
+    if (b.textContent !== label) b.textContent = label;
+    if (b.getAttribute('aria-label') !== '눈썹 영역 조정') b.setAttribute('aria-label', '눈썹 영역 조정');
+    const pressed = editEl ? 'true' : 'false';
+    if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
   }
 
   /* 선택 상태(눈썹 .selected 추가/해제, 눈썹 추가/삭제)를 지켜보며 버튼 표시를 맞춘다 */
@@ -1048,7 +1058,7 @@
 .area-handle{position:absolute!important;width:var(--ap-hs,6px)!important;height:var(--ap-hs,6px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid #e0457c!important;background:#fff!important;transform:translate(-50%,-50%)!important;z-index:6!important;box-shadow:0 0.5px 2px #0002!important;touch-action:none!important;display:block!important;box-sizing:border-box!important;pointer-events:none!important}
 .area-handle.area-top{margin-top:calc(var(--ap-hs,6px) * -0.42)!important}
 .area-handle.area-bot{margin-top:calc(var(--ap-hs,6px) * 0.42)!important}
-#areaAdjustV201.area-stage-button{position:absolute;left:10px;bottom:10px;z-index:2147481300;height:29px;padding:0 11px;border-radius:13px;border:1px solid #d9eef8;background:rgba(255,255,255,.94);color:#4caedc;font-size:11.5px;font-weight:700;line-height:27px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;pointer-events:auto;transition:bottom .12s}
+#areaAdjustV201.area-row-button{position:static;flex:0 0 auto;height:29px;min-width:0;padding:0 9px;border-radius:14px;border:1px solid #d9eef8;background:rgba(255,255,255,.94);color:#4caedc;font:700 11px -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;line-height:27px;white-space:nowrap;box-shadow:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #areaAdjustV201[hidden]{display:none!important}
 /* 상단 편집줄(반전·레이어·컬러·지우기)이 뜨면 뒤의 '기존 눈썹 분리' 줄은 쉰다. */
 body.area-editbar-open #automaticStatus{display:none!important}
@@ -1059,7 +1069,7 @@ body.area-editbar-open #automaticStatus{display:none!important}
 #areaAdjustV201.on{background:#e8f7fd!important;border-color:#72c7f2!important;color:#22688f!important}
 #editbar.show{flex-wrap:wrap!important;row-gap:4px!important}
 #editbar.show #areaAdjustV201{order:-1}
-.area-panel{display:none;position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1000002;background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:9px 10px;box-shadow:0 8px 24px #0002;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif}
+.area-panel{display:none;position:fixed;left:8px;right:8px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:1000002;background:#fff;border:1px solid #f0dce3;border-radius:16px;padding:9px 10px;box-shadow:0 8px 24px #0002;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif}
 .area-panel.show{display:block}
 .area-panel .ap-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#262124;margin-bottom:4px}
 .area-panel .ap-close{border:0;background:transparent;font-size:15px;color:#9d9095;padding:2px 6px}

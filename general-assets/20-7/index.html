@@ -517,7 +517,7 @@ personalBrowInput.onchange = () => {
  reader.readAsDataURL(file);
 };
 function drawExistingBrowLayer(){EB.getContext('2d').clearRect(0,0,EB.width,EB.height);window.suriExistingLayerEditor?.draw();}
-function resetLoadedPhoto(){window.editReplay?.begin(P);past.length=0;future.length=0;window.suriRepairState?.reset();window.suriCaptureOriginalPhoto?.(P);const fw=stage.clientWidth,fh=stage.clientHeight,iw=P.naturalWidth,ih=P.naturalHeight;if(fw>0&&fh>0&&iw>0&&ih>0){const fit=Math.min(fw/iw,fh/ih);P.style.width=(iw*fit)+'px';P.style.height=(ih*fit)+'px';P.style.left=((fw-iw*fit)/2)+'px';P.style.top=((fh-ih*fit)/2)+'px';P.style.right='auto';P.style.bottom='auto';P.style.objectFit='fill';}P.style.display='block';$('#empty').style.display='none';brows.forEach(x=>x.remove());brows=[];nextId=3;layerOrder=['existing'];zoom=1;panX=panY=0;world.style.transform='translate(0px,0px) scale(1)';select(null);drawExistingBrowLayer();syncZ();if(window.suriProcessLoadedPhoto)window.suriProcessLoadedPhoto(P)}
+function resetLoadedPhoto(){window.editReplay?.begin(P);past.length=0;future.length=0;window.suriRepairState?.reset();window.suriCaptureOriginalPhoto?.(P);const fw=stage.clientWidth,fh=stage.clientHeight,iw=P.naturalWidth,ih=P.naturalHeight;if(fw>0&&fh>0&&iw>0&&ih>0){const fit=Math.min(fw/iw,fh/ih);P.style.width=(iw*fit)+'px';P.style.height=(ih*fit)+'px';P.style.left=((fw-iw*fit)/2)+'px';P.style.top=((fh-ih*fit)/2)+'px';P.style.right='auto';P.style.bottom='auto';P.style.objectFit='fill';}P.style.display='block';$('#empty').style.display='none';brows.forEach(x=>x.remove());brows=[];nextId=3;layerOrder=['existing'];zoom=1;panX=panY=0;world.style.transform='translate(0px,0px) scale(1)';{const gl=document.getElementById('editGuideLayer');if(gl)gl.style.transform='translate(0px,0px) scale(1)'};select(null);drawExistingBrowLayer();syncZ();if(window.suriProcessLoadedPhoto)window.suriProcessLoadedPhoto(P)}
 // Galaxy image loading only; V18 layer/color/UI code preserved.
 let photoImportURL=null;
 function releasePreviousPhotoURL(){
@@ -711,7 +711,7 @@ const TAP_SLOP=12,DOUBLE_TAP_MS=380,DOUBLE_TAP_SLOP=24,DOUBLE_TAP_DRAG=20;
  setInterval(()=>{if(down&&Date.now()-at>4000)release()},1500);
 })();
 let worldFrame=0;
-function flushWorld(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;world.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';brows.forEach(sizeHandles)}
+function flushWorld(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;world.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';/* v20.10 가이드선도 사진과 같은 확대·이동 변환을 그대로 받는다. */const gl=document.getElementById('editGuideLayer');if(gl){gl.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';gl.style.transformOrigin='50% 50%'}brows.forEach(sizeHandles)}
 function setWorld(){if(!worldFrame)worldFrame=requestAnimationFrame(flushWorld)}
 window.suriViewV201={get:()=>({zoom,panX,panY}),set:(z,x,y)=>{zoom=z;panX=x;panY=y;flushWorld()}};
 function beginViewGesture(){stage.dispatchEvent(new Event('suri-view-start'));stage.classList.add('suri-photo-gesture');world.style.willChange='transform'}
@@ -1288,7 +1288,7 @@ async function saveComposite(){
  }catch(e){alert('사진 저장을 완료하지 못했어요. 다시 시도해 주세요.')}
 }
 $('#save').onclick=saveComposite;renderLayers();
-const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.9</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
+const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.10</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
 const cv=$('#camview'),video=$('#camvideo'),grid=$('#grid');
 let cameraSession=0,cameraBusy=false;
 const knownCameras={user:null,environment:null};
@@ -2423,7 +2423,7 @@ document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHai
 <link rel="stylesheet" href="review-fixes.css?v=4"><script src="review-fixes.js?v=3"></script>
 <link rel="stylesheet" href="./brow-selection.css">
 <script>window.SURI_AREA_SCHEME='B';</script>
-<script src="/hwajang-suri/general-assets/20-7/area-adjust-v207.js?v=208"></script>
+<script src="/hwajang-suri/general-assets/20-7/area-adjust-v207.js?v=210"></script>
 
 <style id="v206-bottom-bar">
 /* v20.6 — 하단 5버튼: 버튼 사이 여백은 좁고 균일하게(4px), 버튼 안 여백은 넉넉하게(8px),
@@ -2595,3 +2595,68 @@ document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHai
 #build-badge-v5{top:auto!important;bottom:calc(env(safe-area-inset-bottom, 0px) + 1px)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;font-size:8px!important;line-height:1!important;padding:0!important;text-align:center!important;z-index:60!important;pointer-events:none!important;color:#8E949C!important;opacity:.9!important}
 #bottomControls .edit-guidebar{align-items:flex-start!important;padding-top:2px!important;padding-bottom:10px!important;box-sizing:border-box!important}
 </style>
+
+<style id="v210-footer">
+/* v20.10 ── 하단 버전 표시를 작업 버튼 줄과 떼어 맨 아래 바닥 정중앙에 둔다.
+   버튼 줄 아래에 24px 여백을 두고, 그 여백의 맨 아래 가운데에 버전을 놓는다. */
+#app{grid-template-rows:58px minmax(0,1fr) 100px!important}
+#bottomControls{height:100px!important}
+#app>div:last-child{min-height:100px!important}
+.edit-guidebar{bottom:24px!important}
+.stage{width:min(calc(100vw - 16px),calc((100dvh - 164px)*.8))!important}
+#eraserPanelSlot{bottom:100px!important}
+#browErasePanel{bottom:100px!important}
+.colorbar{bottom:calc(100px + env(safe-area-inset-bottom, 0px))!important}
+html body #build-badge-v5{top:auto!important;bottom:calc(env(safe-area-inset-bottom, 0px) + 6px)!important;left:50%!important;right:auto!important;
+  transform:translateX(-50%)!important;font-size:8.5px!important;line-height:1!important;padding:0!important;text-align:center!important;
+  z-index:60!important;pointer-events:none!important}
+/* v20.10 ── 가이드선(가로·세로·대각선)이 사진 확대·이동을 그대로 따라간다. */
+#editGuideLayer{transform-origin:50% 50%!important}
+/* 아주 좁은 화면(≤344px)에서는 사진 위 줄이 화면 밖으로 나가지 않게 글씨를 줄인다. */
+@media (max-width:344px){
+  #photoHistoryControls{gap:2px!important}
+  #photoHistoryControls #areaAdjustV201{font-size:9.5px!important;padding:0 6px!important;border-radius:12px!important}
+  #photoHistoryControls #diagAddV208{font-size:9.5px!important;padding:0 6px!important;border-radius:12px!important}
+}
+</style>
+<script id="v210-placement-symmetry">
+/* v20.10 ── 양쪽 눈썹 자동 배치를 좌우 대칭으로 맞춘다.
+   기법별 보정표(19-24 계열)가 화면 오른쪽 눈썹만 작게(0.86~0.94배) 줄이고 기울기를 따로 돌려
+   두 쪽이 서로 다르게 보이던 문제를, 배치가 끝난 뒤 한 번 더 좌우 대칭으로 정리해서 없앤다. */
+(function(){
+  const base=window.suriBrowPlacement;
+  if(typeof base!=='function'||base.__v210sym)return;
+  let cachedTilt=null,cachedFor='';
+  async function faceTiltDeg(){
+    try{
+      const key=P.currentSrc||P.src||'';
+      if(key&&key===cachedFor)return cachedTilt;
+      const lm=await (window.suriGetFaceLandmarks?window.suriGetFaceLandmarks():Promise.resolve(null));
+      const pw=parseFloat(P.style.width)||0,ph=parseFloat(P.style.height)||0;
+      if(!lm||!lm[33]||!lm[263]||!pw||!ph)return null;
+      cachedTilt=Math.atan2((lm[263].y-lm[33].y)*ph,(lm[263].x-lm[33].x)*pw)*180/Math.PI;
+      cachedFor=key;
+      return cachedTilt;
+    }catch(_){return null}
+  }
+  function symmetrize(out,tilt){
+    if(!Array.isArray(out)||out.length<2)return out;
+    const [L,R]=out;
+    if(!L||!R||!isFinite(L.w)||!isFinite(R.w)||!L.w||!R.w)return out;
+    /* 두 눈썹 크기는 같은 값으로(평균). 얼굴이 작으면 둘 다 작게, 크면 둘 다 크게. */
+    const w=(L.w+R.w)/2;
+    /* 기울기는 얼굴 축을 기준으로 거울 대칭. t가 없으면 두 값의 중간을 축으로 쓴다. */
+    const t=(tilt===null||tilt===undefined||!isFinite(tilt))?(L.rot-R.rot)/2:tilt;
+    const rotL=(L.rot+(2*t-R.rot))/2, rotR=2*t-rotL;
+    const fit=(p,rot)=>({...p,w,rot,...(p.h?{h:p.h*(w/p.w)}:{})});
+    return [fit(L,rotL),fit(R,rotR)];
+  }
+  const wrap=async function(...args){
+    const out=await base.apply(this,args);
+    if(!out)return out;
+    return symmetrize(out,await faceTiltDeg());
+  };
+  wrap.__v210sym=true;
+  window.suriBrowPlacement=wrap;
+})();
+</script>
