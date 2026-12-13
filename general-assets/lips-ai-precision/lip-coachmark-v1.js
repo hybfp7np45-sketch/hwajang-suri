@@ -75,6 +75,21 @@
     return !!(cp && !cp.hidden && cp.getBoundingClientRect().height > 8);
   }
 
+  /* 카메라·팔레트 만들기·블랜딩·경계 조정처럼 화면을 덜는 중에는 안내를 잠시 감춘다 */
+  function busy() {
+    var app = doc.querySelector('main.app');
+    if (app && (app.classList.contains('boundary-edit') || app.classList.contains('lip-erasing'))) return true;
+    var cam = doc.getElementById('camview');
+    if (cam && cam.classList.contains('show')) return true;
+    var ids = ['#picker', '#paletteBuilder', '#customMaker', '#lipBlendDialog'];
+    for (var i = 0; i < ids.length; i++) {
+      var n = doc.querySelector(ids[i]);
+      if (!n || n.hidden) continue;
+      if (n.getBoundingClientRect().height > 2) return true;
+    }
+    return false;
+  }
+
   /* 하단 '상담 확정' 버튼 — consult-history.js가 저장 아이콘 바로 앞에 넣는다 */
   function consultButton() {
     var save = doc.getElementById('save');
@@ -196,8 +211,7 @@
     if (!visible || !el) return;
     var s = STEPS[step];
     if (!s) return;
-    var cam = doc.getElementById('camview');
-    if (cam && cam.classList.contains('show')) { el.style.visibility = 'hidden'; ring.style.display = 'none'; return; }
+    if (busy()) { el.style.visibility = 'hidden'; ring.style.display = 'none'; return; }
     el.style.visibility = '';
 
     var r = s.target();
