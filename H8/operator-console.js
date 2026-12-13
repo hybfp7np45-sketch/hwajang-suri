@@ -454,7 +454,8 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
         const monthly = MONTHLY.includes(tier);
         const period = monthly ? (item.months === 'lifetime' ? '평생' : (item.months ? item.months + '개월' : '1개월')) : '기간 없음';
         const state = item.active === false ? '사용됨' : '미사용';
-        return '<div class="asfop-code"><div><code>' + esc(item.code) + '</code><small>' + esc(TIER_LABEL[tier] || tier) + ' · ' + esc(period) + ' · ' + state + (item.isVipReferral ? ' · VIP' : '') + (item.recipientName ? ' · ' + esc(item.recipientName) : '') + '</small></div><button type="button" data-copy="' + esc(item.code) + '">복사</button></div>';
+        const device = item.deviceCount ? ' · 기기 ' + item.deviceCount + '/' + (item.maxDevices || 2) : '';
+        return '<div class="asfop-code"><div><code>' + esc(item.code) + '</code><small>' + esc(TIER_LABEL[tier] || tier) + ' · ' + esc(period) + ' · ' + state + device + (item.isVipReferral ? ' · VIP' : '') + (item.recipientName ? ' · ' + esc(item.recipientName) : '') + '</small></div><button type="button" data-copy="' + esc(item.code) + '">복사</button></div>';
       }).join('');
       host.querySelectorAll('[data-copy]').forEach(b => {
         b.onclick = async () => {
@@ -476,7 +477,8 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
       '<button type="button" class="asfop-btn wide" id="opVipCreate">VIP 선물코드 + 전용 초대코드 발급</button>' +
       '<p class="asfop-msg" id="opVipMsg"></p><div id="opVipCreated"></div></div>' +
       '<div class="asfop-sect">VIP 정산 현황<button type="button" class="asfop-mini" id="opVipRefresh">새로고침</button></div>' +
-      '<div id="opVipStats"></div><div id="opVipList"><p class="asfop-empty">불러오는 중입니다…</p></div>';
+      '<div id="opVipStats"></div><div id="opVipList"><p class="asfop-empty">불러오는 중입니다…</p></div>' +
+      '<div class="asfop-sect">일반 구매자 적립 현황</div><div id="opStdStats"></div><div id="opStdList"><p class="asfop-empty">불러오는 중입니다…</p></div>';
     bindHead(screen);
     const tierSel = el('opVipTier');
     const periodWrap = el('opVipPeriodWrap');
@@ -514,15 +516,23 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
   async function loadVip() {
     const host = el('opVipList');
     const stats = el('opVipStats');
+    const stdHost = el('opStdList');
+    const stdStats = el('opStdStats');
     if (!host) return;
     try {
       const data = await api('listAssifitReferrals', {});
       const items = (data.items || []).filter(x => x.referrerTier === 'vip');
+      const stdItems = (data.items || []).filter(x => x.referrerTier !== 'vip');
       STATE.referrals = items;
       const totals = data.totals || {};
       if (stats) {
         stats.innerHTML = '<div class="asfop-stats"><div class="asfop-stat"><span>정산 대기</span><b>' + won(totals.pending) + '원</b></div><div class="asfop-stat"><span>정산 확정</span><b>' + won(totals.confirmed) + '원</b></div><div class="asfop-stat"><span>지급 완료</span><b>' + won(totals.paid) + '원</b></div></div>';
       }
+      const s = data.standardTotals || {};
+      if (stdStats) stdStats.innerHTML = '<div class="asfop-stats"><div class="asfop-stat"><span>적립 대기</span><b>' + won(s.pending) + '원</b></div><div class="asfop-stat"><span>적립 확정</span><b>' + won(s.confirmed) + '원</b></div><div class="asfop-stat"><span>지급 완료</span><b>' + won(s.paid) + '원</b></div></div>';
+      if (stdHost) stdHost.innerHTML = stdItems.length ? stdItems.map(x =>
+        '<div class="asfop-card"><div class="top"><div class="who"><b>' + esc(x.buyerName || '이름 없음') + ' ← ' + esc(x.referrerCode || '') + '</b><small>' + esc(x.at) + ' · 결제 ' + won(x.paidAmount) + '원</small></div><span class="asfop-tag">' + esc(x.statusLabel) + '</span></div><div class="asfop-meta">적립 <b>' + won(x.rewardAmount) + '원</b></div></div>'
+      ).join('') : '<p class="asfop-empty">일반 구매자 초대 적립 내역이 없습니다.</p>';
       if (!items.length) { host.innerHTML = '<p class="asfop-empty">VIP 초대로 발생한 정산 내역이 없습니다.</p>'; return; }
       host.innerHTML = items.map(x =>
         '<div class="asfop-card"><div class="top"><div class="who"><b>' + esc(x.buyerName || '이름 없음') + ' → ' + esc(x.referrerName || x.referrerCode || '') + '</b><small>' + esc(x.at) + ' · 결제 ' + won(x.paidAmount) + '원 · 초대코드 ' + esc(x.referrerCode) + '</small></div><span class="asfop-tag vip">' + esc(x.statusLabel) + '</span></div>' +
