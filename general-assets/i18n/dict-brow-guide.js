@@ -1,0 +1,48 @@
+/* 어시핏 눈썹 화면 v20.11 — 첫 진입 코치마크 · 레이어 묶기 사전 */
+(window.ASFIT_DICT_ADD || function (o) {
+  var d = window.ASFIT_I18N_DICT = window.ASFIT_I18N_DICT || {};
+  for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) d[k] = o[k];
+})({
+  /* 코치마크 */
+  '여기를 눌러 사진을 불러오세요': {
+    en: 'Tap here to load a photo',
+    ja: 'ここを押して写真を読み込んでください',
+    zh: '点这里导入照片'
+  },
+  '양쪽인지 오른쪽·왼쪽인지 선택한 뒤 원하는 눈썹을 불러와 주세요': {
+    en: 'Choose Both, Right or Left, then load the brow you want',
+    ja: '両方か右・左かを選んでから、希望の眉を読み込んでください',
+    zh: '先选择双侧、右侧或左侧，再导入想要的眉毛'
+  },
+  '불러온 눈썹은 선택해 기울기와 크기를 조절할 수 있고, 작업창에서 컬러·진하기 등을 조절하세요': {
+    en: 'Tap a loaded brow to adjust its angle and size, and use the panel below for color and intensity',
+    ja: '読み込んだ眉を選択すると角度と大きさを調整でき、下の作業パネルでカラー・濃さなどを調整できます',
+    zh: '点击载入的眉毛即可调整角度和大小，在下方面板调整颜色和浓淡'
+  },
+  '건너뛰기': { en: 'Skip', ja: 'スキップ', zh: '跳过' },
+
+  /* 레이어 묶기 */
+  '묶기': { en: 'Group', ja: 'グループ化', zh: '组合' },
+  '풀기': { en: 'Ungroup', ja: 'グループ解除', zh: '解散' },
+  '그룹': { en: 'Group', ja: 'グループ', zh: '组' },
+  '묶을 레이어 고르기': {
+    en: 'Pick this layer to group',
+    ja: 'グループ化するレイヤーに選ぶ',
+    zh: '选择要组合的图层'
+  },
+  '레이어 2개를 골라 묶으세요': {
+    en: 'Pick 2 layers, then Group',
+    ja: 'レイヤーを2つ選んでグループ化',
+    zh: '选择两个图层后组合'
+  },
+  '묶으면 함께 움직여요': {
+    en: 'Grouped layers move together',
+    ja: 'グループ化すると一緒に動きます',
+    zh: '组合后会一起移动'
+  },
+  '묶인 레이어는 함께 움직여요': {
+    en: 'Grouped layers move together — Ungroup to edit one',
+    ja: 'グループのレイヤーは一緒に動きます（個別調整はグループ解除）',
+    zh: '组合的图层会一起移动（单独调整请解散）'
+  }
+});

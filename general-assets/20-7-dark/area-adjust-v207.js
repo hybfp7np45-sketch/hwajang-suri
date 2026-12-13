@@ -981,7 +981,11 @@
       const api = window.suriViewV201;
       if (api && api.set) api.set(1, 0, 0);
     });
-    controls.insertBefore(b, controls.firstChild);
+    /* v20.11 ── '확대 초기화'는 되돌리기 바로 앞(왼쪽 묶음의 끝)에 둔다.
+       맨 앞에 넣으면 다음 차례에 '눈썹 영역 조정'이 그 앞으로 들어가 순서가 흔들린다. */
+    const undoAnchor = doc.getElementById('globalUndoV185');
+    if (undoAnchor && undoAnchor.parentElement === controls) controls.insertBefore(b, undoAnchor);
+    else controls.appendChild(b);
   }
 
   function watchLayout() {
@@ -1018,12 +1022,12 @@
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggle(); });
     }
-    const anchor = doc.getElementById('zoomResetV203') || doc.getElementById('globalUndoV185');
+    /* v20.11 ── '눈썹 영역 조정'은 이 줄의 맨 왼쪽에 고정한다.
+       Guide ON 일 때 '대각선 +'가 그 오른쪽에 붙으므로, 켜고 꺼도 버튼이 밀리지 않는다. */
     if (b.parentElement !== controls) {
-      if (anchor && anchor.parentElement === controls) controls.insertBefore(b, anchor);
-      else controls.appendChild(b);
-    } else if (anchor && b.nextElementSibling !== anchor) {
-      controls.insertBefore(b, anchor);
+      controls.insertBefore(b, controls.firstChild);
+    } else if (controls.firstElementChild !== b) {
+      controls.insertBefore(b, controls.firstChild);
     }
     /* 이 함수는 body 변화를 지켜보는 옵서버에서도 불리므로, 값이 같으면 DOM을 건드리지 않는다
        (건드리면 옵서버가 다시 불려 끝없이 도는 고리가 된다). */

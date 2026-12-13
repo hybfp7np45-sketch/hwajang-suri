@@ -580,6 +580,8 @@ let selected=null,brows=[],nextId=3,faceAxisX=null,zoom=1,panX=0,panY=0,touches=
 function apply(el){el.style.transform='rotate('+(+el.dataset.rot||0)+'deg)';const im=el.querySelector('img');if(im){im.style.transform='scaleX('+(el.dataset.flip==='1'?-1:1)+')';im.style.transformOrigin='center';const n=(+el.dataset.intensity||100)/100;im.style.opacity=Math.max(.1,Math.min(1,n));im.style.backgroundColor='transparent';im.style.mixBlendMode='normal'}sizeHandles(el)}
 function isExistingHair(el){return !!el&&/^기존 눈썹 (왼쪽|오른쪽)$/.test(el.dataset.name||'');}
 function select(el){document.body.classList.toggle('selecting-existing-hair',isExistingHair(el));brows.forEach(x=>x.classList.remove('selected'));selected=el;if(el){el.classList.add('selected');edit.classList.add('show');const iv=$('#intensity');if(iv){iv.value=el.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}}else{edit.classList.remove('show');colorbar?.classList.remove('show')}renderLayers()}
+/* v20.11 콤보 레이어 묶기에서 다른 레이어를 선택할 때도 쓴다. */
+window.suriSelectBrow=select;
 function addBrow(opts={}){globalUndoSnapshotV185();const el=document.createElement('div');el.className='brow';el.dataset.id=String(nextId++);el.dataset.name=opts.name||'생성 눈썹';el.dataset.flip=opts.flip?'1':'0';el.dataset.rot=String(opts.rot||0);el.dataset.color=opts.color||'';el.dataset.intensity=String(opts.intensity||100);el.dataset.src=opts.src||'';el.dataset.imgscale=String(opts.imgScale||1);const imgScale=opts.imgScale||1;el.innerHTML=(opts.src?'<img src="'+opts.src+'" style="width:100%;height:100%;object-fit:fill;object-position:center;pointer-events:none;transform:scale('+imgScale+');transform-origin:center">':browSVG)+handles;world.appendChild(el);const initialScreenPlacement=opts.left==null&&opts.top==null&&opts.w==null&&opts.h==null;const stageRect=stage.getBoundingClientRect();const worldRect=world.getBoundingClientRect();const currentZoom=initialScreenPlacement&&Number.isFinite(zoom)&&zoom>0?zoom:1;const desiredScreenWidth=stageRect.width*.34;const w=opts.w||(initialScreenPlacement?desiredScreenWidth/currentZoom:stage.clientWidth*.34);const place=h=>{el.style.width=w+'px';el.style.height=h+'px';if(opts.autoCenter){el.style.left=(opts.autoCenter.x-w/2)+'px';el.style.top=(opts.autoCenter.y-h/2)+'px';sizeHandles(el)}else if(initialScreenPlacement){/* Convert the fixed on-screen spawn point to world coordinates. */const screenCenterX=stageRect.left+stageRect.width*.5;const screenCenterY=stageRect.top+stageRect.height/3;const originX=worldRect.left+worldRect.width*.5;const originY=worldRect.top+worldRect.height*.5;const localCenterX=world.clientWidth*.5+(screenCenterX-originX)/currentZoom;const localCenterY=world.clientHeight*.5+(screenCenterY-originY)/currentZoom;el.style.left=(localCenterX-w*.5)+'px';el.style.top=(localCenterY-h*.45)+'px'}else{el.style.left=(opts.left??stage.clientWidth*.5-w*.5)+'px';el.style.top=(opts.top??stage.clientHeight/3-h*.45)+'px'}};if(opts.h)place(opts.h);else if(opts.ratio)place(w*opts.ratio);else if(opts.src){const im=el.querySelector('img');const setNatural=()=>place(w*(im.naturalHeight/im.naturalWidth));if(im.complete&&im.naturalWidth)setNatural();else im.addEventListener('load',setNatural,{once:true})}else place(w*330/700);brows.push(el);editor(el);apply(el);sizeHandles(el);if(!opts.silent)select(el);syncZ();return el}
 window.suriImportExistingHair=items=>{restoring=true;try{items.forEach(item=>{const el=addBrow(item);el.dataset.existingTop='1';el.classList.add('existing-hair-fixed')});syncZ();}finally{restoring=false}};
 function deleteBrow(el){globalUndoSnapshotV185();brows=brows.filter(x=>x!==el);el.remove();select(brows.at(-1)||null);syncZ()}
@@ -591,6 +593,8 @@ function renderLayers(){layers.innerHTML='<button class="layerclose" type="butto
  }layers.appendChild(b)});
  const skin=document.createElement('button');skin.dataset.fixed='skin';skin.className='layerrow';skin.textContent='원본 사진 · 배경';skin.disabled=true;layers.appendChild(skin);
  const ctl=document.createElement('div');ctl.className='layer-controls';ctl.innerHTML='<button type="button" data-move="top">⏫<small>맨 위</small></button><button type="button" data-move="up">↑<small>한 단계 위</small></button><button type="button" data-move="down">↓<small>한 단계 아래</small></button><button type="button" data-move="bottom">⏬<small>맨 아래</small></button>';layers.appendChild(ctl);
+ /* v20.11 레이어 창에 묶기/풀기 UI를 덧붙인다 */
+ try{window.suriComboDecor&&window.suriComboDecor(layers)}catch(e){}
 }
 function syncZ(){const pinned=brows.filter(el=>isExistingHair(el)&&el.dataset.existingTop==='1');brows=[...brows.filter(el=>!pinned.includes(el)),...pinned];P.style.zIndex=1;let z=10;brows.forEach(el=>el.style.zIndex=z++);EB.style.setProperty('z-index','2147481000','important');world.appendChild(EB);window.suriExistingLayerEditor?.draw();renderLayers()}
 const personalBrowInput=document.createElement('input');personalBrowInput.type='file';personalBrowInput.accept='image/png';personalBrowInput.style.display='none';document.body.appendChild(personalBrowInput);let personalTargetDesign='';
@@ -1301,11 +1305,23 @@ function diagAddButton(){
   addDiagGuide({x1:clampPct(100-DG_DEFAULT.x1),y1:DG_DEFAULT.y1,x2:clampPct(100-DG_DEFAULT.x2),y2:DG_DEFAULT.y2});
  });
  }
- if(controls&&b.parentElement!==controls)controls.insertBefore(b,controls.firstChild);
- /* 다른 스크립트가 나중에 이 줄에 버튼을 끼워 넣어도 대각선 + 는 맨 왼쪽을 지킨다. */
+ /* v20.11 ── 순서: [눈썹 영역 조정] [대각선 +] ··· [확대 초기화] [되돌리기] [다시실행] [원본비교]
+    '눈썹 영역 조정'은 늘 맨 왼쪽에 고정하고, '대각선 +'는 그 바로 오른쪽에 붙는다
+    (Guide ON/OFF 로 대각선 + 가 나타나고 사라져도 영역 조정 버튼이 밀리지 않는다). */
+ if(!controls)return b;
+ const areaBtn=document.getElementById('areaAdjustV201');
+ const anchor=areaBtn&&areaBtn.parentElement===controls?areaBtn:null;
+ const want=anchor?anchor.nextElementSibling:controls.firstElementChild;
+ if(b.parentElement!==controls||b!==want)controls.insertBefore(b,anchor?anchor.nextSibling:controls.firstChild);
+ /* 다른 스크립트가 나중에 이 줄에 버튼을 끼워 넣어도 대각선 + 는 영역 조정 오른쪽을 지킨다. */
  if(controls&&!controls.dataset.dgOrderWatch&&window.MutationObserver){
   controls.dataset.dgOrderWatch='1';
-  new MutationObserver(()=>{const btn=document.getElementById('diagAddV208');if(btn&&controls.firstElementChild!==btn)controls.insertBefore(btn,controls.firstChild)}).observe(controls,{childList:true});
+  new MutationObserver(()=>{
+   const btn=document.getElementById('diagAddV208'),area=document.getElementById('areaAdjustV201'),ctrl=document.getElementById('photoHistoryControls');
+   if(!btn||!ctrl||btn.parentElement!==ctrl)return;
+   const goal=area&&area.parentElement===ctrl?area.nextElementSibling:ctrl.firstElementChild;
+   if(btn!==goal)ctrl.insertBefore(btn,area&&area.parentElement===ctrl?area.nextSibling:ctrl.firstChild);
+  }).observe(controls,{childList:true});
  }
  return b;
 }
@@ -1489,7 +1505,7 @@ async function saveComposite(){
  }catch(e){alert('사진 저장을 완료하지 못했어요. 다시 시도해 주세요.')}
 }
 $('#save').onclick=saveComposite;renderLayers();
-const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.10 · dark-1</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
+const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.11 · dark-1</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
 const cv=$('#camview'),video=$('#camvideo'),grid=$('#grid');
 let cameraSession=0,cameraBusy=false;
 const knownCameras={user:null,environment:null};
@@ -2543,7 +2559,15 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
     last=now;lx=x;ly=y;
   },{passive:false});
 })();
-</script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow.js?v=lang5"></script></body></html>
+</script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow-guide.js?v=211"></script>
+<style id="v211-control-row">
+/* v20.11 ── 사진 위 플로팅 줄: '대각선 +'와 '확대 초기화' 사이에 자연스러운 틈 */
+#photoHistoryControls #diagAddV208{margin-right:8px!important}
+#photoHistoryControls #areaAdjustV201{order:-2!important}
+#photoHistoryControls #diagAddV208{order:-1!important}
+</style>
+<script src="/hwajang-suri/general-assets/20-7-dark/brow-group-v211.js?v=211"></script>
+<script src="/hwajang-suri/general-assets/20-7-dark/brow-coachmark-v211.js?v=211"></script></body></html>
 <style id="v134-eraser-followup">
 /* V13.4: brush guide is shown only inside magnifier */
 #beCursorV133{display:none!important}
@@ -2624,7 +2648,7 @@ document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHai
 <link rel="stylesheet" href="review-fixes.css?v=4"><script src="review-fixes.js?v=3"></script>
 <link rel="stylesheet" href="./brow-selection.css">
 <script>window.SURI_AREA_SCHEME='B';</script>
-<script src="/hwajang-suri/general-assets/20-7-dark/area-adjust-v207.js?v=210"></script>
+<script src="/hwajang-suri/general-assets/20-7-dark/area-adjust-v207.js?v=211"></script>
 
 <style id="v206-bottom-bar">
 /* v20.6 — 하단 5버튼: 버튼 사이 여백은 좁고 균일하게(4px), 버튼 안 여백은 넉넉하게(8px),
