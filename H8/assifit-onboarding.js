@@ -560,10 +560,17 @@
     try { document.dispatchEvent(new CustomEvent('assifit:onboarding-done', { detail: { result: kind } })); } catch (e) {}
   }
 
+  var pendingTimer = null;
   function maybeShow() {
     if (hasPending()) {
       if (alreadySeen()) { clearPending(); return; }
       if (root && root.hidden === false) return;
+      var loginBox = document.getElementById('asfAuth');
+      if (loginBox && !loginBox.hidden) { /* 로그인·이용권 화면이 아직 떠 있으면 그 뒤로 미룹니다 */
+        if (pendingTimer) clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(maybeShow, 500);
+        return;
+      }
       open(false);
       return;
     }
