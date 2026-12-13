@@ -190,6 +190,37 @@ body.dg-lens-on #suriMaskLens188{display:none!important}
 /* A selected diagonal keeps its crisp 0.85px dashes; the hairline ring on the knobs marks it, nothing glows. */
 .edit-guide-line.dg.selected .dg-handle{box-shadow:0 0 0 .35px rgba(255,255,255,.95),0 1px 3px rgba(0,0,0,.28);background:rgba(240,98,146,.45);border-color:#F06292}
 .edit-guide-line.selected .gl-dot{background:rgba(240,98,146,.45);border-color:#F06292}
+</style><style id="v212-edge-ui">/* v20.12 ── 상단 편집줄: 바깥 큰 네모(배경·테두리·그림자) 없이 버튼만 떠 보이게 */
+#editbar{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important}
+/* v20.12 ── 편집줄 '지우기' 브러시 패널 */
+#browErasePanelV133 .r{align-items:center!important}
+#browErasePanelV133 .a button{font-weight:700!important}
+/* v20.12 ── 레이어 창: 닫기 버튼이 안내 문구를 덮지 않게 */
+#layers .layerclose{margin:0!important;border-radius:8px!important;border-bottom:0!important;position:sticky!important;top:0!important;z-index:6!important}
+#layers>div:not(.layer-controls){padding:6px 2px 4px!important;line-height:1.35!important}
+#layers .layer-controls{background:#fff!important;padding-top:4px!important}
+#layers .layer-controls button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important}
+#layers .layer-controls button svg{flex:0 0 auto}
+/* v20.12 ── '원본 컬러' 복원 버튼 */
+/* v20.12 ── 하단 패널(컬러·지우기·레이어)이 열려도 플로팅 줄은 늘 그 위에 */
+#photoHistoryControls{bottom:var(--suriLiftBottom,10px)!important;z-index:2147483644!important}
+#browColorRestoreV212{height:26px;padding:0 10px;border-radius:13px;font:700 11px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;white-space:nowrap;flex:0 0 auto;margin-left:6px;touch-action:manipulation;cursor:pointer}
+
+/* 라이트 */
+#browErasePanelV133{background:#fff!important;border:1px solid #d9eef8!important}
+#browErasePanelV133 .r,#browErasePanelV133 .r span,#browErasePanelV133 .r b{color:#4a5560!important}
+#bePreviewV133{background:#f4fbfe!important}
+#browErasePanelV133 input[type=range]{accent-color:#4caedc}
+#browErasePanelV133 .a button{background:#f4fbfe!important;border:1px solid #d9eef8!important;color:#4caedc!important}
+#browErasePanelV133 .a button.selected{background:#dff3fd!important;border:2px solid #4caedc!important;color:#2788bd!important}
+#browErasePanelV133 .a #beRestoreModeV184.selected{background:#fce9f2!important;border-color:#d779a8!important;color:#ad4078!important}
+#layers{background:#ffffff!important;border:1px solid #f0e3e8!important}
+#layers .layerclose{background:#fdf3f6!important;color:#b23a63!important}
+#layers .layer-controls button{background:#fff!important;border:1px solid #ead8de!important;color:#4caedc!important}
+#layers .layer-controls small{color:#777!important}
+#layers .existing-order-lock{background:#fff!important;border:1px solid #ead8de!important;color:#8a5a6a!important}
+#browColorRestoreV212{background:#f4fbfe;border:1px solid #d9eef8;color:#4caedc}
+#browColorRestoreV212:active{background:#e8f7fd}
 </style></head><body><dialog id="newDesignDialog" aria-labelledby="newDesignLabel">
 <form><label for="newDesignName" id="newDesignLabel">내 디자인 이름</label>
 <input id="newDesignName" required maxlength="40" autocomplete="off" placeholder="예: 화장수리 시그니처">
@@ -391,7 +422,14 @@ function renderLayers(){layers.innerHTML='<button class="layerclose" type="butto
  const toggle=e=>{e.preventDefault();e.stopImmediatePropagation();globalUndoSnapshotV185();el.dataset.existingTop=pinned?'0':'1';syncZ()};lock.addEventListener('click',toggle);lock.addEventListener('pointerdown',e=>e.stopPropagation());lock.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')toggle(e)});b.appendChild(lock);
  }layers.appendChild(b)});
  const skin=document.createElement('button');skin.dataset.fixed='skin';skin.className='layerrow';skin.textContent='원본 사진 · 배경';skin.disabled=true;layers.appendChild(skin);
- const ctl=document.createElement('div');ctl.className='layer-controls';ctl.innerHTML='<button type="button" data-move="top">⏫<small>맨 위</small></button><button type="button" data-move="up">↑<small>한 단계 위</small></button><button type="button" data-move="down">↓<small>한 단계 아래</small></button><button type="button" data-move="bottom">⏬<small>맨 아래</small></button>';layers.appendChild(ctl);
+ const ctl=document.createElement('div');ctl.className='layer-controls';
+ /* v20.12 ── 파란 이모지(⏫⏬) 대신 버튼 글자색을 따르는 깔끔한 화살표 아이콘 */
+ const arrowIcon=paths=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;display:block;margin:0 auto">'+paths.map(d=>'<path d="'+d+'"/>').join('')+'</svg>';
+ ctl.innerHTML='<button type="button" data-move="top">'+arrowIcon(['M6 13 12 7l6 6','M6 19 12 13l6 6'])+'<small>맨 위</small></button>'+
+  '<button type="button" data-move="up">'+arrowIcon(['M6 15 12 9l6 6'])+'<small>한 단계 위</small></button>'+
+  '<button type="button" data-move="down">'+arrowIcon(['M6 9 12 15l6-6'])+'<small>한 단계 아래</small></button>'+
+  '<button type="button" data-move="bottom">'+arrowIcon(['M6 5 12 11l6-6','M6 11 12 17l6-6'])+'<small>맨 아래</small></button>';
+ layers.appendChild(ctl);
  /* v20.11 레이어 창에 묶기/풀기 UI를 덧붙인다 */
  try{window.suriComboDecor&&window.suriComboDecor(layers)}catch(e){}
 }
@@ -715,7 +753,7 @@ const TAP_SLOP=12,DOUBLE_TAP_MS=380,DOUBLE_TAP_SLOP=24,DOUBLE_TAP_DRAG=20;
  setInterval(()=>{if(down&&Date.now()-at>4000)release()},1500);
 })();
 let worldFrame=0;
-function flushWorld(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;world.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';/* v20.10 가이드선도 사진과 같은 확대·이동 변환을 그대로 받는다. */const gl=document.getElementById('editGuideLayer');if(gl){gl.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';gl.style.transformOrigin='50% 50%'}brows.forEach(sizeHandles)}
+function flushWorld(){if(worldFrame)cancelAnimationFrame(worldFrame);worldFrame=0;world.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';/* v20.10 가이드선도 사진과 같은 확대·이동 변환을 그대로 받는다. */const gl=document.getElementById('editGuideLayer');if(gl){gl.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';gl.style.transformOrigin='50% 50%'}brows.forEach(sizeHandles);queueGuideDotsV212()}
 function setWorld(){if(!worldFrame)worldFrame=requestAnimationFrame(flushWorld)}
 window.suriViewV201={get:()=>({zoom,panX,panY}),set:(z,x,y)=>{zoom=z;panX=x;panY=y;flushWorld()}};
 function beginViewGesture(){stage.dispatchEvent(new Event('suri-view-start'));stage.classList.add('suri-photo-gesture');world.style.willChange='transform'}
@@ -825,7 +863,100 @@ function selectGuide(line){
  line?.classList.add('selected');
  guideMenu.hidden=true;
  syncGuideRow();
+ queueGuideDotsV212();
 }
+/* v20.12 ── 확대·이동해도 선택한 선의 동그라미가 화면 안(가장자리 14px)에 보이게 한다.
+   확대하면 선 끝이 스테이지 밖으로 밀려나 어느 선이 선택됐는지 보이지 않던 문제를 고친다.
+   세로·가로선은 화면 좌표 점 2개로, 대각선은 실제 손잡이(끌 수 있는 점)를 가장자리로 옮긴다. */
+var GUIDE_DOT_INSET=14,guideDotFrame=0;
+function guideDotOverlay(){
+ let box=document.getElementById('suriGuideDotsV212');
+ if(box)return box;
+ box=document.createElement('div');box.id='suriGuideDotsV212';
+ box.innerHTML='<i></i><i></i>';
+ document.body.appendChild(box);
+ return box;
+}
+/* 선분을 사각형 안으로 자른다(Liang–Barsky). 완전히 밖이면 null. */
+function clipGuideSeg(a,b,rc){
+ const dx=b.x-a.x,dy=b.y-a.y;
+ let t0=0,t1=1;
+ const p=[-dx,dx,-dy,dy],q=[a.x-rc.left,rc.right-a.x,a.y-rc.top,rc.bottom-a.y];
+ for(let i=0;i<4;i++){
+  if(p[i]===0){if(q[i]<0)return null;continue}
+  const t=q[i]/p[i];
+  if(p[i]<0){if(t>t1)return null;if(t>t0)t0=t}
+  else{if(t<t0)return null;if(t<t1)t1=t}
+ }
+ return [{x:a.x+dx*t0,y:a.y+dy*t0},{x:a.x+dx*t1,y:a.y+dy*t1}];
+}
+function clampGuidePoint(pt,rc){
+ return {x:Math.max(rc.left,Math.min(rc.right,pt.x)),y:Math.max(rc.top,Math.min(rc.bottom,pt.y))};
+}
+function moveGuideHandle(handle,pt,gl,k){
+ if(!handle||!gl.width||!gl.height)return;
+ if(handle.dataset.dgOrigLeft===undefined){handle.dataset.dgOrigLeft=handle.style.left||'';handle.dataset.dgOrigTop=handle.style.top||''}
+ handle.style.left=((pt.x-gl.left)/gl.width*100).toFixed(3)+'%';
+ handle.style.top=((pt.y-gl.top)/gl.height*100).toFixed(3)+'%';
+ handle.style.transform=k&&k!==1?'scale('+(1/k).toFixed(3)+')':'';
+}
+function restoreGuideHandle(handle){
+ if(!handle||handle.dataset.dgOrigLeft===undefined)return;
+ handle.style.left=handle.dataset.dgOrigLeft;
+ handle.style.top=handle.dataset.dgOrigTop;
+ handle.style.transform='';
+ delete handle.dataset.dgOrigLeft;delete handle.dataset.dgOrigTop;
+}
+function syncGuideDotsV212(){
+ const box=guideDotOverlay(),line=activeGuide,st=document.getElementById('stage');
+ if(!line||!st){box.classList.remove('on');return}
+ const sr=st.getBoundingClientRect();
+ if(sr.width<20||sr.height<20){box.classList.remove('on');return}
+ const rc={left:sr.left+GUIDE_DOT_INSET,top:sr.top+GUIDE_DOT_INSET,right:sr.right-GUIDE_DOT_INSET,bottom:sr.bottom-GUIDE_DOT_INSET};
+ const gl=guideLayer.getBoundingClientRect();
+ const isDiag=line.classList.contains('dg');
+ const handles=isDiag?[...line.querySelectorAll('.dg-handle')]:[];
+ let a,b;
+ if(isDiag){
+  if(!gl.width||!gl.height){box.classList.remove('on');return}
+  a={x:gl.left+(+line.dataset.x1)/100*gl.width,y:gl.top+(+line.dataset.y1)/100*gl.height};
+  b={x:gl.left+(+line.dataset.x2)/100*gl.width,y:gl.top+(+line.dataset.y2)/100*gl.height};
+ }else{
+  const lr=line.getBoundingClientRect();
+  if(!lr.width&&!lr.height){box.classList.remove('on');return}
+  if(line.classList.contains('v')){const x=(lr.left+lr.right)/2;a={x,y:lr.top};b={x,y:lr.bottom}}
+  else{const y=(lr.top+lr.bottom)/2;a={x:lr.left,y};b={x:lr.right,y}}
+ }
+ const out=pt=>pt.x<sr.left+1||pt.x>sr.right-1||pt.y<sr.top+1||pt.y>sr.bottom-1;
+ /* 확대·이동 전(1배·이동 없음)에는 원래 동그라미 자리를 그대로 둔다. */
+ const moved=zoom>1.001||Math.abs(panX)>0.5||Math.abs(panY)>0.5;
+ if(!moved||(!out(a)&&!out(b))){
+  box.classList.remove('on');
+  handles.forEach(restoreGuideHandle);
+  return;
+ }
+ const seg=clipGuideSeg(a,b,rc);
+ const p1=seg?seg[0]:clampGuidePoint(a,rc),p2=seg?seg[1]:clampGuidePoint(b,rc);
+ if(isDiag){
+  box.classList.remove('on');
+  moveGuideHandle(handles[0],p1,gl,zoom);
+  moveGuideHandle(handles[1],p2,gl,zoom);
+  return;
+ }
+ const dots=box.children;
+ if(dots[0]&&dots[1]){
+  dots[0].style.left=Math.round(p1.x)+'px';dots[0].style.top=Math.round(p1.y)+'px';
+  dots[1].style.left=Math.round(p2.x)+'px';dots[1].style.top=Math.round(p2.y)+'px';
+ }
+ box.classList.add('on');
+}
+function queueGuideDotsV212(){
+ if(guideDotFrame)return;
+ guideDotFrame=requestAnimationFrame(function(){guideDotFrame=0;try{syncGuideDotsV212()}catch(err){}});
+}
+window.addEventListener('resize',queueGuideDotsV212);
+window.addEventListener('orientationchange',queueGuideDotsV212);
+
 function setEditGuide(on){
  guideLayer.classList.toggle('on',on);
  guideToggle.parentElement.classList.toggle('guide-on',on);
@@ -916,6 +1047,7 @@ function layoutDiag(line){
  const from=line.querySelector('.dg-handle[data-end="1"]'),to=line.querySelector('.dg-handle[data-end="2"]');
  if(from){from.style.left=line.dataset.x1+'%';from.style.top=line.dataset.y1+'%'}
  if(to){to.style.left=line.dataset.x2+'%';to.style.top=line.dataset.y2+'%'}
+ queueGuideDotsV212();
 }
 function addDiagGuide(points,guideColor){
  setEditGuide(true);
@@ -1082,7 +1214,7 @@ function diagGuideAction(line,action){
  }else if(action==='mirror'){
   const axis=guideAxis.v,mirrorX=value=>2*axis-value;
   if([mirrorX(x1),mirrorX(x2)].some(value=>value<0||value>100)){alert('반전 위치가 화면 밖이에요. 선을 중심선에 더 가깝게 옮겨 주세요.');return}
-  addDiagGuide({x1:mirrorX(x1),y1,x2:mirrorX(x2),y2},DG_COLOR);
+  addDiagGuide({x1:mirrorX(x1),y1,x2:mirrorX(x2),y2},line.dataset.guideColor||DG_COLOR);
  }
 }
 $('#addVGuide').onclick=()=>addGuide('v');
@@ -1100,8 +1232,11 @@ function diagAddButton(){
   b.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();
   /* 왼쪽·오른쪽 눈꼬리를 한 번에 견주도록 대각선 두 개(기본 + 좌우 반전)를 함께 만든다. */
-  addDiagGuide();
-  addDiagGuide({x1:clampPct(100-DG_DEFAULT.x1),y1:DG_DEFAULT.y1,x2:clampPct(100-DG_DEFAULT.x2),y2:DG_DEFAULT.y2});
+  /* v20.12 ── 첫 대각선(좌우 한 쌍)은 흰색, 그다음부터 팔레트 색을 순환한다. */
+  const firstDiag=!guideLayer.querySelector('.edit-guide-line.dg');
+  const diagColor=firstDiag?GUIDE_WHITE:nextGuideColor();
+  addDiagGuide(null,diagColor);
+  addDiagGuide({x1:clampPct(100-DG_DEFAULT.x1),y1:DG_DEFAULT.y1,x2:clampPct(100-DG_DEFAULT.x2),y2:DG_DEFAULT.y2},diagColor);
  });
  }
  /* v20.11 ── 순서: [눈썹 영역 조정] [대각선 +] ··· [확대 초기화] [되돌리기] [다시실행] [원본비교]
@@ -1304,7 +1439,7 @@ async function saveComposite(){
  }catch(e){alert('사진 저장을 완료하지 못했어요. 다시 시도해 주세요.')}
 }
 $('#save').onclick=saveComposite;renderLayers();
-const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.11</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
+const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.12</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
 const cv=$('#camview'),video=$('#camvideo'),grid=$('#grid');
 let cameraSession=0,cameraBusy=false;
 const knownCameras={user:null,environment:null};
@@ -1433,7 +1568,7 @@ $('#shot').onclick=async()=>{
   showBlob(blob);closeCam();
  },'image/png');
 };
-</script><script src="../v18.3/opacity-panel.js?cb=504031e0"></script><script src="../19-55/brow-color.js"></script><style id="palette-force-v2">#colorbar .colors{display:flex!important;align-items:center!important}#colorbar .brow-color-grid{display:grid!important;grid-template-columns:repeat(9,28px)!important;grid-template-rows:repeat(2,28px)!important;gap:6px 8px!important}#colorbar .brow-custom.empty{display:block!important;background:#fff!important;border:1.5px dashed #c7b7bd!important;box-shadow:none!important}.brow-current-color{display:inline-block!important}#colorbar .brow-custom.empty{position:static!important;inset:auto!important;display:block!important;width:28px!important;height:28px!important;background:#fff!important;border:1.5px solid #d8cbd0!important;border-radius:50%!important}.brow-custom.empty[style*="outline"]{border-color:#d94f7c!important}.brow-rainbow{margin-left:2px!important}</style><style id="brow-eraser-v2">
+</script><script src="../v18.3/opacity-panel.js?cb=504031e0"></script><script src="../19-55/brow-color.js"></script><script src="/hwajang-suri/general-assets/20-7/brow-color-restore-v212.js?v=212"></script><style id="palette-force-v2">#colorbar .colors{display:flex!important;align-items:center!important}#colorbar .brow-color-grid{display:grid!important;grid-template-columns:repeat(9,28px)!important;grid-template-rows:repeat(2,28px)!important;gap:6px 8px!important}#colorbar .brow-custom.empty{display:block!important;background:#fff!important;border:1.5px dashed #c7b7bd!important;box-shadow:none!important}.brow-current-color{display:inline-block!important}#colorbar .brow-custom.empty{position:static!important;inset:auto!important;display:block!important;width:28px!important;height:28px!important;background:#fff!important;border:1.5px solid #d8cbd0!important;border-radius:50%!important}.brow-custom.empty[style*="outline"]{border-color:#d94f7c!important}.brow-rainbow{margin-left:2px!important}</style><style id="brow-eraser-v2">
 #browEraseCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2!important;pointer-events:none}
 #browEraseBtn{position:absolute!important;left:10px!important;top:6px!important;visibility:visible!important;opacity:1!important;width:30px!important;height:26px!important;min-width:30px!important;border:1px solid #d9eef8!important;background:#f4fbfe!important;color:#72c7f2!important;border-radius:13px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
 #browEraseBtn.on{background:#e8f7fd!important;border-color:#72c7f2!important}
@@ -2358,15 +2493,26 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
     last=now;lx=x;ly=y;
   },{passive:false});
 })();
-</script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow-guide.js?v=211"></script>
-<style id="v211-control-row">
-/* v20.11 ── 사진 위 플로팅 줄: '대각선 +'와 '확대 초기화' 사이에 자연스러운 틈 */
-#photoHistoryControls #diagAddV208{margin-right:8px!important}
-#photoHistoryControls #areaAdjustV201{order:-2!important}
-#photoHistoryControls #diagAddV208{order:-1!important}
+</script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-brow-guide.js?v=212"></script>
+<style id="v212-control-row">
+/* v20.12 ── 사진 위 플로팅 줄을 사진 좌우 끝까지 펼친다.
+   왼쪽 끝: [눈썹 영역 조정] (Guide ON이면 바로 오른쪽에 [대각선 +])
+   오른쪽 끝: [확대 초기화] [되돌리기] [다시실행] [원본 비교] */
+#photoHistoryControls{left:10px!important;right:10px!important;justify-content:flex-start!important;flex-wrap:nowrap!important}
+#photoHistoryControls>#areaAdjustV201{order:-2!important;margin:0 2px 0 0!important}
+#photoHistoryControls>#diagAddV208{order:-1!important;margin:0!important}
+#photoHistoryControls>#zoomResetV203{margin-left:auto!important}
+#photoHistoryControls:not(:has(#zoomResetV203))>#globalUndoV185{margin-left:auto!important}
+#photoHistoryControls.guide-selected{justify-content:center!important}
+/* v20.12 확대·이동 중 선택한 선의 동그라미(화면 좌표) */
+#suriGuideDotsV212{position:fixed;inset:0;pointer-events:none;z-index:2147482000;display:none}
+#suriGuideDotsV212.on{display:block}
+#suriGuideDotsV212 i{position:absolute;display:block;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;box-sizing:border-box;background:rgba(240,98,146,.45);border:1.5px solid #F06292;box-shadow:0 0 0 .5px rgba(255,255,255,.9),0 1px 3px rgba(0,0,0,.28)}
+/* 320px대 아주 좁은 화면: 버튼이 줄어들며 글자는 …로 줄인다(겹침·잘림 방지) */
+@media (max-width:340px){#photoHistoryControls>button{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
 </style>
 <script src="/hwajang-suri/general-assets/20-7/brow-group-v211.js?v=211"></script>
-<script src="/hwajang-suri/general-assets/20-7/brow-coachmark-v211.js?v=211"></script></body></html>
+<script src="/hwajang-suri/general-assets/20-7/brow-coachmark-v212.js?v=212"></script><script src="/hwajang-suri/general-assets/20-7/panel-lift-v212.js?v=212"></script></body></html>
 <style id="v134-eraser-followup">
 /* V13.4: brush guide is shown only inside magnifier */
 #beCursorV133{display:none!important}

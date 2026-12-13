@@ -1,4 +1,4 @@
-/* 어시핏 눈썹 화면 v20.11 — 첫 진입 코치마크 · 레이어 묶기 사전 */
+/* 어시핏 눈썹 화면 v20.12 — 첫 진입 코치마크(4단계) · 다시 보기 · 레이어 묶기 사전 */
 (window.ASFIT_DICT_ADD || function (o) {
   var d = window.ASFIT_I18N_DICT = window.ASFIT_I18N_DICT || {};
   for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) d[k] = o[k];
@@ -8,6 +8,16 @@
     en: 'Tap here to load a photo',
     ja: 'ここを押して写真を読み込んでください',
     zh: '点这里导入照片'
+  },
+  '양쪽인지 오른쪽·왼쪽인지 선택해 주세요': {
+    en: 'Choose Both, Right or Left',
+    ja: '両方か右・左かを選んでください',
+    zh: '请选择双侧、右侧或左侧'
+  },
+  '원하는 눈썹을 눌러 불러와 주세요': {
+    en: 'Tap the brow you want to load',
+    ja: '希望の眉を押して読み込んでください',
+    zh: '请点击想要的眉毛来导入'
   },
   '양쪽인지 오른쪽·왼쪽인지 선택한 뒤 원하는 눈썹을 불러와 주세요': {
     en: 'Choose Both, Right or Left, then load the brow you want',
@@ -20,6 +30,10 @@
     zh: '点击载入的眉毛即可调整角度和大小，在下方面板调整颜色和浓淡'
   },
   '건너뛰기': { en: 'Skip', ja: 'スキップ', zh: '跳过' },
+  '다음': { en: 'Next', ja: '次へ', zh: '下一步' },
+  '확인': { en: 'OK', ja: 'OK', zh: '确定' },
+  '사용법 다시 보기': { en: 'Show the guide again', ja: '使い方をもう一度見る', zh: '再看一次使用方法' },
+  '원본 컬러': { en: 'Original color', ja: '元の色', zh: '原色' },
 
   /* 레이어 묶기 */
   '묶기': { en: 'Group', ja: 'グループ化', zh: '组合' },
