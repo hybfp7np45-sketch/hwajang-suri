@@ -24,10 +24,10 @@
     ja: '両方か右・左かを選んでから、希望の眉を読み込んでください',
     zh: '先选择双侧、右侧或左侧，再导入想要的眉毛'
   },
-  '불러온 눈썹은 선택해 기울기와 크기를 조절할 수 있고, 작업창에서 컬러·진하기 등을 조절하세요': {
-    en: 'Tap a loaded brow to adjust its angle and size, and use the panel below for color and intensity',
-    ja: '読み込んだ眉を選択すると角度と大きさを調整でき、下の作業パネルでカラー・濃さなどを調整できます',
-    zh: '点击载入的眉毛即可调整角度和大小，在下方面板调整颜色和浓淡'
+  '불러온 눈썹을 선택해 크기와 기울기를 조절하고, 위 작업창에서 컬러·진하기 등을 조절하세요': {
+    en: 'Select the loaded brow to adjust its size and angle, then use the panel at the top for color and intensity',
+    ja: '読み込んだ眉を選択して大きさと角度を調整し、上の作業バーでカラー・濃さなどを調整してください',
+    zh: '选择载入的眉毛调整大小和角度，在上方工具栏调整颜色和浓淡'
   },
   '건너뛰기': { en: 'Skip', ja: 'スキップ', zh: '跳过' },
   '다음': { en: 'Next', ja: '次へ', zh: '下一步' },

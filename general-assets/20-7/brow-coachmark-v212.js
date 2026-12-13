@@ -1,7 +1,9 @@
-/* v20.12 ── 눈썹 화면 첫 진입 인터랙티브 깜빡이 코치마크 (4단계) + 다시 보기(?)
+/* v20.13 ── 눈썹 화면 첫 진입 인터랙티브 깜빡이 코치마크 (4단계) + 다시 보기(?)
  * 화면을 가리는 모달이 아니라 실제 버튼 위에 동그란 펄스 링 + 말풍선을 띄운다.
  * 1단계 사진 불러오기 → 2단계 양쪽/오른쪽/왼쪽 선택 → 3단계 눈썹 불러오기 → 4단계 편집 안내.
  * 2단계는 드롭다운을 누르거나 고르는 즉시 3단계로 넘어가고, 3단계는 눈썹이 캔버스에 추가되는 즉시 4단계로 넘어간다.
+ * v20.13 ── 4단계에 들어가면 방금 불러온 눈썹을 자동으로 선택해 상단 작업창(#editbar)을 띄우고,
+ * 눈썹 영역과 작업창 두 곳에 핑크 링을 동시에 보여 준다. 말풍선은 눈썹 바로 아래에 둔다.
  * '건너뛰기'·4단계 '확인' 뒤에도 헤더 오른쪽 ? 버튼으로 언제든 다시 볼 수 있다. */
 (function () {
   'use strict';
@@ -20,7 +22,7 @@
     one: '여기를 눌러 사진을 불러오세요',
     two: '양쪽인지 오른쪽·왼쪽인지 선택해 주세요',
     three: '원하는 눈썹을 눌러 불러와 주세요',
-    four: '불러온 눈썹은 선택해 기울기와 크기를 조절할 수 있고, 작업창에서 컬러·진하기 등을 조절하세요',
+    four: '불러온 눈썹을 선택해 크기와 기울기를 조절하고, 위 작업창에서 컬러·진하기 등을 조절하세요',
     skip: '건너뛰기',
     next: '다음',
     ok: '확인',
@@ -31,7 +33,7 @@
     try { return (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(k) : k; } catch (e) { return k; }
   }
 
-  var el, ring, bubble, textEl, skipBtn, nextBtn, dotsBox, helpBtn;
+  var el, ring, ring2, bubble, textEl, skipBtn, nextBtn, dotsBox, helpBtn;
   var step = 0, visible = false, ticker = 0, booted = false;
 
   function rectOf(sel) {
@@ -119,6 +121,7 @@
     '#suriCoach[hidden]{display:none!important}',
     '#suriCoach .sc-ring{position:fixed;border-radius:999px;border:2px solid #F06292;box-shadow:0 0 0 3px rgba(240,98,146,.20),0 0 16px rgba(240,98,146,.45);pointer-events:none;animation:suriCoachPulse 1.5s ease-in-out infinite;transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;box-sizing:border-box}',
     '#suriCoach .sc-ring:after{content:"";position:absolute;inset:-9px;border-radius:999px;border:2px solid rgba(240,98,146,.42);animation:suriCoachPulse2 1.5s ease-in-out infinite}',
+    '#suriCoach .sc-ring.sc-box,#suriCoach .sc-ring.sc-box:after{border-radius:16px}',
     '@keyframes suriCoachPulse{0%,100%{opacity:1;box-shadow:0 0 0 3px rgba(240,98,146,.20),0 0 14px rgba(240,98,146,.35)}50%{opacity:.75;box-shadow:0 0 0 7px rgba(240,98,146,.10),0 0 22px rgba(240,98,146,.55)}}',
     '@keyframes suriCoachPulse2{0%{transform:scale(.96);opacity:.9}70%{transform:scale(1.12);opacity:0}100%{transform:scale(1.12);opacity:0}}',
     '@media (prefers-reduced-motion: reduce){#suriCoach .sc-ring,#suriCoach .sc-ring:after{animation:none!important}}',
@@ -182,11 +185,15 @@
     el.hidden = true;
     ring = doc.createElement('div');
     ring.className = 'sc-ring';
+    ring2 = doc.createElement('div');
+    ring2.className = 'sc-ring sc-box';
+    ring2.style.display = 'none';
     bubble = doc.createElement('div');
     bubble.className = 'sc-bubble';
     bubble.setAttribute('role', 'status');
     bubble.innerHTML = '<p class="sc-text"></p><div class="sc-foot"><span class="sc-dots"><i></i><i></i><i></i><i></i></span><span class="sc-actions"><button type="button" class="sc-btn sc-skip"></button><button type="button" class="sc-btn sc-next" hidden></button></span></div>';
     el.appendChild(ring);
+    el.appendChild(ring2);
     el.appendChild(bubble);
     doc.body.appendChild(el);
     textEl = bubble.querySelector('.sc-text');
@@ -211,8 +218,9 @@
     var s = STEPS[step];
     if (!s) return;
     var cam = doc.getElementById('camview');
-    if (cam && cam.classList.contains('show')) { el.style.visibility = 'hidden'; ring.style.display = 'none'; return; }
+    if (cam && cam.classList.contains('show')) { el.style.visibility = 'hidden'; ring.style.display = 'none'; if (ring2) ring2.style.display = 'none'; return; }
     el.style.visibility = '';
+    if (ring2) ring2.style.display = 'none';
 
     var r = s.target();
     var vw = window.innerWidth || 390, vh = window.innerHeight || 844;
@@ -220,6 +228,7 @@
 
     if (!r) {
       ring.style.display = 'none';
+      if (ring2) ring2.style.display = 'none';
       bubble.style.left = Math.max(8, Math.round(vw / 2 - bw / 2)) + 'px';
       bubble.style.top = Math.round(vh * 0.34) + 'px';
       bubble.dataset.arrow = 'down';
@@ -244,26 +253,60 @@
     ring.style.width = Math.round(rw) + 'px';
     ring.style.height = Math.round(rh) + 'px';
 
+    /* 4단계 ── 상단 작업창(#editbar)에도 같은 핑크 링을 동시에 그린다 */
+    var ebEl = doc.getElementById('editbar');
+    var ebShown = !!(ebEl && ebEl.classList.contains('show') && ring2);
+    var ebBottom = 0;
+    if (ebShown) {
+      var er = ebEl.getBoundingClientRect();
+      if (er.width > 3 && er.height > 3) {
+        var ep = 6;
+        var e2l = Math.max(2, er.left - ep), e2t = Math.max(2, er.top - ep);
+        var e2r = Math.min(vw - 2, er.left + er.width + ep), e2b = Math.min(vh - 2, er.top + er.height + ep);
+        ring2.style.left = Math.round(e2l) + 'px';
+        ring2.style.top = Math.round(e2t) + 'px';
+        ring2.style.width = Math.round(Math.max(12, e2r - e2l)) + 'px';
+        ring2.style.height = Math.round(Math.max(12, e2b - e2t)) + 'px';
+        ring2.style.display = 'block';
+        ebBottom = er.top + er.height;
+      } else {
+        ebShown = false;
+      }
+    }
+
     var gap = 14;
     /* 하단 탭·버튼줄은 말풍선으로 가리지 않는다 */
     var bcEl = doc.getElementById('bottomControls');
     var bcTop = bcEl ? bcEl.getBoundingClientRect().top : 0;
     /* 3단계는 카드·탭을 가리지 않도록 항상 카드 위쪽 빈 공간에 둔다 */
-    var below = s.above ? false : ((r.bottom + gap + bh + 10) < vh);
+    var below;
     var top;
-    if (below) {
-      top = r.bottom + gap;
-    } else {
-      var ceiling = r.top;
-      if (s.above) {
-        /* 사진 위 플로팅 줄이 카드 위에 떠 있으면 그 줄도 피해 올라간다 */
-        var pc = doc.getElementById('photoHistoryControls');
-        if (pc) {
-          var pr = pc.getBoundingClientRect();
-          if (pr.height > 0 && pr.top < ceiling && pr.top > 0) ceiling = pr.top;
-        }
+    if (step === 4) {
+      /* 4단계는 눈썹 바로 아래 → 자리가 없으면 눈썹 위(작업창은 피해서) */
+      below = true;
+      top = r.bottom + 12;
+      var limit4 = (bcTop > 0) ? (bcTop - 8) : (vh - 8);
+      if (top + bh > limit4) {
+        below = false;
+        top = r.top - 12 - bh;
+        if (ebShown && top < ebBottom + 10) top = ebBottom + 10;
       }
-      top = ceiling - gap - bh;
+    } else {
+      below = s.above ? false : ((r.bottom + gap + bh + 10) < vh);
+      if (below) {
+        top = r.bottom + gap;
+      } else {
+        var ceiling = r.top;
+        if (s.above) {
+          /* 사진 위 플로팅 줄이 카드 위에 떠 있으면 그 줄도 피해 올라간다 */
+          var pc = doc.getElementById('photoHistoryControls');
+          if (pc) {
+            var pr = pc.getBoundingClientRect();
+            if (pr.height > 0 && pr.top < ceiling && pr.top > 0) ceiling = pr.top;
+          }
+        }
+        top = ceiling - gap - bh;
+      }
     }
     if (bcTop > 0 && top + bh > bcTop - 6) top = bcTop - 6 - bh;
     if (top < 8) top = 8;
@@ -294,6 +337,7 @@
     step = n;
     visible = true;
     el.hidden = false;
+    if (n === 4) focusLoadedBrow();
     paintStep();
     place();
     if (!ticker) ticker = setInterval(place, 200);
@@ -339,6 +383,28 @@
     if (!visible || step !== 2) return;
     ensureDesignRail();
     show(3);
+  }
+
+  /* 4단계 ── 방금 불러온 눈썹을 자동으로 선택해 상단 작업창(#editbar)을 띄운다.
+     기법 카드로 눈썹을 올리면 앱이 일부러 선택을 풀어 두기 때문에, 코치마크가 대신 골라 준다. */
+  function loadedBrow() {
+    var w = doc.getElementById('world');
+    if (!w) return null;
+    var last = null, kids = w.children;
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (!n.classList || !n.classList.contains('brow')) continue;
+      if (/^기존 눈썹 (왼쪽|오른쪽)$/.test(n.dataset.name || '')) continue;
+      last = n;
+    }
+    return last;
+  }
+
+  function focusLoadedBrow() {
+    var elb = loadedBrow();
+    if (!elb) return;
+    if (elb.classList.contains('selected')) return;
+    try { if (window.suriSelectBrow) window.suriSelectBrow(elb); } catch (e) {}
   }
 
   /* ------------------------------------------------------------ triggers */
