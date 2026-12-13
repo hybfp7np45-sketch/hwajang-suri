@@ -14,7 +14,15 @@
   const TIER_LABEL = { basic: '베이직', standard: '스탠다드', premium: '프리미엄', max: '맥스', none: '미등록' };
   const MONTHLY = ['standard', 'premium', 'max'];
   const PERIODS = [['1', '1개월'], ['3', '3개월'], ['6', '6개월'], ['12', '12개월'], ['lifetime', '평생']];
-  const STATE = { screen: 'menu', filter: 'all', members: [], counts: {}, busy: false };
+  const INQ_CATEGORIES = [
+    ['account', '로그인 · 결제 · 이용권'],
+    ['usage', '사용법 · 기능 질문'],
+    ['bug', '오류 · 버그 신고'],
+    ['feature', '기능 요청 · 개선'],
+    ['etc', '제휴 · 광고 · 기타']
+  ];
+  const STATE = { screen: 'menu', filter: 'all', members: [], counts: {}, busy: false, inqStatus: 'pending', inqCategory: 'all', inquiries: [], inqLoaded: false };
+  const inqCategoryLabel = key => (INQ_CATEGORIES.find(c => c[0] === key) || ['etc', '제휴 · 광고 · 기타'])[1];
 
   const fn = () => firebase.app().functions('asia-northeast3');
   const call = (name, data) => fn().httpsCallable(name)(data || {});
@@ -102,8 +110,29 @@
 .asfop-sect{margin:16px 0 6px;font-size:13px;font-weight:800;color:#2d5468;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .asfop-sect .asfop-mini{font-size:11px;font-weight:600;color:#6d8898;border:1px solid #d7e6ee;background:#fff;border-radius:999px;padding:5px 9px;cursor:pointer}
 .asfop-inq .body{white-space:pre-line;font-size:12px;color:#3d5f70;line-height:1.6;margin-top:7px;word-break:break-word}
-.asfop-inq .acts{display:flex;gap:5px;margin-top:7px}
+.asfop-inq .acts{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
 .asfop-inq .acts button{border:0;border-radius:8px;background:#eef5f8;color:#405c69;font:700 11px inherit;padding:7px 10px;cursor:pointer}
+.asfop-inq .acts button.primary{background:#3e8eaf;color:#fff}
+.asfop-inq .acts button[hidden]{display:none!important}
+.asfop-cat{display:inline-block;font-size:10.5px;font-weight:800;border-radius:8px;padding:2px 7px;margin-right:5px;vertical-align:2px;white-space:nowrap;background:#eef3f6;color:#5b7480;border:1px solid rgba(91,116,128,.18)}
+.asfop-cat.account{background:#eaf3fb;color:#3a6f9c;border-color:rgba(58,111,156,.22)}
+.asfop-cat.usage{background:#e9f5ee;color:#2f7d5b;border-color:rgba(47,125,91,.22)}
+.asfop-cat.bug{background:#fdeef0;color:#b0465a;border-color:rgba(176,70,90,.22)}
+.asfop-cat.feature{background:#f1eefb;color:#5d4fa8;border-color:rgba(93,79,168,.22)}
+.asfop-cat.etc{background:#f2f2f4;color:#767c85;border-color:rgba(118,124,133,.2)}
+.asfop-chips{display:flex;flex-wrap:wrap;gap:4px;padding:0 0 10px}
+.asfop-chips button{flex:none;border:1px dashed #cfdfe8;background:#fff;color:#5b7480;border-radius:9px;padding:5px 8px;font:600 11px inherit;cursor:pointer;white-space:nowrap}
+.asfop-chips button[aria-pressed="true"]{border-style:solid;border-color:#3e8eaf;background:#eaf3f8;color:#28607a;font-weight:800}
+.asfop-chips button i{font-style:normal;opacity:.7;margin-left:3px;font-size:10px}
+.asfop-answer{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f3f9f5;border:1px solid #d6ead9;font-size:11.5px;line-height:1.6;color:#2f5a45;white-space:pre-line;word-break:break-word}
+.asfop-answer b{display:block;font-size:10.5px;color:#4b7a61;margin-bottom:3px;letter-spacing:.02em}
+.asfop-inq .write{margin-top:8px;display:none}
+.asfop-inq .write.open{display:block}
+.asfop-inq .write textarea{width:100%;box-sizing:border-box;min-height:76px;padding:9px;border:1px solid #d3e2e9;border-radius:10px;font:12px inherit;line-height:1.6;color:#2b4b5c;background:#fff;resize:vertical}
+.asfop-inq .write .send{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.asfop-inq .write .send button{border:0;border-radius:9px;background:#3e8eaf;color:#fff;font:700 12px inherit;padding:9px 12px;cursor:pointer}
+.asfop-inq .write .send button.gray{background:#eef5f8;color:#4b6876}
+.asfop-nbadge{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#d9576f;border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:1px}
 
 html[data-asf-theme="dark"] #asfOpDrawer .asfop-panel{background:#141416;color:#EDEDEF;box-shadow:8px 0 30px rgba(0,0,0,.7)}
 html[data-asf-theme="dark"] .asfop-head{border-bottom-color:rgba(255,255,255,.08)}
@@ -151,6 +180,21 @@ html[data-asf-theme="dark"] .asfop-stat b{color:#ECECEE}
 html[data-asf-theme="dark"] .asfop-sect{color:#DDE0E5}
 html[data-asf-theme="dark"] .asfop-sect .asfop-mini{background:#1C1C1E;border-color:rgba(255,255,255,.14);color:#C9CDD4}
 html[data-asf-theme="dark"] .asfop-inq .body{color:#B9BFC7}
+html[data-asf-theme="dark"] .asfop-inq .acts button{background:#232326;color:#C9CDD4}
+html[data-asf-theme="dark"] .asfop-inq .acts button.primary{background:#F06292;color:#1A1114}
+html[data-asf-theme="dark"] .asfop-cat{background:#232326;color:#C9CDD4;border-color:rgba(255,255,255,.1)}
+html[data-asf-theme="dark"] .asfop-cat.account{background:#1E262E;color:#9FBFD6}
+html[data-asf-theme="dark"] .asfop-cat.usage{background:#17251D;color:#A6D67C}
+html[data-asf-theme="dark"] .asfop-cat.bug{background:#2A1A21;color:#F3A0BE}
+html[data-asf-theme="dark"] .asfop-cat.feature{background:#1C1F2C;color:#AEB8EE}
+html[data-asf-theme="dark"] .asfop-cat.etc{background:#232326;color:#A0A6B0}
+html[data-asf-theme="dark"] .asfop-chips button{background:#1A1A1D;border-color:rgba(255,255,255,.14);color:#C9CDD4}
+html[data-asf-theme="dark"] .asfop-chips button[aria-pressed="true"]{background:rgba(240,98,146,.16);border-color:#F06292;color:#F7B7CC}
+html[data-asf-theme="dark"] .asfop-answer{background:#16211B;border-color:rgba(166,214,124,.28);color:#C6E0B4}
+html[data-asf-theme="dark"] .asfop-answer b{color:#A6D67C}
+html[data-asf-theme="dark"] .asfop-inq .write textarea{background:#1A1A1D;border-color:rgba(255,255,255,.14);color:#ECECEE}
+html[data-asf-theme="dark"] .asfop-inq .write .send button{background:#F06292;color:#1A1114}
+html[data-asf-theme="dark"] .asfop-inq .write .send button.gray{background:#232326;color:#D6D9DE}
 html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
 `;
 
@@ -208,13 +252,16 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
   }
 
   function menuHtml() {
+    const pendingInq = Number(STATE.inqPending || 0);
     return [
       ['members', '일반회원 · 등급별 관리', '베이직·스탠다드·프리미엄·맥스 회원, 구매일·남은 일수, 등급·기간 조정'],
       ['gift', '선물코드 발급', '등급 + 이용 기간(1·3·6·12개월·평생)을 골라 발급'],
       ['vip', 'VIP 초대 관리', 'VIP 전용 초대코드 발급, 초대 현황, 15% 현금 정산'],
-      ['payments', '결제 · 문의 관리', '결제 내역 확인과 고객 문의 처리'],
+      ['payments', '게시판 · 문의 관리', '고객 문의를 답변 대기·카테고리별로 모아 보고 답변, 결제 내역 확인'],
     ].map(([key, title, desc]) =>
-      '<button type="button" data-screen="' + key + '"><strong>' + title + '</strong><small>' + desc + '</small><span class="asfop-arrow" aria-hidden="true">›</span></button>'
+      '<button type="button" data-screen="' + key + '"><strong>' + title +
+      (key === 'payments' && pendingInq > 0 ? '<i class="asfop-nbadge">답변 대기 ' + pendingInq + '</i>' : '') +
+      '</strong><small>' + desc + '</small><span class="asfop-arrow" aria-hidden="true">›</span></button>'
     ).join('');
   }
 
@@ -224,6 +271,22 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
     el('asfOpMenu').innerHTML = menuHtml();
     drawer.hidden = false;
     requestAnimationFrame(() => drawer.classList.add('open'));
+    refreshInqBadge();
+  }
+
+  /* 서랍을 열 때 답변 대기 건수만 조용히 새로 고칩니다. */
+  function refreshInqBadge() {
+    const account = window.ASSIFIT_ACCOUNT || {};
+    if (!account.isOperator) return;
+    if (STATE.inqBadgeBusy) return;
+    STATE.inqBadgeBusy = true;
+    api('listAssifitInquiries', { limit: 200 }).then(data => {
+      STATE.inquiries = data.items || [];
+      STATE.inqPending = STATE.inquiries.filter(x => inqStatusOf(x) === 'pending').length;
+      const menu = el('asfOpMenu');
+      const drawer = document.getElementById('asfOpDrawer');
+      if (menu && drawer && !drawer.hidden) { menu.innerHTML = menuHtml(); }
+    }).catch(() => {}).then(() => { STATE.inqBadgeBusy = false; });
   }
   function close() {
     const drawer = document.getElementById('asfOpDrawer');
@@ -561,61 +624,152 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
     }
   }
 
-  /* ---------- 4) 결제 · 문의 관리 ---------- */
+  /* ---------- 4) 게시판 · 문의 관리 ---------- */
+  function fmtDate(v) { return v ? String(v).replace('T', ' ').slice(0, 16) : '-'; }
+  function inqStatusOf(item) { return item.status === 'resolved' ? 'resolved' : 'pending'; }
+  function inqCatOf(item) { const key = String(item.category || 'etc'); return INQ_CATEGORIES.some(c => c[0] === key) ? key : 'etc'; }
+
   function renderPayments(inner, screen) {
-    inner.innerHTML = screenHead('결제 · 문의 관리', '최근 결제 내역과 assifit.com으로 들어온 고객 문의를 한곳에서 봅니다.') +
-      '<div class="asfop-sect">결제 내역<button type="button" class="asfop-mini" id="opPayRefresh">새로고침</button></div>' +
-      '<div id="opPayStats"></div><div id="opPayList"><p class="asfop-empty">불러오는 중입니다…</p></div>' +
+    inner.innerHTML = screenHead('게시판 · 문의 관리', '고객 문의를 답변 대기·카테고리별로 모아 봅니다. 답변을 저장하면 그 글이 답변 완료로 바뀌고, 아래에서 결제 내역도 함께 봅니다.') +
       '<div class="asfop-sect">고객 문의<button type="button" class="asfop-mini" id="opInqRefresh">새로고침</button></div>' +
-      '<div id="opInqList"><p class="asfop-empty">불러오는 중입니다…</p></div>';
+      '<div class="asfop-tabs" id="opInqStatusTabs"></div>' +
+      '<div class="asfop-chips" id="opInqCatChips"></div>' +
+      '<div id="opInqList"><p class="asfop-empty">불러오는 중입니다…</p></div>' +
+      '<div class="asfop-sect">결제 내역<button type="button" class="asfop-mini" id="opPayRefresh">새로고침</button></div>' +
+      '<div id="opPayStats"></div><div id="opPayList"><p class="asfop-empty">불러오는 중입니다…</p></div>';
     bindHead(screen);
     el('opPayRefresh').onclick = () => loadPayments();
-    el('opInqRefresh').onclick = () => loadInquiries();
-    loadPayments();
+    el('opInqRefresh').onclick = () => loadInquiries(true);
     loadInquiries();
+    loadPayments();
   }
-  async function loadPayments() {
-    const host = el('opPayList'), stats = el('opPayStats');
-    if (!host) return;
-    try {
-      const data = await api('listAssifitOrders', { limit: 100 });
-      const items = data.items || [];
-      const totals = data.totals || {};
-      if (stats) stats.innerHTML = '<div class="asfop-stats"><div class="asfop-stat"><span>결제 완료</span><b>' + won(totals.paid) + '원</b></div><div class="asfop-stat"><span>건수</span><b>' + won(totals.count) + '건</b></div><div class="asfop-stat"><span>결제 대기</span><b>' + won(totals.pending) + '건</b></div></div>';
-      if (!items.length) { host.innerHTML = '<p class="asfop-empty">결제 내역이 없습니다.</p>'; return; }
-      host.innerHTML = items.map(x =>
-        '<div class="asfop-card"><div class="top"><div class="who"><b>' + esc(x.name || x.email || x.paymentId) + '</b><small>' + esc(x.email || '') + ' · ' + esc(x.at) + '</small></div><span class="asfop-tag ' + (x.status === 'paid' ? 'standard' : 'none') + '">' + (x.status === 'paid' ? '결제 완료' : (x.status === 'pending' ? '결제 대기' : esc(x.status))) + '</span></div>' +
-        '<div class="asfop-meta">' + won(x.amount) + '원 · ' + (x.kind === 'tier' ? esc(TIER_LABEL[x.tier] || x.tier) + ' 월 구독' : '베이직 이용권') + (x.referralCode ? ' · 초대 ' + esc(x.referralCode) : '') + '</div></div>'
-      ).join('');
-    } catch (error) {
-      host.innerHTML = '<p class="asfop-empty">' + esc(error.message || '결제 내역을 불러오지 못했습니다.') + '</p>';
-    }
+
+  function inqStatusRows() {
+    const cat = STATE.inqCategory;
+    return STATE.inquiries.filter(x => cat === 'all' || inqCatOf(x) === cat);
   }
-  async function loadInquiries() {
+  function inqRows() {
+    const cat = STATE.inqCategory, status = STATE.inqStatus;
+    return STATE.inquiries.filter(x =>
+      (cat === 'all' || inqCatOf(x) === cat) &&
+      (status === 'all' || inqStatusOf(x) === status)
+    );
+  }
+  function renderInqFilters() {
+    const tabs = el('opInqStatusTabs');
+    const chips = el('opInqCatChips');
+    if (!tabs || !chips) return;
+    const inCat = inqStatusRows();
+    const pending = inCat.filter(x => inqStatusOf(x) === 'pending').length;
+    const statusList = [['pending', '답변 대기', pending], ['resolved', '답변 완료', inCat.length - pending], ['all', '전체', inCat.length]];
+    tabs.innerHTML = statusList.map(([key, label, count]) =>
+      '<button type="button" data-inq-status="' + key + '" aria-pressed="' + (STATE.inqStatus === key) + '">' + label + '<i>' + count + '</i></button>'
+    ).join('');
+    tabs.querySelectorAll('[data-inq-status]').forEach(btn => {
+      btn.onclick = () => { STATE.inqStatus = btn.dataset.inqStatus; renderInqFilters(); renderInqRows(); };
+    });
+    const all = STATE.inquiries;
+    const catList = [['all', '전체', all.length]].concat(INQ_CATEGORIES.map(([key, label]) =>
+      [key, label, all.filter(x => inqCatOf(x) === key).length]
+    ));
+    chips.innerHTML = catList.map(([key, label, count]) =>
+      '<button type="button" data-inq-cat="' + key + '" aria-pressed="' + (STATE.inqCategory === key) + '">' + label + '<i>' + count + '</i></button>'
+    ).join('');
+    chips.querySelectorAll('[data-inq-cat]').forEach(btn => {
+      btn.onclick = () => { STATE.inqCategory = btn.dataset.inqCat; renderInqFilters(); renderInqRows(); };
+    });
+  }
+
+  function inqCard(item) {
+    const cat = inqCatOf(item);
+    const done = item.status === 'resolved';
+    const answer = String(item.answer || item.memo || '').trim();
+    return '<div class="asfop-card asfop-inq" data-inq-card="' + esc(item.id) + '">' +
+      '<div class="top"><div class="who"><b><span class="asfop-cat ' + cat + '">' + esc(inqCategoryLabel(cat)) + '</span>' + esc(item.title || '(제목 없음)') + '</b>' +
+      '<small>' + esc(item.email || '이메일 미입력') + ' · ' + esc(fmtDate(item.createdAt)) + '</small></div>' +
+      '<span class="asfop-tag ' + (done ? 'standard' : 'max') + '">' + (done ? '답변 완료' : '답변 대기') + '</span></div>' +
+      '<div class="body">' + esc(item.content || '') + '</div>' +
+      (answer ? '<div class="asfop-answer"><b>운영자 답변' + (item.answeredAt ? ' · ' + esc(fmtDate(item.answeredAt)) : '') + '</b>' + esc(answer) + '</div>' : '') +
+      '<div class="acts">' +
+      '<button type="button" class="primary" data-write>' + (answer ? '답변 수정' : '답변 쓰기') + '</button>' +
+      (done ? '<button type="button" data-reopen>답변 대기로</button>' : '') +
+      '</div>' +
+      '<div class="write"><textarea data-answer placeholder="고객에게 보일 답변을 적어 주세요. 저장하면 답변 완료로 바뀝니다.">' + esc(answer) + '</textarea>' +
+      '<div class="send"><button type="button" data-save>답변 저장 · 완료 처리</button><button type="button" class="gray" data-cancel>닫기</button></div>' +
+      '<p class="asfop-msg" data-msg></p></div>' +
+      '</div>';
+  }
+
+  function renderInqRows() {
     const host = el('opInqList');
     if (!host) return;
+    const rows = inqRows();
+    if (!STATE.inquiries.length) { host.innerHTML = '<p class="asfop-empty">문의가 없습니다.</p>'; return; }
+    if (!rows.length) {
+      host.innerHTML = '<p class="asfop-empty">' + (STATE.inqStatus === 'pending' ? '답변 대기 중인 문의가 없습니다.' : '이 조건에 맞는 문의가 없습니다.') + '</p>';
+      return;
+    }
+    host.innerHTML = rows.map(inqCard).join('');
+    host.querySelectorAll('[data-inq-card]').forEach(card => {
+      const id = card.dataset.inqCard;
+      const write = card.querySelector('.write');
+      const ta = card.querySelector('[data-answer]');
+      const msg = card.querySelector('[data-msg]');
+      const writeBtn = card.querySelector('[data-write]');
+      const saveBtn = card.querySelector('[data-save]');
+      const cancelBtn = card.querySelector('[data-cancel]');
+      const reopenBtn = card.querySelector('[data-reopen]');
+      if (writeBtn) writeBtn.onclick = () => {
+        write.classList.toggle('open');
+        if (write.classList.contains('open')) { try { ta.focus(); } catch (_) {} }
+      };
+      if (cancelBtn) cancelBtn.onclick = () => { write.classList.remove('open'); msg.textContent = ''; };
+      if (saveBtn) saveBtn.onclick = async () => {
+        if (saveBtn.disabled) return;
+        const text = String(ta.value || '').trim();
+        if (text.length < 2) { msg.className = 'asfop-msg'; msg.textContent = '답변을 2자 이상 적어 주세요.'; try { ta.focus(); } catch (_) {} return; }
+        saveBtn.disabled = true;
+        msg.className = 'asfop-msg';
+        msg.textContent = '저장 중입니다…';
+        try {
+          await api('updateAssifitInquiryStatus', { id, status: 'resolved', answer: text, memo: text.slice(0, 1000) });
+          const item = STATE.inquiries.find(x => x.id === id);
+          if (item) { item.status = 'resolved'; item.answer = text; item.answeredAt = new Date().toISOString(); }
+          renderInqFilters();
+          renderInqRows();
+        } catch (error) {
+          msg.textContent = error.message || '답변을 저장하지 못했습니다.';
+          saveBtn.disabled = false;
+        }
+      };
+      if (reopenBtn) reopenBtn.onclick = async () => {
+        if (!window.confirm('답변을 고객에게 보이지 않고 다시 답변 대기로 돌릴까요? (적어 둔 답변 내용은 남습니다)')) return;
+        reopenBtn.disabled = true;
+        try {
+          await api('updateAssifitInquiryStatus', { id, status: 'new' });
+          const item = STATE.inquiries.find(x => x.id === id);
+          if (item) { item.status = 'new'; }
+          renderInqFilters();
+          renderInqRows();
+        } catch (error) {
+          window.alert(error.message || '상태를 바꾸지 못했습니다.');
+          reopenBtn.disabled = false;
+        }
+      };
+    });
+  }
+
+  async function loadInquiries(manual) {
+    const host = el('opInqList');
+    if (!host) return;
+    if (manual) host.innerHTML = '<p class="asfop-empty">불러오는 중입니다…</p>';
     try {
-      const data = await api('listAssifitInquiries', { limit: 100 });
-      const items = data.items || [];
-      if (!items.length) { host.innerHTML = '<p class="asfop-empty">문의가 없습니다.</p>'; return; }
-      host.innerHTML = items.map(x => {
-        const done = x.status === 'resolved';
-        return '<div class="asfop-card asfop-inq"><div class="top"><div class="who"><b>' + esc(x.title || '(제목 없음)') + '</b><small>' + esc(x.email || '이메일 미입력') + ' · ' + esc((x.createdAt || '').replace('T', ' ').slice(0, 16)) + '</small></div><span class="asfop-tag ' + (done ? 'standard' : 'max') + '">' + (done ? '완료' : '새 문의') + '</span></div>' +
-          '<div class="body">' + esc(x.content || '') + '</div>' +
-          '<div class="acts"><button type="button" data-inq="' + esc(x.id) + '" data-to="' + (done ? 'new' : 'resolved') + '">' + (done ? '새 문의로' : '완료 처리') + '</button></div></div>';
-      }).join('');
-      host.querySelectorAll('[data-inq]').forEach(btn => {
-        btn.onclick = async () => {
-          btn.disabled = true;
-          try {
-            await api('updateAssifitInquiryStatus', { id: btn.dataset.inq, status: btn.dataset.to });
-            await loadInquiries();
-          } catch (error) {
-            window.alert(error.message || '상태를 바꾸지 못했습니다.');
-            btn.disabled = false;
-          }
-        };
-      });
+      const data = await api('listAssifitInquiries', { limit: 200 });
+      STATE.inquiries = data.items || [];
+      STATE.inqLoaded = true;
+      STATE.inqPending = STATE.inquiries.filter(x => inqStatusOf(x) === 'pending').length;
+      renderInqFilters();
+      renderInqRows();
     } catch (error) {
       host.innerHTML = '<p class="asfop-empty">' + esc(error.message || '문의를 불러오지 못했습니다.') + '</p>';
     }

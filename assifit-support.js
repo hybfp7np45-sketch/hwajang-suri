@@ -1,7 +1,7 @@
 /*!
  * assifit-support.js — 어시핏 고객상담 (버튼형 FAQ 챗봇 + 비공개 문의 전송)
  * 사용: 페이지 </body> 앞에
- *   <script src="https://hybfp7np45-sketch.github.io/hwajang-suri/assifit-support.js?v=support6" defer></script>
+ *   <script src="https://hybfp7np45-sketch.github.io/hwajang-suri/assifit-support.js?v=support7" defer></script>
  * 서버비 0원: AI 호출 없이 정해진 답변만 보여 주고, 없는 질문은 비공개 문의/이메일로 연결합니다.
  */
 (function () {
@@ -131,6 +131,21 @@
     }
   ];
 
+  /* ---------- 게시판 분류 5종 (운영자 콘솔 필터와 같은 키) ---------- */
+  var CATEGORIES = [
+    { key: 'account', ko: '로그인 · 결제 · 이용권', en: 'Login · payment · pass', ja: 'ログイン・決済・利用券', zh: '登录 · 支付 · 使用券' },
+    { key: 'usage', ko: '사용법 · 기능 질문', en: 'How to use · features', ja: '使い方・機能の質問', zh: '使用方法 · 功能提问' },
+    { key: 'bug', ko: '오류 · 버그 신고', en: 'Error · bug report', ja: 'エラー・バグ報告', zh: '错误 · Bug 报告' },
+    { key: 'feature', ko: '기능 요청 · 개선', en: 'Feature request · idea', ja: '機能リクエスト・改善', zh: '功能请求 · 改进' },
+    { key: 'etc', ko: '제휴 · 광고 · 기타', en: 'Partnership · ads · other', ja: '提携・広告・その他', zh: '合作 · 广告 · 其他' }
+  ];
+  var CAT_TEXT = {
+    ko: { label: '문의 분류', placeholder: '분류를 골라 주세요' },
+    en: { label: 'Category', placeholder: 'Choose a category' },
+    ja: { label: 'お問い合わせ種別', placeholder: '種別を選んでください' },
+    zh: { label: '咨询类别', placeholder: '请选择类别' }
+  };
+
   /* ---------- 작은 도우미 ---------- */
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -167,6 +182,8 @@
     '.af-form-note{display:block;color:#8aa0ae;font-size:12px;margin-top:8px;white-space:pre-line}',
     '.af-form-note.error{color:#b34d5b}',
     '.af-form-note.ok{color:#2f7d5b}',
+    '.support-inquiry #inquiryCategory{display:block;width:100%;box-sizing:border-box;margin-top:7px;border:1px solid #d5e5ec;border-radius:10px;padding:12px;font:inherit;font-size:14px;color:#31586c;background:#fff;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height\'8\' viewBox=\'0 0 12 8\'%3E%3Cpath d=\'M1 1l5 5 5-5\' fill=\'none\' stroke=\'%23718897\' stroke-width=\'1.8\' stroke-linecap=\'round\'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}',
+    '.support-inquiry #inquiryCategory:focus{outline:none;border-color:#328fb9;box-shadow:0 0 0 3px rgba(50,143,185,.14)}',
     '.af-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}'
   ].join('\n');
 
@@ -358,6 +375,65 @@
   }
 
   /* ---------- 비공개 문의 전송 ---------- */
+  function currentLang() {
+    var lang = '';
+    try { lang = String(document.documentElement.lang || '').toLowerCase(); } catch (e) {}
+    if (!lang) { try { lang = String(localStorage.getItem('assifit-language') || '').toLowerCase(); } catch (e) {} }
+    lang = lang.slice(0, 2);
+    return CAT_TEXT[lang] ? lang : 'ko';
+  }
+
+  function ensureCategoryField(form) {
+    var exist = form.querySelector('#inquiryCategory');
+    if (exist) return exist;
+    var label = el('label');
+    label.id = 'afCategoryLabel';
+    label.setAttribute('for', 'inquiryCategory');
+    label.appendChild(document.createTextNode('문의 분류'));
+    var select = document.createElement('select');
+    select.id = 'inquiryCategory';
+    select.name = 'category';
+    label.appendChild(select);
+    if (form.firstChild) form.insertBefore(label, form.firstChild);
+    else form.appendChild(label);
+    return select;
+  }
+
+  function applyCategoryLabels() {
+    var select = document.getElementById('inquiryCategory');
+    if (!select) return;
+    var lang = currentLang();
+    var text = CAT_TEXT[lang] || CAT_TEXT.ko;
+    var label = document.getElementById('afCategoryLabel');
+    if (label) {
+      while (label.firstChild && label.firstChild.nodeType === 3) label.removeChild(label.firstChild);
+      label.insertBefore(document.createTextNode(text.label), select);
+    }
+    var keep = select.value;
+    clear(select);
+    var head = el('option', null, text.placeholder);
+    head.value = '';
+    select.appendChild(head);
+    CATEGORIES.forEach(function (c) {
+      var opt = el('option', null, c[lang] || c.ko);
+      opt.value = c.key;
+      select.appendChild(opt);
+    });
+    select.value = keep && CATEGORIES.some(function (c) { return c.key === keep; }) ? keep : '';
+  }
+
+  function watchLanguage() {
+    if (window.__afCategoryLangWatched) return;
+    window.__afCategoryLangWatched = true;
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-lang]') : null;
+      if (btn) setTimeout(applyCategoryLabels, 40);
+    }, true);
+    try {
+      new MutationObserver(applyCategoryLabels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    } catch (e) {}
+  }
+
   function ensureEmailField(form) {
     if (form.querySelector('#inquiryEmail')) return form.querySelector('#inquiryEmail');
     var label = el('label');
@@ -421,16 +497,19 @@
     var titleEl = form.querySelector('#inquiryTitle') || (inputs[0] && inputs[0].type !== 'email' ? inputs[0] : null);
     var contentEl = form.querySelector('#inquiryContent') || form.querySelector('textarea');
     var emailEl = form.querySelector('#inquiryEmail');
+    var categoryEl = form.querySelector('#inquiryCategory');
     var hpEl = form.querySelector('.af-hp input');
     var note = noteEl(form);
 
     var title = titleEl ? String(titleEl.value || '').trim() : '';
     var content = contentEl ? String(contentEl.value || '').trim() : '';
     var email = emailEl ? String(emailEl.value || '').trim() : '';
+    var category = categoryEl ? String(categoryEl.value || '').trim() : '';
 
     if (title.length < 2) { note.textContent = '문의 제목을 2자 이상 적어 주세요.'; note.classList.add('error'); if (titleEl) titleEl.focus(); return false; }
     if (content.length < 5) { note.textContent = '문의 내용을 5자 이상 적어 주세요.'; note.classList.add('error'); if (contentEl) contentEl.focus(); return false; }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.textContent = '이메일 주소 형식을 확인해 주세요.'; note.classList.add('error'); if (emailEl) emailEl.focus(); return false; }
+    if (categoryEl && !category) { note.textContent = '문의 분류를 골라 주세요. (로그인·결제, 사용법, 오류, 기능 요청, 제휴 등)'; note.classList.add('error'); categoryEl.focus(); return false; }
 
     setBusy(form, true);
     note.textContent = '문의를 보내는 중입니다…';
@@ -439,6 +518,7 @@
       title: title,
       content: content,
       email: email,
+      category: category || 'etc',
       website: hpEl ? String(hpEl.value || '') : '',
       page: location.href
     };
@@ -462,6 +542,7 @@
       if (titleEl) titleEl.value = '';
       if (contentEl) contentEl.value = '';
       if (emailEl) emailEl.value = '';
+      if (categoryEl) categoryEl.value = '';
       if (chatLog) addMessage('문의가 접수됐어요. 확인 후 답변드릴게요.', 'bot');
     }).catch(function (err) {
       note.textContent = '지금은 문의 게시판 접수가 잠시 안 됩니다. 화면을 캡처해 두셨다가 잠시 후 다시 남겨 주세요. 게시판이 계속 열리지 않으면 ' + SUPPORT_EMAIL + '으로 게시판 오류를 알려 주세요.';
@@ -478,6 +559,9 @@
     var form = document.getElementById('inquiryForm');
     if (!form) return;
     form.noValidate = true;                 /* 브라우저 기본 검증 대신 한국어 안내를 씁니다 */
+    ensureCategoryField(form);
+    applyCategoryLabels();
+    watchLanguage();
     ensureEmailField(form);
     ensureHoneypot(form);
     form.onsubmit = submitInquiry;          /* 기존 인라인 onsubmit 덮어쓰기 */
@@ -497,5 +581,5 @@
     init();
   }
 
-  window.AssifitSupport = { faq: FAQ, extraFaq: EXTRA_FAQ, submitInquiry: submitInquiry, reload: init };
+  window.AssifitSupport = { faq: FAQ, extraFaq: EXTRA_FAQ, categories: CATEGORIES, submitInquiry: submitInquiry, reload: init };
 })();

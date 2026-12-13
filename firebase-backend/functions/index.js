@@ -676,6 +676,8 @@ exports.checkAssifitEmailAvailable = onCall({ region: 'asia-northeast3' }, async
  * ------------------------------------------------------------------ */
 const INQUIRY_COLLECTION = 'assifitInquiries';
 const INQUIRY_LIMIT_COLLECTION = 'assifitInquiryLimits';
+/* 게시판 분류 5종 — assifit-support.js / H8/operator-console.js 와 같은 키를 씁니다. */
+const INQUIRY_CATEGORIES = ['account', 'usage', 'bug', 'feature', 'etc'];
 const INQUIRY_ALLOWED_ORIGINS = [
   'https://assifit.com',
   'https://www.assifit.com',
@@ -710,6 +712,8 @@ exports.submitAssifitInquiry = onRequest(
     const title = clean(body.title).slice(0, 120);
     const content = clean(body.content).slice(0, 4000);
     const email = clean(body.email).toLowerCase().slice(0, 200);
+    const rawCategory = clean(body.category).toLowerCase().slice(0, 20);
+    const category = INQUIRY_CATEGORIES.includes(rawCategory) ? rawCategory : 'etc';
     const honeypot = clean(body.website);
 
     if (honeypot) { res.status(200).json({ ok: true }); return; }
@@ -747,6 +751,7 @@ exports.submitAssifitInquiry = onRequest(
         title,
         content,
         email: email || null,
+        category,
         status: 'new',
         source: 'assifit.com',
         page: clean(body.page).slice(0, 300) || null,
@@ -774,8 +779,12 @@ exports.listAssifitInquiries = onCall({ region: 'asia-northeast3' }, async (requ
       title: d.title || '',
       content: d.content || '',
       email: d.email || '',
+      category: INQUIRY_CATEGORIES.includes(d.category) ? d.category : 'etc',
       status: d.status || 'new',
       memo: d.memo || '',
+      answer: d.answer || d.memo || '',
+      answeredAt: d.answeredAt?.toDate?.()?.toISOString() || null,
+      answeredBy: d.answeredBy || '',
       source: d.source || '',
       createdAt: d.createdAt?.toDate?.()?.toISOString() || null,
       resolvedAt: d.resolvedAt?.toDate?.()?.toISOString() || null
@@ -797,6 +806,13 @@ exports.updateAssifitInquiryStatus = onCall({ region: 'asia-northeast3' }, async
   } else {
     patch.resolvedAt = null;
     patch.resolvedBy = null;
+  }
+  /* 운영자 답변 — answer 필드가 오면 저장하고, 없으면 예전처럼 memo만 씁니다. */
+  if (request.data?.answer !== undefined) {
+    const answer = String(request.data.answer || '').trim().slice(0, 2000);
+    patch.answer = answer || null;
+    patch.answeredAt = answer ? admin.firestore.FieldValue.serverTimestamp() : null;
+    patch.answeredBy = answer ? String(request.auth?.token?.email || '') : null;
   }
   if (request.data?.memo !== undefined) patch.memo = String(request.data.memo || '').trim().slice(0, 1000);
   await admin.firestore().collection(INQUIRY_COLLECTION).doc(id).update(patch);
