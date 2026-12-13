@@ -235,12 +235,126 @@ exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
 
 const PURCHASE_ADMIN_EMAIL = 'makeupsuri0308@gmail.com';
 const PURCHASE_COLLECTION = 'assifitPurchaseCodes';
+
+/* ------------------------------------------------------------------
+ * 등급(베이직·스탠다드·프리미엄·맥스) · 운영자 계정
+ *  - 베이직은 한 번 구매(기간 없음), 스탠다드·프리미엄·맥스는 월 구독(시작일·만료일).
+ *  - 운영자는 관리자 이메일(PURCHASE_ADMIN_EMAIL)과 assifitOperators 컬렉션에 등록된 이메일.
+ * ------------------------------------------------------------------ */
+const OPERATOR_COLLECTION = 'assifitOperators';
+const PLAN_COLLECTION = 'assifitPlans';
+const TIERS = ['basic', 'standard', 'premium', 'max'];
+const TIER_LABELS = { basic: '베이직', standard: '스탠다드', premium: '프리미엄', max: '맥스', operator: '운영자' };
+const TIER_RANK = { basic: 1, standard: 2, premium: 3, max: 4 };
+const MONTHLY_TIERS = ['standard', 'premium', 'max'];
+const PERIOD_MONTHS = { '1': 1, '3': 3, '6': 6, '12': 12 };
+const DEFAULT_PLAN_PRICES = { standard: 0, premium: 9900, max: 0 };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function normalizeTier(value) {
+  const tier = String(value || '').trim().toLowerCase();
+  return TIERS.includes(tier) ? tier : 'basic';
+}
+function tierRankOf(value) { return TIER_RANK[normalizeTier(value)] || 1; }
+function tierIsMonthly(value) { return MONTHLY_TIERS.includes(normalizeTier(value)); }
+function entitlementIsVip(data) {
+  return (data && data.isVip === true) || String((data && data.tier) || '').toLowerCase() === 'vip';
+}
+function entitlementTier(data) {
+  if (!data) return 'basic';
+  const tier = String(data.tier || '').trim().toLowerCase();
+  return TIERS.includes(tier) ? tier : 'basic';
+}
+function addMonthsFrom(date, months) {
+  const base = new Date(date.getTime());
+  const day = base.getDate();
+  base.setDate(1);
+  base.setMonth(base.getMonth() + months);
+  const last = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+  base.setDate(Math.min(day, last));
+  return base;
+}
+function seoulDateOf(value) {
+  const millis = millisOf(value);
+  if (!millis) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date(millis)).reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+  return `${parts.year}.${parts.month}.${parts.day}`;
+}
+function entitlementStartMillis(data) {
+  if (!data) return 0;
+  return millisOf(data.startedAt) || millisOf(data.paidAt) || millisOf(data.grantedAt) || millisOf(data.createdAt);
+}
+function entitlementExpireMillis(data) {
+  if (!data) return null;
+  if (data.lifetime === true) return null;
+  const expires = millisOf(data.expiresAt);
+  return expires || null;
+}
+function daysLeftFrom(millis) {
+  if (!millis) return null;
+  return Math.ceil((millis - Date.now()) / DAY_MS);
+}
+async function isOperatorEmail(emailValue) {
+  const email = String(emailValue || '').trim().toLowerCase();
+  if (!email) return false;
+  if (email === PURCHASE_ADMIN_EMAIL) return true;
+  try {
+    const snap = await admin.firestore().collection(OPERATOR_COLLECTION).doc(email).get();
+    return snap.exists && (snap.data() || {}).active !== false;
+  } catch (error) {
+    console.error('operator lookup failed', error);
+    return false;
+  }
+}
+async function isOperatorRequest(request) {
+  const email = String(request?.auth?.token?.email || '').toLowerCase();
+  if (!request?.auth || !email) return false;
+  return isOperatorEmail(email);
+}
+async function requireOperator(request) {
+  if (!(await isOperatorRequest(request))) throw new HttpsError('permission-denied', '운영자 계정만 사용할 수 있습니다.');
+  return String(request.auth.token.email || '').toLowerCase();
+}
+function accountInfoFor({ uid, email, name, data, operator }) {
+  const tier = operator ? 'operator' : entitlementTier(data);
+  const active = operator || Boolean(data && data.active === true);
+  const monthly = !operator && tierIsMonthly(tier);
+  const startMillis = entitlementStartMillis(data);
+  const expireMillis = operator || !monthly ? null : entitlementExpireMillis(data);
+  const daysLeft = operator || !monthly ? null : daysLeftFrom(expireMillis);
+  const expired = Boolean(active && monthly && expireMillis && expireMillis <= Date.now());
+  return {
+    ok: true,
+    uid,
+    email: email || null,
+    name: name || (data && data.name) || null,
+    isOperator: Boolean(operator),
+    active,
+    tier,
+    tierLabel: TIER_LABELS[tier] || TIER_LABELS.basic,
+    monthly,
+    source: operator ? 'operator' : (data && data.source) || null,
+    isVip: entitlementIsVip(data),
+    startedAt: seoulDateOf(startMillis),
+    expiresAt: monthly ? seoulDateOf(expireMillis) : '',
+    daysLeft,
+    lifetime: Boolean(data && data.lifetime === true),
+    expired,
+    firstUsedAt: Boolean(data && data.firstUsedAt),
+    referralCode: (data && data.referralCode) || '',
+  };
+}
 function hashValue(value) {
   return crypto.createHash('sha256').update(String(value || '').trim().toLowerCase()).digest('hex');
 }
-function requirePurchaseAdmin(request) {
+async function requirePurchaseAdmin(request) {
   const email = String(request.auth?.token?.email || '').toLowerCase();
-  if (!request.auth || email !== PURCHASE_ADMIN_EMAIL) throw new HttpsError('permission-denied', '관리자 계정만 사용할 수 있습니다.');
+  if (!request.auth || !email) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  if (email === PURCHASE_ADMIN_EMAIL) return email;
+  if (await isOperatorEmail(email)) return email;
+  throw new HttpsError('permission-denied', '운영자 계정만 사용할 수 있습니다.');
 }
 function normalizePurchaseCode(value) {
   return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 64);
@@ -249,10 +363,21 @@ function randomPurchaseCode() {
   return crypto.randomBytes(9).toString('hex').toUpperCase().match(/.{1,6}/g).join('-');
 }
 exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const count = Math.min(100, Math.max(1, Number(request.data?.count || 1)));
   const maxDeviceChanges = Math.min(5, Math.max(0, Number(request.data?.maxDeviceChanges ?? 1)));
   const isVipReferral = request.data?.isVipReferral === true;
+  const tier = normalizeTier(request.data?.tier);
+  const monthsRaw = String(request.data?.months || '').trim().toLowerCase();
+  let months = '';
+  if (tierIsMonthly(tier)) {
+    if (monthsRaw !== 'lifetime' && !PERIOD_MONTHS[monthsRaw]) {
+      throw new HttpsError('invalid-argument', '이용 기간을 1개월·3개월·6개월·12개월·평생 중에서 골라 주세요.');
+    }
+    months = monthsRaw === 'lifetime' ? 'lifetime' : monthsRaw;
+  } else if (monthsRaw && monthsRaw !== 'none') {
+    throw new HttpsError('invalid-argument', '베이직은 이용 기간 없이 발급됩니다.');
+  }
   const customReferralCode = String(request.data?.customReferralCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   const recipientName = String(request.data?.recipientName || '').trim().slice(0, 100);
   if (customReferralCode) {
@@ -270,11 +395,12 @@ exports.generateAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, asy
       code, deviceHash: null, contactHash: null, devices: [], maxDevices: 2,
       changesUsed: 0, maxDeviceChanges, active: true, recipientName, memo: '',
       isVipReferral, customReferralCode: customReferralCode || null,
+      tier, months,
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
   }
   await batch.commit();
-  return { ok: true, codes, isVipReferral, customReferralCode: customReferralCode || null };
+  return { ok: true, codes, isVipReferral, customReferralCode: customReferralCode || null, tier, months };
 });
 exports.redeemAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
   const code = normalizePurchaseCode(request.data?.code);
@@ -339,19 +465,19 @@ exports.setAssifitBasicSharedState = onCall({ region: 'asia-northeast3' }, async
   return { ok: true };
 });
 exports.listAssifitPurchaseCodes = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const snap = await admin.firestore().collection(PURCHASE_COLLECTION).orderBy('createdAt', 'desc').limit(200).get();
   return { ok: true, items: snap.docs.map(doc => ({ id: doc.id, ...doc.data(), deviceCount: Array.isArray(doc.data().devices) ? doc.data().devices.length : (doc.data().deviceHash ? 1 : 0), maxDevices: Number(doc.data().maxDevices || 2), createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || null })) };
 });
 exports.resetAssifitPurchaseDevice = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
   await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ deviceHash: null, contactHash: null, devices: [], lastResetAt: admin.firestore.FieldValue.serverTimestamp() });
   return { ok: true };
 });
 exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
   const recipientName = String(request.data?.recipientName || '').trim().slice(0, 100);
@@ -375,14 +501,14 @@ exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, as
   return { ok: true };
 });
 exports.deleteAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
   await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).delete();
   return { ok: true };
 });
 exports.addAssifitDeviceChange = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
   await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update({ maxDeviceChanges: admin.firestore.FieldValue.increment(1) });
@@ -399,17 +525,36 @@ exports.getAssifitBasicEntitlement = onCall({ region: 'asia-northeast3' }, async
   const uid = requireBasicAccount(request);
   const snap = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
   const data = snap.exists ? (snap.data() || {}) : {};
-  return {
-    active: snap.exists && data.active === true,
+  const operator = await isOperatorRequest(request);
+  return accountInfoFor({
     uid,
-    tier: data.tier === 'vip' ? 'vip' : 'standard',
-    referralCode: data.referralCode || '',
-    firstUsedAt: data.firstUsedAt ? true : false,
-  };
+    email: String(request.auth?.token?.email || ''),
+    name: String(request.auth?.token?.name || ''),
+    data,
+    operator,
+  });
+});
+exports.getAssifitAccountInfo = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const uid = requireBasicAccount(request);
+  const snap = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
+  const data = snap.exists ? (snap.data() || {}) : {};
+  const operator = await isOperatorRequest(request);
+  const info = accountInfoFor({
+    uid,
+    email: String(request.auth?.token?.email || ''),
+    name: String(request.auth?.token?.name || ''),
+    data,
+    operator,
+  });
+  if (!info.startedAt) info.startedAt = seoulDateOf(millisOf(request.auth?.token?.auth_time ? request.auth.token.auth_time * 1000 : 0));
+  return info;
 });
 exports.redeemAssifitGiftCode = onCall({ region: 'asia-northeast3' }, async (request) => {
   const uid = requireBasicAccount(request), code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '선물코드를 입력해 주세요.');
+  if (await isOperatorRequest(request)) {
+    return { active: true, status: 'operator', message: '운영자 계정은 이미 모든 기능을 사용할 수 있습니다.' };
+  }
   const codeRef = admin.firestore().collection(PURCHASE_COLLECTION).doc(code);
   const entitlementRef = admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
   const accountName = String(request.auth?.token?.name || '').trim().slice(0, 60);
@@ -417,54 +562,99 @@ exports.redeemAssifitGiftCode = onCall({ region: 'asia-northeast3' }, async (req
   const result = await admin.firestore().runTransaction(async tx => {
     const codeSnap = await tx.get(codeRef), entitlementSnap = await tx.get(entitlementRef);
     if (!codeSnap.exists || codeSnap.data()?.active !== true) throw new HttpsError('not-found', '유효하지 않거나 이미 사용된 선물코드입니다.');
-    if (entitlementSnap.exists && entitlementSnap.data()?.active === true) return { active: true, status: 'already-owned' };
     const gift = codeSnap.data() || {};
-    const isVip = gift.isVipReferral === true;
+    const giftTier = normalizeTier(gift.tier);
+    const giftMonthsRaw = String(gift.months || '').trim().toLowerCase();
+    const lifetime = tierIsMonthly(giftTier) && giftMonthsRaw === 'lifetime';
+    const months = tierIsMonthly(giftTier) ? (lifetime ? null : (PERIOD_MONTHS[giftMonthsRaw] || 1)) : null;
+    const current = entitlementSnap.exists ? (entitlementSnap.data() || {}) : null;
+    const currentTier = entitlementTier(current);
+    const currentExpire = entitlementExpireMillis(current);
+    const currentUsable = Boolean(current && current.active === true)
+      && (current.lifetime === true || !tierIsMonthly(currentTier) || !currentExpire || currentExpire > Date.now());
+    const now = new Date();
+    let started = now;
+    let expires = lifetime ? null : (months ? addMonthsFrom(now, months) : null);
+    let upgraded = false;
+    if (currentUsable && current) {
+      const sameTier = giftTier === currentTier;
+      const higherTier = tierRankOf(giftTier) > tierRankOf(currentTier);
+      if (!higherTier && !sameTier) {
+        return { active: true, status: 'already-higher', tier: currentTier, message: '이미 ' + (TIER_LABELS[currentTier] || currentTier) + ' 등급을 사용 중입니다.' };
+      }
+      if (sameTier) {
+        if (current.lifetime === true) {
+          return { active: true, status: 'already-owned', tier: currentTier };
+        }
+        if (!tierIsMonthly(giftTier)) {
+          return { active: true, status: 'already-owned', tier: currentTier };
+        }
+        if (!lifetime) {
+          const currentStart = entitlementStartMillis(current);
+          const base = Math.max(now.getTime(), currentExpire || 0);
+          started = currentStart ? new Date(currentStart) : now;
+          expires = addMonthsFrom(new Date(base), months);
+        }
+      } else {
+        upgraded = true;
+      }
+    }
+    const isVip = gift.isVipReferral === true || entitlementIsVip(current);
     tx.set(entitlementRef, {
       active: true, source: 'gift', giftCode: code, uid,
-      tier: isVip ? 'vip' : 'standard',
-      name: accountName || null,
-      email: accountEmail || null,
-      grantedAt: admin.firestore.FieldValue.serverTimestamp(),
+      tier: giftTier,
+      isVip,
+      lifetime,
+      startedAt: admin.firestore.Timestamp.fromDate(started),
+      expiresAt: expires ? admin.firestore.Timestamp.fromDate(expires) : null,
+      name: (current && current.name) || accountName || null,
+      email: (current && current.email) || accountEmail || null,
+      grantedAt: (current && current.grantedAt) || admin.firestore.FieldValue.serverTimestamp(),
+      tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      tierUpdatedBy: 'gift',
+      giftMonths: lifetime ? 'lifetime' : (months ? String(months) : ''),
     }, { merge: true });
-    tx.update(codeRef, { active: false, redeemedByUid: uid, redeemedAt: admin.firestore.FieldValue.serverTimestamp() });
+    tx.update(codeRef, {
+      active: false, redeemedByUid: uid, redeemedAt: admin.firestore.FieldValue.serverTimestamp(),
+      redeemedTier: giftTier, redeemedMonths: lifetime ? 'lifetime' : (months ? String(months) : ''),
+    });
     return {
-      active: true, status: 'redeemed', isVip,
+      active: true, status: 'redeemed', isVip, tier: giftTier, upgraded,
       preferredCode: gift.customReferralCode || '',
-      existingCode: (entitlementSnap.exists ? entitlementSnap.data()?.referralCode : '') || '',
+      existingCode: (current ? current.referralCode : '') || '',
     };
   });
   if (result.status !== 'redeemed') return result;
-  let referralCode = result.existingCode;
+  const entSnap = await entitlementRef.get();
+  const ent = entSnap.exists ? (entSnap.data() || {}) : {};
+  let referralCode = ent.referralCode || '';
   let fallbackFrom = null;
-  let tier = result.isVip ? 'vip' : 'standard';
+  const referralTier = entitlementIsVip(ent) ? 'vip' : 'standard';
   if (!referralCode) {
     const issued = await allocateReferralCode(uid, {
-      tier, preferredCode: result.preferredCode, email: accountEmail, name: accountName,
+      tier: referralTier, preferredCode: result.preferredCode, email: accountEmail, name: accountName,
     });
     referralCode = issued.code;
     fallbackFrom = issued.fallbackFrom || null;
     await entitlementRef.set({ referralCode }, { merge: true });
-  } else if (result.isVip) {
-    tier = 'vip';
   }
   return {
-    active: true, status: 'redeemed', tier, isVip: result.isVip,
-    referralCode, referralFallbackFrom: fallbackFrom,
+    active: true, status: 'redeemed', tier: result.tier, upgraded: Boolean(result.upgraded),
+    isVip: entitlementIsVip(ent), referralCode, referralFallbackFrom: fallbackFrom,
   };
 });
 
 exports.getAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' }, async (request) => {
   const uid = requireBasicAccount(request);
   const ent = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
-  if (!ent.exists || ent.data()?.active !== true) throw new HttpsError('permission-denied', '베이직 이용권이 필요합니다.');
+  if ((!ent.exists || ent.data()?.active !== true) && !(await isOperatorRequest(request))) throw new HttpsError('permission-denied', '베이직 이용권이 필요합니다.');
   const snap = await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(uid).get();
   return { ok: true, state: snap.exists ? (snap.data()?.state || {}) : {} };
 });
 exports.setAssifitBasicSharedStateByUser = onCall({ region: 'asia-northeast3' }, async (request) => {
   const uid = requireBasicAccount(request);
   const ent = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get();
-  if (!ent.exists || ent.data()?.active !== true) throw new HttpsError('permission-denied', '베이직 이용권이 필요합니다.');
+  if ((!ent.exists || ent.data()?.active !== true) && !(await isOperatorRequest(request))) throw new HttpsError('permission-denied', '베이직 이용권이 필요합니다.');
   const state = request.data?.state && typeof request.data.state === 'object' ? request.data.state : {};
   if (JSON.stringify(state).length > 450000) throw new HttpsError('resource-exhausted', '공유 설정이 너무 큽니다.');
   await admin.firestore().collection(BASIC_SHARED_COLLECTION).doc(uid).set({state, uid, updatedAt: admin.firestore.FieldValue.serverTimestamp()}, {merge:true});
@@ -573,7 +763,7 @@ exports.submitAssifitInquiry = onRequest(
 );
 
 exports.listAssifitInquiries = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const limit = Math.min(200, Math.max(1, Number(request.data?.limit || 100)));
   const snap = await admin.firestore().collection(INQUIRY_COLLECTION)
     .orderBy('createdAt', 'desc').limit(limit).get();
@@ -595,7 +785,7 @@ exports.listAssifitInquiries = onCall({ region: 'asia-northeast3' }, async (requ
 });
 
 exports.updateAssifitInquiryStatus = onCall({ region: 'asia-northeast3' }, async (request) => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const id = String(request.data?.id || '').trim();
   const status = String(request.data?.status || '').trim();
   if (!id || !/^[A-Za-z0-9]{6,40}$/.test(id)) throw new HttpsError('invalid-argument', '문의 번호가 올바르지 않습니다.');
@@ -932,7 +1122,9 @@ exports.completeAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [P
       uid,
       source: 'payment',
       paymentId,
-      tier: current.tier || 'standard',
+      tier: current.tier && TIERS.includes(String(current.tier).toLowerCase()) ? current.tier : 'basic',
+      lifetime: current.lifetime === true || !current.tier,
+      startedAt: current.startedAt || admin.firestore.Timestamp.fromDate(new Date()),
       name: current.name || buyerName || null,
       email: current.email || email || null,
       grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
@@ -1026,7 +1218,8 @@ exports.getMyAssifitReferralInfo = onCall({ region: 'asia-northeast3' }, async r
   const uid = requireBasicAccount(request);
   const entitle = await readBasicEntitlement(uid);
   const active = Boolean(entitle && entitle.active === true);
-  const tier = normalizeReferralTier(entitle && entitle.tier);
+  const isVipAccount = entitlementIsVip(entitle);
+  const tier = isVipAccount ? 'vip' : 'standard';
   const code = (entitle && entitle.referralCode) || '';
 
   const accountSnap = await referralDb().collection(PAYOUT_ACCOUNTS).doc(uid).get();
@@ -1091,7 +1284,7 @@ exports.issueMyAssifitReferralCode = onCall({ region: 'asia-northeast3' }, async
   if (!entitle || entitle.active !== true) {
     throw new HttpsError('failed-precondition', '베이직 이용권을 먼저 구매하면 내 초대코드가 발급됩니다.');
   }
-  const tier = normalizeReferralTier(entitle.tier);
+  const tier = entitlementIsVip(entitle) ? 'vip' : 'standard';
   let code = entitle.referralCode || '';
   if (!code) {
     const issued = await allocateReferralCode(uid, {
@@ -1124,7 +1317,7 @@ exports.saveMyAssifitPayoutAccount = onCall({ region: 'asia-northeast3' }, async
 });
 
 exports.listAssifitReferrals = onCall({ region: 'asia-northeast3' }, async request => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const wanted = String((request.data && request.data.status) || '').trim();
   const snap = await referralDb().collection(REFERRALS).orderBy('createdAt', 'desc').limit(300).get();
   const entries = snap.docs.map(doc => ({ ref: doc.ref, data: doc.data() || {} }));
@@ -1188,7 +1381,7 @@ exports.listAssifitReferrals = onCall({ region: 'asia-northeast3' }, async reque
 });
 
 exports.markAssifitReferralPaid = onCall({ region: 'asia-northeast3' }, async request => {
-  requirePurchaseAdmin(request);
+  await requirePurchaseAdmin(request);
   const ids = Array.isArray(request.data && request.data.ids) ? request.data.ids.map(String).filter(Boolean) : [];
   if (!ids.length) throw new HttpsError('invalid-argument', '지급 완료로 바꿀 건을 선택해 주세요.');
   const who = String(request.auth.token.email || '');
@@ -1205,4 +1398,293 @@ exports.markAssifitReferralPaid = onCall({ region: 'asia-northeast3' }, async re
   }
   await batch.commit();
   return { ok: true, count: done.length, ids: done };
+});
+
+/* ------------------------------------------------------------------
+ * 운영자 모드 · 등급별 회원 관리 · 선물코드(등급+기간) · 월 구독 업그레이드
+ * ------------------------------------------------------------------ */
+async function readPlanPrices() {
+  const prices = { ...DEFAULT_PLAN_PRICES };
+  try {
+    const snap = await admin.firestore().collection(PLAN_COLLECTION).get();
+    snap.forEach(doc => {
+      const tier = normalizeTier(doc.id);
+      if (!tierIsMonthly(tier)) return;
+      const data = doc.data() || {};
+      const price = Number(data.price);
+      if (Number.isFinite(price) && price >= 0) prices[tier] = price;
+    });
+  } catch (error) {
+    console.error('plan price read failed', error);
+  }
+  return prices;
+}
+
+exports.getAssifitPlans = onCall({ region: 'asia-northeast3' }, async () => {
+  const prices = await readPlanPrices();
+  const plans = ['standard', 'premium', 'max'].map(tier => ({
+    tier,
+    label: TIER_LABELS[tier],
+    price: prices[tier],
+    available: Number(prices[tier]) > 0,
+  }));
+  return { ok: true, plans, currency: 'KRW', months: 1 };
+});
+
+exports.listAssifitMembers = onCall({ region: 'asia-northeast3' }, async (request) => {
+  await requireOperator(request);
+  const wanted = String(request.data?.tier || 'all').trim().toLowerCase();
+  const users = new Map();
+  let pageToken;
+  for (let page = 0; page < 5; page += 1) {
+    const result = await admin.auth().listUsers(1000, pageToken);
+    result.users.forEach(user => users.set(user.uid, user));
+    pageToken = result.pageToken;
+    if (!pageToken) break;
+  }
+  const entSnap = await admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).limit(1000).get();
+  const entitlements = new Map();
+  entSnap.forEach(doc => entitlements.set(doc.id, doc.data() || {}));
+  const operatorEmails = new Set([PURCHASE_ADMIN_EMAIL]);
+  try {
+    const opSnap = await admin.firestore().collection(OPERATOR_COLLECTION).get();
+    opSnap.forEach(doc => {
+      const data = doc.data() || {};
+      if (data.active !== false) operatorEmails.add(String(data.email || doc.id || '').toLowerCase());
+    });
+  } catch (error) { console.error('operator list read failed', error); }
+  const rows = [];
+  users.forEach(user => {
+    const data = entitlements.get(user.uid) || null;
+    entitlements.delete(user.uid);
+    const info = accountInfoFor({ uid: user.uid, email: user.email, name: user.displayName, data, operator: false });
+    rows.push({
+      uid: user.uid,
+      email: user.email || '',
+      name: user.displayName || (data && data.name) || '',
+      tier: data ? info.tier : 'none',
+      tierLabel: data ? info.tierLabel : '미등록',
+      isOperator: operatorEmails.has(String(user.email || '').toLowerCase()),
+      active: info.active,
+      isVip: info.isVip,
+      startedAt: info.startedAt,
+      expiresAt: info.expiresAt,
+      daysLeft: info.daysLeft,
+      lifetime: info.lifetime,
+      expired: info.expired,
+      source: info.source,
+      joinedAt: seoulDateOf(user.metadata && user.metadata.creationTime),
+      lastSignIn: seoulDateOf(user.metadata && user.metadata.lastSignInTime),
+    });
+  });
+  entitlements.forEach((data, uid) => {
+    const info = accountInfoFor({ uid, email: data.email, name: data.name, data, operator: false });
+    rows.push({
+      uid, email: data.email || '', name: data.name || '',
+      tier: info.tier, tierLabel: info.tierLabel, isOperator: operatorEmails.has(String(data.email || '').toLowerCase()),
+      active: info.active, isVip: info.isVip,
+      startedAt: info.startedAt, expiresAt: info.expiresAt, daysLeft: info.daysLeft,
+      lifetime: info.lifetime, expired: info.expired, source: info.source, joinedAt: '', lastSignIn: '',
+    });
+  });
+  const counts = { all: rows.length, basic: 0, standard: 0, premium: 0, max: 0, none: 0 };
+  rows.forEach(row => { if (counts[row.tier] === undefined) counts[row.tier] = 0; counts[row.tier] += 1; });
+  const filtered = wanted && wanted !== 'all' ? rows.filter(row => row.tier === wanted) : rows;
+  filtered.sort((a, b) => {
+    const diff = tierRankOf(b.tier) - tierRankOf(a.tier);
+    if (diff) return diff;
+    return String(b.startedAt || '').localeCompare(String(a.startedAt || ''));
+  });
+  return { ok: true, items: filtered, counts, tiers: TIERS.map(tier => ({ tier, label: TIER_LABELS[tier] })) };
+});
+
+exports.updateAssifitMemberTier = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const who = await requireOperator(request);
+  let targetUid = String(request.data?.uid || '').trim();
+  const targetEmail = String(request.data?.email || '').trim().toLowerCase();
+  if (!targetUid) {
+    if (!targetEmail) throw new HttpsError('invalid-argument', '등급을 바꿀 회원을 골라 주세요.');
+    try {
+      const user = await admin.auth().getUserByEmail(targetEmail);
+      targetUid = user.uid;
+    } catch (error) {
+      throw new HttpsError('not-found', '해당 이메일로 가입한 계정을 찾지 못했습니다.');
+    }
+  }
+  const tier = normalizeTier(request.data?.tier);
+  const monthsRaw = String(request.data?.months || (tierIsMonthly(tier) ? '1' : '')).trim().toLowerCase();
+  if (tierIsMonthly(tier) && monthsRaw !== 'lifetime' && !PERIOD_MONTHS[monthsRaw]) {
+    throw new HttpsError('invalid-argument', '이용 기간을 1개월·3개월·6개월·12개월·평생 중에서 골라 주세요.');
+  }
+  const lifetime = !tierIsMonthly(tier) || monthsRaw === 'lifetime';
+  const months = tierIsMonthly(tier) && !lifetime ? PERIOD_MONTHS[monthsRaw] : null;
+  const ref = admin.firestore().collection(BASIC_ENTITLEMENT_COLLECTION).doc(targetUid);
+  const snap = await ref.get();
+  const current = snap.exists ? (snap.data() || {}) : {};
+  const sameTier = snap.exists && entitlementTier(current) === tier;
+  const currentStart = entitlementStartMillis(current);
+  const currentExpire = entitlementExpireMillis(current);
+  const started = sameTier && currentStart ? new Date(currentStart) : new Date();
+  const base = sameTier && currentExpire ? Math.max(Date.now(), currentExpire) : Date.now();
+  const expires = lifetime ? null : addMonthsFrom(new Date(base), months || 1);
+  await ref.set({
+    active: true,
+    uid: targetUid,
+    tier,
+    lifetime,
+    startedAt: admin.firestore.Timestamp.fromDate(started),
+    expiresAt: expires ? admin.firestore.Timestamp.fromDate(expires) : null,
+    source: current.source || 'admin',
+    tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    tierUpdatedBy: who,
+    email: current.email || targetEmail || null,
+    name: current.name || null,
+  }, { merge: true });
+  const saved = await ref.get();
+  const info = accountInfoFor({ uid: targetUid, email: targetEmail, name: null, data: saved.data() || {}, operator: false });
+  return { ok: true, member: info, months: lifetime ? 'lifetime' : months };
+});
+
+exports.listAssifitOperators = onCall({ region: 'asia-northeast3' }, async (request) => {
+  await requirePurchaseAdmin(request);
+  const snap = await admin.firestore().collection(OPERATOR_COLLECTION).get();
+  const extra = snap.docs.map(doc => {
+    const data = doc.data() || {};
+    return { email: String(data.email || doc.id || '').toLowerCase(), active: data.active !== false, addedAt: seoulDateOf(data.addedAt) };
+  }).filter(item => item.email);
+  return { ok: true, items: [{ email: PURCHASE_ADMIN_EMAIL, active: true, addedAt: '', owner: true }, ...extra] };
+});
+
+exports.setAssifitOperator = onCall({ region: 'asia-northeast3' }, async (request) => {
+  const who = await requireOperator(request);
+  const email = String(request.data?.email || '').trim().toLowerCase();
+  const active = request.data?.active !== false;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError('invalid-argument', '이메일 형식을 확인해 주세요.');
+  if (email === PURCHASE_ADMIN_EMAIL) throw new HttpsError('failed-precondition', '기본 운영자 계정은 바꿀 수 없습니다.');
+  await admin.firestore().collection(OPERATOR_COLLECTION).doc(email).set({
+    email, active, addedBy: who, addedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+  return { ok: true, email, active };
+});
+
+exports.listAssifitOrders = onCall({ region: 'asia-northeast3' }, async (request) => {
+  await requireOperator(request);
+  const limit = Math.min(200, Math.max(1, Number(request.data?.limit || 100)));
+  const snap = await admin.firestore().collection(ORDERS).orderBy('createdAt', 'desc').limit(limit).get();
+  const items = snap.docs.map(doc => {
+    const data = doc.data() || {};
+    return {
+      paymentId: data.paymentId || doc.id,
+      name: data.name || '',
+      email: data.email || '',
+      amount: Number(data.amount || 0),
+      status: data.status || 'pending',
+      kind: data.kind || 'basic',
+      tier: data.tier || '',
+      months: data.months || null,
+      referralCode: data.referralCode || '',
+      at: seoulDateTime(data.paidAt || data.createdAt),
+      payMethod: data.pgPayMethod || '',
+    };
+  });
+  const paid = items.filter(item => item.status === 'paid');
+  const totals = { paid: paid.reduce((sum, item) => sum + item.amount, 0), count: paid.length, pending: items.filter(item => item.status === 'pending').length };
+  return { ok: true, items, totals };
+});
+
+exports.prepareAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+  const uid = requireBasicAccount(request);
+  const tier = normalizeTier(request.data?.tier);
+  if (!tierIsMonthly(tier)) throw new HttpsError('invalid-argument', '월 구독 등급을 골라 주세요.');
+  const prices = await readPlanPrices();
+  const amount = Number(prices[tier] || 0);
+  if (!amount) throw new HttpsError('failed-precondition', TIER_LABELS[tier] + ' 월 구독 가격이 아직 정해지지 않았습니다. 문의해 주세요.');
+  const mine = await readBasicEntitlement(uid);
+  if (tierRankOf(tier) < tierRankOf(entitlementTier(mine))) {
+    throw new HttpsError('failed-precondition', '이미 더 높은 등급을 사용 중입니다.');
+  }
+  const email = String(request.auth.token.email || '').toLowerCase();
+  const name = String((request.data && request.data.buyerName) || '').trim().slice(0, 60) || requestDisplayName(request, '');
+  const paymentId = `asft-${uid.slice(0, 10)}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`.slice(0, 40);
+  const orderName = `어시핏 ${TIER_LABELS[tier]} 월 구독`;
+  await referralDb().collection(ORDERS).doc(paymentId).set({
+    paymentId, uid, email: email || null, name: name || null,
+    kind: 'tier', tier, months: 1, amount, orderName,
+    status: 'pending', storeId: PORTONE_STORE_ID, channelKey: PORTONE_CHANNEL_KEY,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+  return {
+    ok: true, paymentId, amount, tier, tierLabel: TIER_LABELS[tier], months: 1,
+    orderName, storeId: PORTONE_STORE_ID, channelKey: PORTONE_CHANNEL_KEY, currency: 'CURRENCY_KRW',
+  };
+});
+
+exports.completeAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+  const uid = requireBasicAccount(request);
+  const paymentId = String((request.data && request.data.paymentId) || '').trim();
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(paymentId)) throw new HttpsError('invalid-argument', '주문 번호가 올바르지 않습니다.');
+  const orderRef = referralDb().collection(ORDERS).doc(paymentId);
+  const orderSnap = await orderRef.get();
+  if (!orderSnap.exists) throw new HttpsError('not-found', '주문 정보를 찾을 수 없습니다.');
+  const order = orderSnap.data() || {};
+  if (order.uid !== uid) throw new HttpsError('permission-denied', '본인 주문만 확인할 수 있습니다.');
+  const tier = normalizeTier(order.tier);
+  if (order.kind !== 'tier' || !tierIsMonthly(tier)) throw new HttpsError('failed-precondition', '월 구독 주문이 아닙니다.');
+  if (order.status === 'paid') {
+    const ent = await readBasicEntitlement(uid);
+    return { ok: true, already: true, ...accountInfoFor({ uid, email: order.email, name: order.name, data: ent, operator: false }) };
+  }
+  let payment = null;
+  try {
+    const response = await fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}`, {
+      headers: { Authorization: `PortOne ${PORTONE_V2_API_SECRET.value()}` },
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      console.error('portone tier payment lookup failed', response.status, body.slice(0, 300));
+      throw new HttpsError('failed-precondition', '포트원에서 결제 정보를 확인하지 못했습니다.');
+    }
+    payment = await response.json();
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    console.error('portone tier payment lookup error', error);
+    throw new HttpsError('unavailable', '결제 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+  const pgStatus = String((payment && payment.status) || '');
+  if (pgStatus !== 'PAID') throw new HttpsError('failed-precondition', `결제가 완료되지 않았습니다. (${pgStatus || 'UNKNOWN'})`);
+  const paidTotal = Number(payment && payment.amount && payment.amount.total);
+  if (!Number.isFinite(paidTotal) || paidTotal !== Number(order.amount)) {
+    throw new HttpsError('failed-precondition', '결제 금액이 주문 금액과 다릅니다. 고객센터로 문의해 주세요.');
+  }
+  const outcome = await referralDb().runTransaction(async tx => {
+    const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+    const entSnap = await tx.get(entRef);
+    const current = entSnap.exists ? (entSnap.data() || {}) : {};
+    const currentTier = entitlementTier(current);
+    const currentExpire = entitlementExpireMillis(current);
+    const sameTier = currentTier === tier;
+    const started = sameTier && entitlementStartMillis(current) ? new Date(entitlementStartMillis(current)) : new Date();
+    const base = sameTier && currentExpire ? Math.max(Date.now(), currentExpire) : Date.now();
+    const expires = addMonthsFrom(new Date(base), Number(order.months || 1));
+    tx.set(entRef, {
+      active: true, uid, source: 'subscription', tier, lifetime: false,
+      startedAt: admin.firestore.Timestamp.fromDate(started),
+      expiresAt: admin.firestore.Timestamp.fromDate(expires),
+      name: current.name || order.name || null,
+      email: current.email || order.email || null,
+      grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      tierUpdatedBy: 'subscription',
+    }, { merge: true });
+    tx.set(orderRef, {
+      status: 'paid', paidAt: admin.firestore.FieldValue.serverTimestamp(), pgStatus,
+      pgTxId: (payment && payment.txId) || null,
+      pgPayMethod: (payment && payment.method && payment.method.type) || null,
+      expiresAt: expires.toISOString(),
+    }, { merge: true });
+    return { changed: true };
+  });
+  const ent = await readBasicEntitlement(uid);
+  return { ok: true, already: false, ...accountInfoFor({ uid, email: order.email, name: order.name, data: ent, operator: false }), changed: outcome.changed };
 });

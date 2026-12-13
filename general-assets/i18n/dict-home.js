@@ -1,6 +1,9 @@
 /* 어시핏 홈 화면(B1-1 · dark-1) 사전 */
 (window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   '베이직': { en: 'Basic', ja: 'ベーシック', zh: '基础版' },
+  '스탠다드': { en: 'Standard', ja: 'スタンダード', zh: '标准版' },
+  '맥스': { en: 'Max', ja: 'マックス', zh: '旗舰版' },
+  '운영자': { en: 'Operator', ja: '運営者', zh: '运营者' },
   '광고': { en: 'Ad', ja: '広告', zh: '广告' },
   '어시핏': { en: 'ASSIFIT', ja: 'ASSIFIT', zh: 'ASSIFIT' },
   '프리미엄': { en: 'Premium', ja: 'プレミアム', zh: '高级版' },

@@ -9,6 +9,15 @@
     '#bkTab-schedule','#bkTab-message','#bkTab-customer','#bkTab-passes','#bkTab-sales','#bkTab-settings',
     '#bkAdd','#bkPaste','#bkPendingRecords'
   ].join(',');
+  const TIER_RANK={basic:1,standard:2,premium:3,max:4};
+  const TIER_LABEL={basic:'베이직',standard:'스탠다드',premium:'프리미엄',max:'맥스'};
+  function bookingAllowed(){
+    const account=window.ASSIFIT_ACCOUNT;
+    if(!account)return null;
+    if(account.isOperator)return true;
+    if(account.active!==true||account.expired===true)return false;
+    return (TIER_RANK[String(account.tier||'basic').toLowerCase()]||1)>=2;
+  }
 
   function ensureGate(){
     let gate=document.getElementById('assifitPremiumGate');
@@ -20,7 +29,12 @@
       #assifitPremiumGate .gate-card{width:min(390px,100%);background:#fff;border-radius:22px;padding:26px 22px;box-shadow:0 18px 60px #102b3a33;color:#263d4d;text-align:center}
       #assifitPremiumGate h2{font-size:21px;margin:0 0 12px}
       #assifitPremiumGate p{font-size:14px;line-height:1.65;color:#657d8b;margin:0 0 18px;word-break:keep-all}
-      #assifitPremiumGate button{width:100%;border:0;border-radius:12px;background:#3c8fb6;color:#fff;padding:13px;font:700 15px inherit}
+      #assifitPremiumGate button{width:100%;border:0;border-radius:12px;background:#3c8fb6;color:#fff;padding:13px;font:700 15px inherit;margin-top:6px}
+      #assifitPremiumGate button.secondary{background:#edf3f6;color:#405c69}
+      html[data-asf-theme="dark"] #assifitPremiumGate .gate-card{background:#161618;color:#ECECEE;border:1px solid rgba(255,255,255,.1)}
+      html[data-asf-theme="dark"] #assifitPremiumGate p{color:#A0A6B0}
+      html[data-asf-theme="dark"] #assifitPremiumGate button{background:#F06292;color:#1A1114}
+      html[data-asf-theme="dark"] #assifitPremiumGate button.secondary{background:#232326;color:#D6D9DE}
       .assifit-local-notice{margin:14px 0;padding:12px 16px;border:1px solid #f4d9e3;border-radius:14px;background:#fff5f8;color:#6f4f5c;font-size:clamp(12px,1.5vw,13px);line-height:1.55;word-break:keep-all}
       html[data-assifit-edition="general"] #asfCloud,html[data-assifit-edition="general"] #asfAuth{display:none!important}
     `;
@@ -30,20 +44,38 @@
     gate.innerHTML=`<div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="assifitGateTitle">
       <h2 id="assifitGateTitle">프리미엄 기능 준비 중입니다</h2>
       <p id="assifitGateText">고객 관리·예약 관리·회원권·문자·서버 동기화 기능은 프리미엄에서 제공할 예정입니다.</p>
-      <button type="button" id="assifitGateClose">확인</button>
+      <button type="button" id="assifitGateUpgrade">월 구독으로 업그레이드</button>
+      <button type="button" class="secondary" id="assifitGateClose">닫기</button>
     </div>`;
     document.body.appendChild(gate);
     gate.querySelector('#assifitGateClose').onclick=()=>{gate.hidden=true;};
+    gate.querySelector('#assifitGateUpgrade').onclick=()=>{
+      gate.hidden=true;
+      if(typeof window.assifitOpenTierSheet==='function')window.assifitOpenTierSheet();
+      else if(typeof window.assifitPremiumGateOpen==='function')window.assifitPremiumGateOpen();
+    };
     gate.addEventListener('click',e=>{if(e.target===gate)gate.hidden=true;});
     return gate;
   }
 
   function showGate(){
     const gate=ensureGate();
-    gate.querySelector('#assifitGateTitle').textContent=config.premiumReady?'프리미엄 구독이 필요한 기능입니다':'프리미엄 기능 준비 중입니다';
-    gate.querySelector('#assifitGateText').textContent=config.premiumReady
-      ?'고객 관리·예약 관리·회원권·문자·서버 동기화는 월 3,300원 프리미엄 구독에서 이용할 수 있습니다.'
-      :'고객 관리·예약 관리·회원권·문자·서버 동기화 기능은 프리미엄에서 제공할 예정입니다.';
+    const account=window.ASSIFIT_ACCOUNT;
+    if(config.premium){
+      gate.querySelector('#assifitGateTitle').textContent=config.premiumReady?'프리미엄 구독이 필요한 기능입니다':'프리미엄 기능 준비 중입니다';
+      gate.querySelector('#assifitGateText').textContent=config.premiumReady
+        ?'고객 관리·예약 관리·회원권·문자·서버 동기화는 월 구독에서 이용할 수 있습니다.'
+        :'고객 관리·예약 관리·회원권·문자·서버 동기화 기능은 프리미엄에서 제공할 예정입니다.';
+    }else if(!account){
+      gate.querySelector('#assifitGateTitle').textContent='이용권을 확인하고 있어요';
+      gate.querySelector('#assifitGateText').textContent='로그인과 이용권 확인이 끝난 뒤 다시 눌러 주세요.';
+    }else if(account.expired){
+      gate.querySelector('#assifitGateTitle').textContent='이용 기간이 끝났습니다';
+      gate.querySelector('#assifitGateText').textContent=(account.tierLabel||'')+' 이용 기간이 끝나 내 예약을 열 수 없습니다. 월 구독으로 다시 시작하시면 예약·고객 관리를 바로 쓸 수 있어요.';
+    }else{
+      gate.querySelector('#assifitGateTitle').textContent='스탠다드 이상에서 쓸 수 있어요';
+      gate.querySelector('#assifitGateText').textContent='내 예약과 설정 서랍(고객·예약·회원권·문자·매출)은 '+((account&&account.tierLabel)||'베이직')+'보다 높은 등급인 스탠다드·프리미엄·맥스에서 열립니다. 월 구독으로 업그레이드하시면 바로 사용할 수 있어요.';
+    }
     gate.hidden=false;
   }
 
@@ -153,13 +185,15 @@
     document.documentElement.dataset.assifitEdition=config.premium?'premium':'general';
     if(!config.premium){
       addLocalNotice();
-      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account17')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
+      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account18')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>loadScript('/hwajang-suri/H8/operator-console.js?v=op1')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
         if(!target)return;
+        if(bookingAllowed()===true)return;
         e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();showGate();
       },true);
       window.assifitPremiumGate=showGate;
+      window.assifitBookingAllowed=bookingAllowed;
       return;
     }
     loadPremium().catch(e=>console.error('프리미엄 모듈 로드 실패',e));

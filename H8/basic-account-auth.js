@@ -67,9 +67,58 @@ function injectStyle(){
   const style=document.createElement('style');style.id='asfReferralStyle';style.textContent=REFERRAL_STYLE;document.head.appendChild(style);
 }
 
+const TIER_STYLE=`
+.assifit-edition-badge,main.app>header>span.edition-badge{cursor:pointer}
+main.app>header>span.edition-badge.is-operator{background:rgba(62,142,175,.14)!important;border:1px solid rgba(62,142,175,.45)!important;color:#2f7fa3!important}
+main.app>header>span.edition-badge.is-monthly{background:rgba(124,179,66,.14)!important;border:1px solid rgba(124,179,66,.45)!important;color:#5f8f36!important}
+main.app>header>span.edition-badge.is-expired{background:rgba(196,107,132,.12)!important;border:1px solid rgba(196,107,132,.4)!important;color:#b3576f!important}
+html[data-asf-theme="dark"] main.app>header>span.edition-badge.is-operator{background:rgba(127,196,224,.12)!important;border-color:rgba(127,196,224,.5)!important;color:#7FC4E0!important}
+html[data-asf-theme="dark"] main.app>header>span.edition-badge.is-monthly{background:rgba(160,214,120,.12)!important;border-color:rgba(160,214,120,.45)!important;color:#A6D67C!important}
+html[data-asf-theme="dark"] main.app>header>span.edition-badge.is-expired{background:rgba(240,98,146,.12)!important;border-color:rgba(240,98,146,.4)!important;color:#F06292!important}
+#asfTierSheet{position:fixed;inset:0;z-index:100002;background:rgba(24,52,71,.42);display:flex;align-items:flex-end;justify-content:center;padding:0}
+#asfTierSheet[hidden]{display:none}
+@media (min-width:560px){#asfTierSheet{align-items:center;padding:22px}}
+#asfTierSheet .ts-card{width:100%;max-width:440px;max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:18px 18px 22px;box-shadow:0 -8px 40px #1b35452e;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:#2b4b5c}
+@media (min-width:560px){#asfTierSheet .ts-card{border-radius:20px}}
+#asfTierSheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#asfTierSheet h2{margin:0;font-size:17px;font-weight:800}
+#asfTierSheet .ts-close{border:0;background:#f0f6f9;color:#5b7480;width:28px;height:28px;border-radius:999px;font-size:16px;line-height:1;cursor:pointer}
+#asfTierSheet .ts-current{background:#f6fbfd;border:1px solid #dcebf2;border-radius:16px;padding:14px;margin:6px 0 12px}
+#asfTierSheet .ts-current b{font-size:15px;color:#2d5468}
+#asfTierSheet .ts-lines{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:#5b7480}
+#asfTierSheet .ts-lines li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+#asfTierSheet .ts-lines b{color:#2d5468;font-weight:700}
+#asfTierSheet .ts-days{color:#5f8f36;font-weight:800}
+#asfTierSheet .ts-days.bad{color:#b3576f}
+#asfTierSheet h3{font-size:13px;margin:14px 0 6px;color:#4b6876}
+#asfTierSheet .ts-plan{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #e6eff3;border-radius:14px;padding:11px 12px;margin:6px 0}
+#asfTierSheet .ts-plan div{min-width:0}
+#asfTierSheet .ts-plan b{display:block;font-size:13.5px;color:#2d5468}
+#asfTierSheet .ts-plan small{display:block;font-size:11px;color:#7d949f;margin-top:2px}
+#asfTierSheet .ts-plan button{flex:none;border:0;border-radius:10px;background:#3e8eaf;color:#fff;font:700 12px inherit;padding:9px 11px;cursor:pointer;white-space:nowrap}
+#asfTierSheet .ts-plan button[disabled]{background:#eef4f7;color:#9ab0bc;cursor:default}
+#asfTierSheet .ts-msg{min-height:16px;margin:8px 0 0;font-size:11.5px;color:#b34d5b}
+#asfTierSheet .ts-note{margin:10px 0 0;font-size:11px;line-height:1.5;color:#8aa0ae}
+html[data-asf-theme="dark"] #asfTierSheet .ts-card{background:#161618;color:#ECECEE}
+html[data-asf-theme="dark"] #asfTierSheet h2,html[data-asf-theme="dark"] #asfTierSheet h3{color:#ECECEE}
+html[data-asf-theme="dark"] #asfTierSheet .ts-close{background:#232326;color:#C9CDD4}
+html[data-asf-theme="dark"] #asfTierSheet .ts-current{background:#1C1C1F;border-color:rgba(255,255,255,.1)}
+html[data-asf-theme="dark"] #asfTierSheet .ts-current b,html[data-asf-theme="dark"] #asfTierSheet .ts-lines b{color:#E6E8EC}
+html[data-asf-theme="dark"] #asfTierSheet .ts-lines{color:#A0A6B0}
+html[data-asf-theme="dark"] #asfTierSheet .ts-plan{background:#1A1A1D;border-color:rgba(255,255,255,.09)}
+html[data-asf-theme="dark"] #asfTierSheet .ts-plan b{color:#ECECEE}
+html[data-asf-theme="dark"] #asfTierSheet .ts-plan button{background:#F06292;color:#1A1114}
+html[data-asf-theme="dark"] #asfTierSheet .ts-plan button[disabled]{background:#232326;color:#6E747D}
+html[data-asf-theme="dark"] #asfTierSheet .ts-days{color:#A6D67C}
+`;
+function injectTierStyle(){
+  if(document.getElementById('asfTierStyle'))return;
+  const style=document.createElement('style');style.id='asfTierStyle';style.textContent=TIER_STYLE;document.head.appendChild(style);
+}
+
 function boot(){
  const root=document.getElementById('asfAuth');if(!root)return;root.hidden=true;
- injectStyle();
+ injectStyle();injectTierStyle();
  const box=root.querySelector('.box');
  box.innerHTML='<h2>어시핏 로그인</h2><div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:10px"><button type="button" data-mode="login" style="flex:1;background:#3c8fb6;color:#fff">로그인</button><button type="button" data-mode="signup" style="flex:1;background:#edf5f9;color:#263d4d">회원가입</button></div><label id="authNameWrap" hidden><input id="asfName" placeholder="이름" autocomplete="name"></label><div class="email-row" style="display:flex;gap:8px;align-items:center"><input id="asfEmail" type="email" placeholder="이메일" autocomplete="username" required style="flex:1;min-width:0;margin:0"><button type="button" class="secondary" id="emailCheck" hidden style="flex:0 0 auto;width:auto;white-space:nowrap;margin:0">중복 확인</button></div><input id="asfPassword" type="password" placeholder="어시핏 비밀번호 (6자 이상)" minlength="6" autocomplete="new-password" required><input id="asfPasswordConfirm" type="password" placeholder="비밀번호 확인" minlength="6" autocomplete="new-password" hidden><p id="asfAuthMsg"></p><div class="row"><button type="submit" id="authSubmit" style="background:#3c8fb6;color:#fff">로그인</button><button type="button" class="secondary" id="authReset">비밀번호 재설정</button></div><button type="button" id="googleLogin" style="width:100%;margin-top:10px;background:#fff;color:#3c8fb6;border:1px solid #c9dbe3">Google로 로그인하기</button><div id="verifyBox" hidden><p id="verifyMsg">회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함에서 인증 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.</p><button type="button" id="verifyCheck">인증 완료 확인</button><button type="button" class="secondary" id="verifyResend">인증 메일 재발송</button><button type="button" class="secondary" id="verifyOther">다른 계정으로 로그인</button></div><div id="entitlementBox" hidden><p style="margin:0 0 4px">베이직 이용권이 아직 없습니다.</p><div class="asf-price-card"><p class="asf-price-title">어시핏 베이직 이용권<span class="asf-off">오픈 15% 할인</span></p><p class="asf-price-line"><s>'+won(PRICE.list)+'원</s><span id="payPrice">'+won(PRICE.open)+'원</span></p><div class="asf-referral-row"><input id="referralCode" placeholder="초대코드 (선택)" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" id="referralApply" style="background:#edf3f6;color:#405c69">적용</button></div><p class="asf-referral-msg" id="referralMsg"></p><input id="payName" autocomplete="name" placeholder="이름 (구매자명)" class="asf-phone"><input id="payPhone" inputmode="tel" autocomplete="tel" placeholder="휴대폰 번호 (결제에 필요)" class="asf-phone"><button type="button" id="payBtn" style="background:#3c8fb6;color:#fff">결제하기 ('+won(PRICE.open)+'원)</button><p class="asf-pay-note">결제가 끝나면 바로 이용권이 켜지고, 같은 계정으로 2대까지 쓸 수 있어요.</p></div><div class="asf-gift-row"><input id="giftCode" placeholder="선물코드가 있으신가요?" autocapitalize="characters" autocomplete="off"><button type="button" id="giftSubmit">등록</button></div></div>';
  const q=id=>root.querySelector(id),msg=q('#asfAuthMsg'),nameWrap=q('#authNameWrap'),email=q('#asfEmail'),password=q('#asfPassword'),confirm=q('#asfPasswordConfirm'),submit=q('#authSubmit'),reset=q('#authReset'),check=q('#emailCheck'),verify=q('#verifyBox');let mode='login',emailChecked=false,signingUp=false;
@@ -79,7 +128,137 @@ function boot(){
  q('[data-mode="login"]').onclick=()=>setMode('login');q('[data-mode="signup"]').onclick=()=>setMode('signup');email.oninput=()=>{emailChecked=false;};
  check.onclick=async()=>{const v=email.value.trim().toLowerCase();if(!v||!v.includes('@')){msg.textContent='이메일을 입력해 주세요.';return;}msg.textContent='확인 중입니다…';try{const r=await call('checkAssifitEmailAvailable')({email:v});emailChecked=r.data?.available===true;msg.textContent=emailChecked?'사용 가능한 이메일입니다':'이미 가입된 이메일입니다';}catch(e){msg.textContent=koErr(e,'이메일 확인에 실패했습니다.');}};
  const entitlement=async()=>{const r=await call('getAssifitBasicEntitlement')();return r.data||{};};
- const openHome=()=>{if(!ensure().currentUser){return;}msg.textContent='';verify.hidden=true;root.hidden=true;document.documentElement.dataset.assifitPurchase='verified';const cloud=document.querySelector('#asfCloud');if(cloud){cloud.textContent='로그아웃';cloud.onclick=async()=>{await ensure().signOut();root.hidden=false;setMode('login');};}window.assifitBasicShared?.load?.();syncReferralButton(true);};
+ const getAccountInfo=async()=>{const r=await call('getAssifitAccountInfo')();return r.data||{};};
+ const applyAccount=info=>{window.ASSIFIT_ACCOUNT=info||null;syncBadge(info);try{document.dispatchEvent(new CustomEvent('assifit:account',{detail:info}));}catch(_){}};
+
+ /* ---------- 등급 배지 · 내 이용권 정보 · 월 구독 업그레이드 ---------- */
+ const TIER_ORDER={basic:1,standard:2,premium:3,max:4};
+ const tierRank=t=>(TIER_ORDER[String(t||'basic').toLowerCase()]||1);
+ function syncBadge(info){
+  const badge=document.querySelector('main.app>header .edition-badge')||document.querySelector('.edition-badge');
+  if(!badge)return;
+  const tier=String((info&&info.tier)||'basic');
+  badge.textContent=info&&info.isOperator?'운영자':((info&&info.tierLabel)||'베이직');
+  badge.dataset.tier=tier;
+  badge.classList.toggle('is-operator',Boolean(info&&info.isOperator));
+  badge.classList.toggle('is-monthly',Boolean(info&&info.monthly&&!info.expired));
+  badge.classList.toggle('is-expired',Boolean(info&&info.expired));
+  badge.style.cursor='pointer';
+  badge.setAttribute('role','button');
+  badge.setAttribute('tabindex','0');
+  badge.setAttribute('aria-label','내 이용권 정보');
+  if(badge.dataset.tierBound!=='1'){
+   badge.dataset.tierBound='1';
+   badge.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openTierSheet();});
+   badge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openTierSheet();}});
+  }
+ }
+ function ensureTierSheet(){
+  let m=document.getElementById('asfTierSheet');
+  if(m)return m;
+  m=document.createElement('div');m.id='asfTierSheet';m.hidden=true;
+  m.innerHTML='<div class="ts-card" role="dialog" aria-modal="true" aria-labelledby="tsTitle"><header><h2 id="tsTitle">내 이용권</h2><button type="button" class="ts-close" aria-label="닫기">×</button></header><div id="tsBody"></div></div>';
+  document.body.appendChild(m);
+  m.querySelector('.ts-close').onclick=()=>{m.hidden=true;};
+  m.addEventListener('click',e=>{if(e.target===m)m.hidden=true;});
+  return m;
+ }
+ async function openTierSheet(){
+  const m=ensureTierSheet();m.hidden=false;
+  const body=m.querySelector('#tsBody');body.innerHTML='<p class="ts-note">불러오는 중입니다…</p>';
+  let info=window.ASSIFIT_ACCOUNT||null;
+  try{if(ensure().currentUser){info=await getAccountInfo();applyAccount(info);}}catch(_){}
+  renderTierBody(body,info);
+ }
+ window.assifitOpenTierSheet=openTierSheet;
+ const escHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+ function renderTierBody(body,info){
+  if(!info||!ensure().currentUser){body.innerHTML='<p class="ts-note">로그인 후 이용권을 확인할 수 있습니다.</p>';return;}
+  if(info.isOperator){
+   body.innerHTML='<div class="ts-current"><b>운영자 계정</b><ul class="ts-lines"><li><span>계정</span><b>'+escHtml(info.email||'')+'</b></li><li><span>등급</span><b>운영자</b></li></ul></div><p class="ts-note">어시핏 홈·눈썹·입술·내 예약(설정 서랍)까지 모든 기능을 잠금 없이 사용할 수 있습니다.<br>회원·선물코드 관리는 헤더의 <b>초대</b>를 눌러 여는 운영자 서랍에서 합니다.</p>';
+   return;
+  }
+  const lines=[];
+  lines.push(['계정',escHtml(info.email||'')]);
+  if(info.monthly){
+   lines.push(['구매일(시작일)',escHtml(info.startedAt||'-')]);
+   lines.push(['만료일',info.lifetime?'평생':escHtml(info.expiresAt||'-')]);
+   const dayText=info.lifetime?'평생':(info.expired?'만료':'D-'+info.daysLeft+'일');
+   lines.push(['남은 기간','<span class="ts-days'+(info.expired?' bad':'')+'">'+dayText+'</span>']);
+  }else{
+   lines.push(['구매일',escHtml(info.startedAt||'-')]);
+   lines.push(['이용 기간','기간 제한 없음']);
+  }
+  body.innerHTML='<div class="ts-current"><b>'+escHtml(info.tierLabel||'베이직')+' 이용권</b><ul class="ts-lines">'+lines.map(([k,v])=>'<li><span>'+k+'</span><b>'+v+'</b></li>').join('')+'</ul></div>'
+   +'<h3>월 구독 이용권</h3><div id="tsPlans"><p class="ts-note">가격을 불러오는 중입니다…</p></div><p class="ts-msg" id="tsMsg"></p><p class="ts-note">쿠폰으로 받은 등급보다 높은 등급을 쓰고 싶을 때 월 구독으로 올릴 수 있습니다.</p>';
+  loadTierPlans(body.querySelector('#tsPlans'),info).catch(()=>{const el=body.querySelector('#tsPlans');if(el)el.innerHTML='<p class="ts-note">월 구독 가격을 불러오지 못했습니다.</p>';});
+ }
+ async function loadTierPlans(host,info){
+  if(!host)return;
+  const r=await call('getAssifitPlans')();
+  const plans=(r.data&&r.data.plans)||[];
+  host.innerHTML=plans.map(p=>{
+   const rank=tierRank(p.tier),mine=tierRank(info.tier);
+   const current=rank===mine&&!info.expired;
+   const lower=rank<mine;
+   const label=current?'현재 등급':(lower?'낮은 등급':(p.available?(info.expired?'다시 시작':'올리기'):'준비 중'));
+   const disabled=current||lower||!p.available;
+   return '<div class="ts-plan"><div><b>'+escHtml(p.label)+' 월 구독</b><small>'+(p.available?won(p.price)+'원 / 월':'가격 준비 중')+'</small></div><button type="button" data-plan="'+escHtml(p.tier)+'" '+(disabled?'disabled':'')+'>'+label+'</button></div>';
+  }).join('')||'<p class="ts-note">월 구독 상품이 아직 없습니다.</p>';
+  host.querySelectorAll('[data-plan]').forEach(btn=>{
+   if(btn.disabled)return;
+   btn.addEventListener('click',()=>{
+    const msg=document.getElementById('tsMsg');
+    startTierPayment(btn.dataset.plan,msg,btn);
+   });
+  });
+ }
+ const TIER_PENDING='assifit.pendingTierPayment.v1';
+ async function startTierPayment(tier,msgEl,btn){
+  if(btn&&btn.disabled)return;
+  const say=t=>{if(msgEl){msgEl.style.color='#b34d5b';msgEl.textContent=t||'';}};
+  say('');
+  if(btn)btn.disabled=true;
+  try{
+   await loadScript('https://cdn.portone.io/v2/browser-sdk.js');
+   if(!window.PortOne||typeof window.PortOne.requestPayment!=='function')throw new Error('결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+   say('결제창을 준비하고 있습니다…');
+   const user=ensure().currentUser||{};
+   const prep=await call('prepareAssifitTierPayment')({tier,buyerName:user.displayName||''});
+   const d=prep.data||{};
+   try{localStorage.setItem(TIER_PENDING,JSON.stringify({paymentId:d.paymentId,tier,createdAt:Date.now()}));}catch(_){}
+   const response=await window.PortOne.requestPayment({
+    storeId:d.storeId,channelKey:d.channelKey,paymentId:d.paymentId,
+    orderName:d.orderName,totalAmount:d.amount,currency:'CURRENCY_KRW',payMethod:'CARD',
+    customer:{fullName:user.displayName||'',email:user.email||''},
+    windowType:isMobileBrowser()?{mobile:'REDIRECTION'}:{pc:'IFRAME'},
+    redirectUrl:location.origin+location.pathname+(location.search?location.search+'&tierBuy=1':'?tierBuy=1')
+   });
+   if(response&&response.code){try{localStorage.removeItem(TIER_PENDING);}catch(_){};say('결제가 완료되지 않았습니다. '+(response.message||response.code));return;}
+   const done=await call('completeAssifitTierPayment')({paymentId:d.paymentId});
+   try{localStorage.removeItem(TIER_PENDING);}catch(_){}
+   applyAccount(done.data||{});
+   const m=document.getElementById('asfTierSheet');
+   if(m&&!m.hidden){const body=m.querySelector('#tsBody');if(body&&window.ASSIFIT_ACCOUNT)renderTierBody(body,window.ASSIFIT_ACCOUNT);}
+   if(msgEl){msgEl.style.color='#2f7d5b';msgEl.textContent='결제가 끝났습니다. 이용권 등급을 올렸어요.';}
+  }catch(e){
+   say(e?.message||koErr(e,'월 구독 결제를 시작하지 못했습니다.'));
+  }finally{if(btn)btn.disabled=false;}
+ }
+ async function resumeTierPayment(){
+  let pending=null;
+  try{pending=JSON.parse(localStorage.getItem(TIER_PENDING)||'null');}catch(_){pending=null;}
+  if(!pending||!pending.paymentId)return false;
+  try{
+   const done=await call('completeAssifitTierPayment')({paymentId:pending.paymentId});
+   applyAccount(done.data||{});
+   try{localStorage.removeItem(TIER_PENDING);}catch(_){}
+   return true;
+  }catch(_){try{localStorage.removeItem(TIER_PENDING);}catch(__){}
+   return false;
+  }
+ }
+ const openHome=()=>{if(!ensure().currentUser){return;}msg.textContent='';verify.hidden=true;root.hidden=true;document.documentElement.dataset.assifitPurchase='verified';const cloud=document.querySelector('#asfCloud');if(cloud){cloud.textContent='로그아웃';cloud.onclick=async()=>{await ensure().signOut();window.ASSIFIT_ACCOUNT=null;try{document.documentElement.dataset.assifitPurchase='';}catch(_){}root.hidden=false;setMode('login');syncBadge(null);};}window.assifitBasicShared?.load?.();syncReferralButton(true);try{getAccountInfo().then(info=>applyAccount(info)).catch(()=>{});}catch(_){}};
  const showEntitlement=()=>{if(!ensure().currentUser){setMode('login');return;}root.hidden=false;msg.textContent='';verify.hidden=true;q('#entitlementBox').hidden=false;submit.disabled=true;syncReferralButton(false);updatePriceLabel();const nm=ensure().currentUser&&ensure().currentUser.displayName;const nameInput=q('#payName');if(nm&&nameInput&&!nameInput.value)nameInput.value=nm;};
  const VERIFY_SENT_MSG='인증 메일을 보냈습니다. 메일함(스팸함 포함)에서 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.';
  const VERIFY_WAIT_MSG='회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함(스팸함 포함)에서 인증 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.';
@@ -88,14 +267,14 @@ function boot(){
  const verifyFailShort=e=>{const c=String(e?.code||'').toLowerCase();return c==='auth/too-many-requests'?'요청이 잠시 제한되었습니다. 1분 뒤 재발송을 눌러 주세요.':'인증 메일을 보내지 못했습니다. 재발송을 눌러 주세요.';};
  const sendVerifyEmail=async user=>{let lastErr=null;for(let attempt=0;attempt<3;attempt++){try{await user.getIdToken(true);await user.sendEmailVerification();return{ok:true,attempts:attempt+1};}catch(e){lastErr=e;if(!retryable(e)||attempt===2)break;await waitMs(attempt===0?4000:12000);}}return{ok:false,error:lastErr};};
  const showVerify=(user,note)=>{msg.textContent='';verify.hidden=false;q('#entitlementBox').hidden=true;submit.disabled=true;verify.dataset.uid=user.uid;const vm=q('#verifyMsg');if(!vm)return;if(note){vm.innerHTML=note;verify.dataset.sent='1';}else if(verify.dataset.sent!=='1'){vm.innerHTML=VERIFY_WAIT_MSG;}};
- const continueUser=async user=>{if(!user)return;const u=ensure().currentUser||user;if(!ensure().currentUser)return;const ent=await entitlement();if(!ensure().currentUser)return;if(ent.active===true){await resumePendingPayment(u);openHome();}else{showEntitlement();await resumePendingPayment(u);}if(new URLSearchParams(location.search).get('buy')==='1'){const b=q('#payBtn');if(b&&!b.disabled)b.scrollIntoView({block:'center'});}};
+ const continueUser=async user=>{if(!user)return;const u=ensure().currentUser||user;if(!ensure().currentUser)return;let info=null;try{info=await getAccountInfo();}catch(_){info=null;}if(!ensure().currentUser)return;if(info)applyAccount(info);else{const ent=await entitlement().catch(()=>({}));if(ent&&ent.uid)applyAccount(ent);}if(info&&(info.isOperator===true||info.active===true)){await resumePendingPayment(u);await resumeTierPayment();openHome();}else{showEntitlement();await resumePendingPayment(u);}if(new URLSearchParams(location.search).get('buy')==='1'){const b=q('#payBtn');if(b&&!b.disabled)b.scrollIntoView({block:'center'});}};
  q('#asfAuthForm').onsubmit=async ev=>{ev.preventDefault();msg.textContent='처리 중입니다…';if(mode!=='signup'){try{const user=(await ensure().signInWithEmailAndPassword(email.value.trim(),password.value)).user;await continueUser(user);}catch(e){msg.textContent=koErr(e,'로그인에 실패했습니다.');}return;}if(!emailChecked){msg.textContent='이메일 중복 확인을 먼저 해 주세요.';return;}if(password.value!==confirm.value){msg.textContent='비밀번호가 서로 다릅니다.';return;}signingUp=true;submit.disabled=true;try{const auth=ensure();const c=await auth.createUserWithEmailAndPassword(email.value.trim(),password.value);const user=c.user;try{const nm=q('#asfName').value.trim();if(nm)await user.updateProfile({displayName:nm});}catch(_){}msg.textContent='인증 메일을 보내는 중입니다…';const sent=await sendVerifyEmail(user);if(sent.ok){showVerify(user,VERIFY_SENT_MSG);}else{showVerify(user,verifyFailMsg(sent.error));msg.textContent=verifyFailShort(sent.error);}}catch(e){submit.disabled=false;msg.textContent=koErr(e,'회원가입에 실패했습니다. 잠시 후 다시 시도해 주세요.');}finally{signingUp=false;}};
  q('#googleLogin').onclick=async()=>{msg.textContent='Google 로그인 중입니다…';try{const user=(await ensure().signInWithPopup(new firebase.auth.GoogleAuthProvider())).user;await continueUser(user);}catch(e){msg.textContent=koErr(e,'Google 로그인에 실패했습니다.');}};
  q('#verifyCheck').onclick=async()=>{const user=ensure().currentUser;if(!user){msg.textContent='다시 로그인해 주세요.';return;}await user.reload();if(!user.emailVerified){msg.textContent='아직 이메일 인증이 확인되지 않았습니다.';return;}await continueUser(user);};
  q('#verifyOther').onclick=async()=>{await ensure().signOut();root.hidden=false;setMode('login');};
  q('#verifyResend').onclick=async()=>{const btn=q('#verifyResend');if(btn.disabled)return;btn.disabled=true;msg.textContent='인증 메일을 다시 보내는 중입니다…';try{const user=ensure().currentUser;if(!user){msg.textContent='다시 로그인해 주세요.';return;}const sent=await sendVerifyEmail(user);const vm=q('#verifyMsg');if(sent.ok){if(vm)vm.innerHTML=VERIFY_SENT_MSG;verify.dataset.sent='1';msg.textContent='인증 메일을 다시 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.';}else{if(vm)vm.innerHTML=verifyFailMsg(sent.error);msg.textContent=verifyFailShort(sent.error);}}catch(e){msg.textContent=koErr(e,'인증 메일 재발송에 실패했습니다.');}finally{btn.disabled=false;}};
  reset.onclick=async()=>{try{await ensure().sendPasswordResetEmail(email.value.trim());msg.textContent='비밀번호 재설정 메일을 보냈습니다.';}catch(e){msg.textContent=koErr(e,'이메일을 확인해 주세요.');}};
- q('#giftSubmit').onclick=async()=>{const btn=q('#giftSubmit');if(btn.disabled)return;btn.disabled=true;try{const r=await call('redeemAssifitGiftCode')({code:q('#giftCode').value});const d=r.data||{};if(d.active){if(d.referralFallbackFrom)msg.textContent='등록 완료! 초대코드는 '+d.referralCode+' 로 발급되었습니다.';openHome();}}catch(e){msg.textContent=koErr(e,'선물코드 등록에 실패했습니다.');}finally{btn.disabled=false;}};
+ q('#giftSubmit').onclick=async()=>{const btn=q('#giftSubmit');if(btn.disabled)return;btn.disabled=true;try{const r=await call('redeemAssifitGiftCode')({code:q('#giftCode').value});const d=r.data||{};if(d.active){if(d.status==='already-higher'){msg.textContent=d.message||'이미 더 높은 등급을 사용 중입니다.';return;}if(d.status==='operator'){msg.textContent='운영자 계정은 모든 기능을 이미 사용할 수 있습니다.';return;}if(d.referralFallbackFrom)msg.textContent='등록 완료! 초대코드는 '+d.referralCode+' 로 발급되었습니다.';openHome();}}catch(e){msg.textContent=koErr(e,'선물코드 등록에 실패했습니다.');}finally{btn.disabled=false;}};
 
  /* ---------- 초대코드 · 결제 ---------- */
  const rmsg=(text,kind)=>{const el=q('#referralMsg');if(!el)return;el.textContent=text||'';el.className='asf-referral-msg'+(kind?' '+kind:'');};
@@ -166,7 +345,7 @@ function boot(){
   const header=document.querySelector('main.app > header')||document.querySelector('header');
   if(!header)return;
   const btn=document.createElement('button');btn.id='asfReferralBtn';btn.type='button';btn.textContent='초대';btn.setAttribute('aria-label','내 초대코드');
-  btn.addEventListener('click',()=>openReferralModal());
+  btn.addEventListener('click',()=>{const info=window.ASSIFIT_ACCOUNT;if(info&&info.isOperator&&window.assifitOperatorConsole&&typeof window.assifitOperatorConsole.open==='function'){window.assifitOperatorConsole.open();return;}openReferralModal();});
   const badge=header.querySelector('.edition-badge');
   if(badge&&badge.parentNode===header)badge.insertAdjacentElement('afterend',btn);else header.appendChild(btn);
  }
@@ -252,7 +431,7 @@ function boot(){
   },true);
  }
 
- ensure().onAuthStateChanged(user=>{if(signingUp)return;if(user){continueUser(user).catch(()=>{root.hidden=false;setMode('login');});}else{root.hidden=false;setMode('login');syncReferralButton(false);}});
+ ensure().onAuthStateChanged(user=>{if(signingUp)return;if(user){continueUser(user).catch(()=>{root.hidden=false;setMode('login');});}else{root.hidden=false;setMode('login');syncReferralButton(false);window.ASSIFIT_ACCOUNT=null;}});
  hookFirstUse();
 }
 window.bootBasicAccountAuth=boot;
