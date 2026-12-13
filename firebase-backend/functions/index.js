@@ -1084,6 +1084,27 @@ exports.getMyAssifitReferralInfo = onCall({ region: 'asia-northeast3' }, async r
   };
 });
 
+exports.issueMyAssifitReferralCode = onCall({ region: 'asia-northeast3' }, async request => {
+  const uid = requireBasicAccount(request);
+  const email = String((request.auth.token && request.auth.token.email) || '').toLowerCase();
+  const entitle = await readBasicEntitlement(uid);
+  if (!entitle || entitle.active !== true) {
+    throw new HttpsError('failed-precondition', '베이직 이용권을 먼저 구매하면 내 초대코드가 발급됩니다.');
+  }
+  const tier = normalizeReferralTier(entitle.tier);
+  let code = entitle.referralCode || '';
+  if (!code) {
+    const issued = await allocateReferralCode(uid, {
+      tier,
+      email,
+      name: entitle.name || requestDisplayName(request, ''),
+    });
+    code = issued.code;
+    await referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).set({ referralCode: code }, { merge: true });
+  }
+  return { ok: true, code, tier, isVip: tier === 'vip' };
+});
+
 exports.saveMyAssifitPayoutAccount = onCall({ region: 'asia-northeast3' }, async request => {
   const uid = requireBasicAccount(request);
   const bank = String((request.data && request.data.bank) || '').trim().slice(0, 30);

@@ -7,6 +7,7 @@
   '스케줄 보기 ›': { en: 'View schedule ›', ja: 'スケジュールを見る ›', zh: '查看日程 ›' },
   '눈썹 디자인': { en: 'Eyebrow design', ja: '眉デザイン', zh: '眉毛设计' },
   '입술 컬러': { en: 'Lip color', ja: 'リップカラー', zh: '唇色' },
+  '내 예약': { en: 'My bookings', ja: '予約', zh: '我的预约' },
 
   /* 광고 배너 */
   '화장수리에': { en: 'Introduce your brand', ja: 'ファジャンスリで', zh: '在花水里' },

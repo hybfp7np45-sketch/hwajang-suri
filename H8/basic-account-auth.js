@@ -44,7 +44,7 @@ const REFERRAL_STYLE=`
 #asfReferralModal .rf-code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef7fb;border:1px solid #d5e8f1;border-radius:14px;padding:12px 14px;margin-bottom:10px}
 #asfReferralModal .rf-code strong{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;letter-spacing:1px;color:#28607a}
 #asfReferralModal .rf-code button{border:0;border-radius:10px;background:#3e8eaf;color:#fff;font-weight:700;padding:8px 11px;font-size:12px;cursor:pointer}
-#asfReferralModal .rf-sub{font-size:11.5px;color:#7d949f;margin:0 0 10px;line-height:1.5}
+#asfReferralModal .rf-sub{font-size:11.5px;color:#7d949f;margin:0 0 10px;line-height:1.6;word-break:keep-all}
 #asfReferralModal .rf-stats{display:flex;gap:6px;margin:0 0 12px}
 #asfReferralModal .rf-stat{flex:1;background:#f7fafb;border:1px solid #e6eff3;border-radius:12px;padding:9px 8px;text-align:center}
 #asfReferralModal .rf-stat span{display:block;font-size:10px;color:#7d949f;margin-bottom:3px}
@@ -165,7 +165,7 @@ function boot(){
   if(document.getElementById('asfReferralBtn'))return;
   const header=document.querySelector('main.app > header')||document.querySelector('header');
   if(!header)return;
-  const btn=document.createElement('button');btn.id='asfReferralBtn';btn.type='button';btn.textContent='내 초대코드';
+  const btn=document.createElement('button');btn.id='asfReferralBtn';btn.type='button';btn.textContent='초대';btn.setAttribute('aria-label','내 초대코드');
   btn.addEventListener('click',()=>openReferralModal());
   const badge=header.querySelector('.edition-badge');
   if(badge&&badge.parentNode===header)badge.insertAdjacentElement('afterend',btn);else header.appendChild(btn);
@@ -198,8 +198,9 @@ function boot(){
   const s=d.summary||{};
   const label=d.isVip?'현금 정산':'적립금';
   body.innerHTML=
-   '<div class="rf-code"><strong>'+esc(d.code||'발급 전')+'</strong><button type="button" id="rfCopy">복사</button></div>'+
-   '<p class="rf-sub">이 코드를 원장님께 알려 주세요. 그분이 결제할 때 입력하면 '+won(PRICE.discount)+'원 할인되고, '+(d.isVip?'원장님께는 결제 금액의 15%가 현금으로 정산됩니다.':'결제 금액의 5%가 적립금으로 쌓입니다.')+'</p>'+
+   (d.code?'<div class="rf-code"><strong>'+esc(d.code)+'</strong><button type="button" id="rfCopy">복사</button></div>':'<div class="rf-code"><strong>발급 전</strong><button type="button" id="rfIssue">발급하기</button></div>')+
+   '<p class="rf-sub">초대하시는 분께 내 추천코드를 알려 주세요.<br>초대받으시는 분도 10% 추가 할인('+won(PRICE.discount)+'원)되고,<br>'+(d.isVip?'원장님께는 결제 금액의 15%가 현금으로 정산됩니다.':'원장님은 5% 적립되어 월 구독료로 사용하실 수 있습니다.')+'</p>'+
+   '<p class="rf-msg" id="rfIssueMsg"></p>'+
    '<div class="rf-stats"><div class="rf-stat"><span>초대 인원</span><b>'+won(d.invitedCount)+'명</b></div><div class="rf-stat"><span>'+(d.isVip?'정산 가능':'적립 확정')+'</span><b>'+won(s.confirmedAmount)+'원</b></div><div class="rf-stat"><span>'+(d.isVip?'정산 대기':'적립 대기')+'</span><b>'+won(s.pendingAmount)+'원</b></div></div>'+
    '<p class="rf-sub" style="margin-top:-4px">지급 완료 '+won(s.paidAmount)+'원 · 전체 '+won(s.totalAmount)+'원 '+(label)+'</p>'+
    (d.isVip?'<div class="rf-account"><h3>정산 받을 계좌</h3><div class="rf-row"><input id="rfBank" placeholder="은행 (예: 국민은행)" value="'+esc((d.payoutAccount||{}).bank||'')+'"><input id="rfHolder" placeholder="예금주" value="'+esc((d.payoutAccount||{}).holder||'')+'"></div><div class="rf-row"><input id="rfAccount" placeholder="계좌번호" inputmode="numeric" value="'+esc((d.payoutAccount||{}).accountNumber||'')+'"></div><button type="button" id="rfSaveAccount">계좌 저장</button><p class="rf-msg" id="rfAccountMsg"></p></div>':'')+
@@ -207,6 +208,25 @@ function boot(){
    (d.referrals&&d.referrals.length?'<ul class="rf-list">'+d.referrals.map(x=>'<li><div>'+esc(x.name)+'<small>'+esc(x.at)+'</small></div><div style="text-align:right"><b>'+esc(x.statusLabel)+'</b><small>'+won(x.amount)+'원</small></div></li>').join('')+'</ul>':'<p class="rf-empty">아직 초대한 원장님이 없습니다.</p>');
   const copy=body.querySelector('#rfCopy');
   if(copy)copy.onclick=async()=>{const code=String(d.code||'');try{await navigator.clipboard.writeText(code);copy.textContent='복사됨';setTimeout(()=>{copy.textContent='복사';},1500);}catch(_){window.prompt('아래 코드를 복사해 주세요.',code);}};
+  const issueBtn=body.querySelector('#rfIssue');
+  if(issueBtn)issueBtn.onclick=async()=>{
+   if(issueBtn.disabled)return;
+   const msgEl=body.querySelector('#rfIssueMsg');
+   issueBtn.disabled=true;issueBtn.textContent='발급 중…';
+   if(msgEl){msgEl.style.color='';msgEl.textContent='';}
+   try{
+    const res=await call('issueMyAssifitReferralCode')();
+    const issued=res.data||{};
+    if(!issued.code)throw new Error('초대코드를 발급하지 못했습니다.');
+    const info=await call('getMyAssifitReferralInfo')();
+    renderReferralBody(body,info.data||{});
+    const done=body.querySelector('#rfIssueMsg');
+    if(done){done.style.color='#2f7d5b';done.textContent='초대코드를 발급했어요.';}
+   }catch(e){
+    issueBtn.disabled=false;issueBtn.textContent='발급하기';
+    if(msgEl)msgEl.textContent=koErr(e,'초대코드를 발급하지 못했습니다.');
+   }
+  };
   const saveBtn=body.querySelector('#rfSaveAccount');
   if(saveBtn)saveBtn.onclick=async()=>{
    const msgEl=body.querySelector('#rfAccountMsg');msgEl.textContent='저장 중입니다…';

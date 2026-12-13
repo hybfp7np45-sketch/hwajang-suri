@@ -90,6 +90,7 @@
 
   /* 초대코드 */
   '내 초대코드': { en: 'My invite code', ja: '招待コード', zh: '我的邀请码' },
+  '초대': { en: 'Invite', ja: '招待', zh: '邀请' },
   '불러오는 중입니다…': { en: 'Loading…', ja: '読み込み中…', zh: '正在加载…' },
   '로그인 후 이용해 주세요.': { en: 'Please sign in first.', ja: 'ログインしてからご利用ください。', zh: '请登录后使用。' },
   '베이직 이용권을 먼저 구매하면 내 초대코드가 발급됩니다.': { en: 'Your invite code is issued after you buy a Basic license.', ja: 'ベーシック利用権を購入すると招待コードが発行されます。', zh: '购买基础版使用券后将发放邀请码。' },
@@ -97,6 +98,14 @@
   '현금 정산': { en: 'cash payout', ja: '現金精算', zh: '现金结算' },
   '적립금': { en: 'store credit', ja: 'ポイント', zh: '积分' },
   '발급 전': { en: 'Not issued', ja: '発行前', zh: '未发放' },
+  '발급하기': { en: 'Get my code', ja: 'コードを発行', zh: '生成邀请码' },
+  '발급 중…': { en: 'Issuing…', ja: '発行中…', zh: '正在生成…' },
+  '초대코드를 발급했어요.': { en: 'Your invite code is ready.', ja: '招待コードを発行しました。', zh: '已生成邀请码。' },
+  '초대코드를 발급하지 못했습니다.': { en: 'Could not issue an invite code.', ja: '招待コードを発行できませんでした。', zh: '无法生成邀请码。' },
+  '초대하시는 분께 내 추천코드를 알려 주세요.': { en: 'Share your invite code with the person you invite.', ja: '招待する方にご自身の招待コードをお伝えください。', zh: '请把您的推荐码告诉受邀人。' },
+  '초대받으시는 분도 10% 추가 할인(21,250원)되고,': { en: 'They get an extra 10% off (KRW 21,250), and', ja: '招待された方も10%追加割引（21,250ウォン）になり、', zh: '受邀人也可再享10%优惠（21,250韩元），' },
+  '원장님은 5% 적립되어 월 구독료로 사용하실 수 있습니다.': { en: 'you earn 5% credit that you can use for your monthly subscription.', ja: '院長には5%が積立され、月額購読料にご利用いただけます。', zh: '院长可获得5%积分，可用于月订阅费。' },
+  '원장님께는 결제 금액의 15%가 현금으로 정산됩니다.': { en: 'you receive 15% of the payment as a cash payout.', ja: '院長には決済金額の15%が現金で精算されます。', zh: '院长可获得结算金额15%的现金。' },
   '복사': { en: 'Copy', ja: 'コピー', zh: '复制' },
   '복사됨': { en: 'Copied', ja: 'コピー済み', zh: '已复制' },
   '초대 인원': { en: 'Invited', ja: '招待人数', zh: '邀请人数' },
