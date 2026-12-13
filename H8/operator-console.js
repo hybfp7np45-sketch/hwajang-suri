@@ -337,9 +337,10 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
       '<div class="top"><div class="who"><b>' + esc(m.name || m.email || m.uid) + '</b><small>' + esc(m.email || '') + '</small></div>' +
       '<span class="asfop-tag ' + (m.isOperator ? 'operator' : esc(m.tier)) + '">' + (m.isOperator ? '운영자' : esc(m.tierLabel || TIER_LABEL[m.tier] || m.tier)) + (m.isVip ? ' · VIP' : '') + '</span></div>' +
       '<div class="asfop-meta">' + memberMeta(m) + '</div>' +
+      (m.isOperator ? '<p class="asfop-sub" style="margin:6px 0 0">운영자 계정은 등급 없이 모든 기능을 사용합니다.</p>' :
       '<div class="asfop-edit"><select data-tier aria-label="등급">' + tierOptions + '</select>' +
       '<select data-period aria-label="이용 기간"' + (monthly ? '' : ' hidden') + '>' + periodOptions + '</select>' +
-      '<button type="button" data-save>등급 저장</button></div>' +
+      '<button type="button" data-save>등급 저장</button></div>') +
       '<p class="asfop-msg" data-msg></p></div>';
   }
   function renderMemberRows(host, rows) {
@@ -349,19 +350,21 @@ html[data-asf-theme="dark"] .asfop-empty{color:#8B9098}
     host.querySelectorAll('[data-member]').forEach(card => {
       const tierSel = card.querySelector('[data-tier]');
       const periodSel = card.querySelector('[data-period]');
-      const syncPeriod = () => { periodSel.hidden = !MONTHLY.includes(tierSel.value); };
+      const saveBtn = card.querySelector('[data-save]');
+      if (!tierSel || !saveBtn) return;
+      const syncPeriod = () => { if (periodSel) periodSel.hidden = !MONTHLY.includes(tierSel.value); };
       tierSel.onchange = syncPeriod;
       syncPeriod();
-      card.querySelector('[data-save]').onclick = async () => {
+      saveBtn.onclick = async () => {
         const msg = card.querySelector('[data-msg]');
-        const btn = card.querySelector('[data-save]');
+        const btn = saveBtn;
         if (btn.disabled) return;
         btn.disabled = true;
         msg.className = 'asfop-msg';
         msg.textContent = '저장 중입니다…';
         try {
           const payload = { uid: card.dataset.member, tier: tierSel.value };
-          if (MONTHLY.includes(tierSel.value)) payload.months = periodSel.value;
+          if (MONTHLY.includes(tierSel.value)) payload.months = periodSel ? periodSel.value : '1';
           await api('updateAssifitMemberTier', payload);
           const data = await api('listAssifitMembers', { tier: STATE.filter });
           STATE.members = data.items || [];
