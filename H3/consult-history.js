@@ -15,7 +15,7 @@ function lipFinal(){const vals=[...document.querySelectorAll('#color-panel .swat
 function save(){const text=summary()+'\n[최종 확정] '+(kind==='brow'?browFinal():lipFinal());localStorage.setItem(saveKey,JSON.stringify({at:new Date().toISOString(),text}));sessionStorage.removeItem(sessionKey);history.length=0;const n=document.createElement('div');n.textContent='상담 이력을 기록지용으로 저장했습니다.';n.style.cssText='position:fixed;top:34px;right:12px;z-index:2147483647;background:#3c8fb6;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px';document.body.append(n);setTimeout(()=>n.remove(),1800);}
 document.addEventListener('click',e=>{const el=e.target.closest('.design-card,.card.tech-card,.swatch,.design-card[data-male]');if(!el||el.closest('#paletteBuilder'))return;record(el);},true);
 let readyToMove=false;
-const btn=document.createElement('button');btn.type='button';
+const btn=document.createElement('button');btn.type='button';btn.id='suriConsultConfirm';
 const saveButton=document.querySelector('#save');
 const header=saveButton&&saveButton.closest('header');
 /* 사진 저장(다운로드) 버튼과 한 가족처럼 보이도록 그 버튼의 실제 계산값을 그대로 쓴다. */

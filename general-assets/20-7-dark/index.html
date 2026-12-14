@@ -1925,6 +1925,18 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
  function open(){size.min='1';size.step='1';document.getElementById('beSizeV').textContent=size.value+'px';select(null);document.querySelectorAll('.brow').forEach(function(el){el.classList.remove('selected')});panel.style.display='block';btn.textContent='지우기 OFF';document.body.classList.add('suri-photo-erase-active');clearMask();maskUndo=[];var sheet=document.getElementById('sheet');if(sheet){sheet.dataset.erasePriorDisplay=sheet.style.display;sheet.style.display='none'}}
  function close(){panel.style.display='none';btn.textContent='지우기 ON';drawing=false;mouseDrawing=false;touchPending=null;gestureMask=null;multiTouch=false;clearMask();maskUndo=[];document.body.classList.remove('suri-photo-erase-active');var sheet=document.getElementById('sheet');if(sheet){sheet.style.display=sheet.dataset.erasePriorDisplay||'';delete sheet.dataset.erasePriorDisplay}hideBrushPreview()}
  btn.onclick=function(e){e.preventDefault();e.stopPropagation();panel.style.display==='block'?close():open()};document.getElementById('beDone').onclick=close;
+ /* v20.14 ── 지우기 ON 상태에서 다른 창(기법·모양·성별 탭, 레이어·컬러·영역 조정 등)을 누르면
+    지우기 모드를 자동으로 끄고, 누른 동작이 그대로 이어지게 한다.
+    (예전에는 지우기 패널이 시트를 숨긴 채 남아 있어 '창이 안 바뀌는' 것처럼 갇혔다.) */
+ window.suriBrowEraseClose=close;window.suriBrowEraseOpen=open;
+ window.suriBrowEraseIsOpen=function(){return panel.style.display==='block'};
+ function suriEraseOutside(e){if(panel.style.display!=='block')return;var t=e.target;if(!t||!t.closest)return;
+  /* 다른 '창'을 누르면 지우기 모드를 자동으로 끈다: 하단 탭·기법/모양 카드 시트·상단 편집줄·
+     레이어·컬러·영역 조정·기존 눈썹 분리 줄. 사진 위(문지르는 곳)와 그 위의 안내 표시는 건드리지 않는다. */
+  if(t.closest('#browErasePanel')||t.closest('#magicEraseToggle'))return;
+  if(t.closest('#bottomControls,#sheet,#editbar,#colorbar,#layers,#automaticStatus,header,#photoHistoryControls,#areaAdjustPanelV201'))close()}
+ document.addEventListener('pointerdown',suriEraseOutside,true);
+ document.addEventListener('click',suriEraseOutside,true);
  function showBrushPreview(){var r=stage.getBoundingClientRect(),d=+size.value;brushPreview.style.width=d+'px';brushPreview.style.height=d+'px';brushPreview.style.left=(r.left+r.width/2)+'px';brushPreview.style.top=(r.top+Math.min(r.height*.55,r.height-80))+'px';brushPreview.style.display='block'} function hideBrushPreview(){brushPreview.style.display='none'} function syncBrushSize(){document.getElementById('beSizeV').textContent=size.value+'px';showBrushPreview()} size.oninput=syncBrushSize;size.onchange=function(){document.getElementById('beSizeV').textContent=size.value+'px';showBrushPreview();setTimeout(hideBrushPreview,650)};size.addEventListener('touchstart',showBrushPreview,{passive:true});size.addEventListener('touchend',function(){setTimeout(hideBrushPreview,650)},{passive:true});size.addEventListener('pointerdown',showBrushPreview);size.addEventListener('pointerup',function(){setTimeout(hideBrushPreview,650)});document.getElementById('beSizeV').textContent=size.value+'px';
  function setMode(m){mode=m;document.getElementById('beRemove').classList.toggle('on',m==='remove');document.getElementById('beRestore').classList.toggle('on',m==='restore');document.getElementById('beStatus').textContent=m==='restore'?'마스크 지우기 모드: 칠한 부분을 문질러 지우세요.':'마스크 칠하기 모드'}
  document.getElementById('beRemove').onclick=function(){setMode('remove')};document.getElementById('beRestore').onclick=function(){setMode('restore')};
@@ -2100,6 +2112,20 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
   globalUndoSnapshotV185();
   var st=document.getElementById('beStatus');
   if(window.suriExistingLayerEditor?.hasSeparation()){if(st.dataset.running==='1')return;st.dataset.running='1';try{await window.suriExistingLayerEditor.erase(mask);clearMask();maskUndo=[];}catch(e){console.error(e)}finally{st.dataset.running='0'}return;}
+  /* v20.14 ── 아직 '기존 눈썹 분리' 전이면, 먼저 분리한 뒤 그 눈썹만 지운다.
+     (분리 없이 사진만 문지르면 얼룩처럼 번져 '지우기가 안 되는' 것처럼 보였다.) */
+  if(!window.suriExistingLayerEditor?.hasSeparation()&&typeof window.suriExistingLayerEditor?.begin==='function'&&photo.naturalWidth){
+   if(st.dataset.running==='1')return;
+   st.dataset.running='1';
+   try{
+    st.textContent='◌ 기존 눈썹을 먼저 찾는 중… (처음 한 번만 걸립니다)';
+    await window.suriExistingLayerEditor.begin();
+    if(window.suriExistingLayerEditor.hasSeparation()){await window.suriExistingLayerEditor.erase(mask);clearMask();maskUndo=[];}
+    else{var ns=document.getElementById('automaticStatus');st.textContent=(ns&&ns.textContent)||'기존 눈썹을 찾지 못했어요. 선명한 사진으로 다시 시도해 주세요.';}
+   }catch(e){console.error(e);st.textContent='기존 눈썹 분리 실패: '+(e&&e.message?e.message:String(e));}
+   finally{st.dataset.running='0';}
+   return;
+  }
   if(st.dataset.running==='1')return;
   if(!window.suriLamaInpaint){st.textContent='경량 AI 코드 연결 실패';return}
   fit(result);
@@ -3041,3 +3067,17 @@ html body #build-badge-v5{top:auto!important;bottom:calc(env(safe-area-inset-bot
   window.suriBrowPlacement=wrap;
 })();
 </script>
+<style id="header-order-v214">
+/* v20.14 ── 상단 헤더 순서: [홈][카메라][사진] ··· [?][상담 확정][저장]
+ * ?와 상담 확정은 서로 다른 스크립트가 #save 옆에 끼워 넣어 순서가 흔들린다.
+ * flex order로 화면 순서를 고정하고, 오른쪽 묶음의 첫 버튼이 남는 공간을 밀어낸다. */
+header>#suriCoachHelp{order:4!important;margin-left:auto!important;margin-right:0!important;flex:0 0 auto!important}
+header>#suriConsultConfirm{order:5!important;flex:0 0 auto!important}
+header>#suriCoachHelp~#suriConsultConfirm{margin-left:0!important}
+header>#save{order:6!important;flex:0 0 auto!important}
+header>#suriConsultConfirm~#save{margin-left:0!important}
+header>#home{order:1!important}header>#cam{order:2!important}header>#gallery{order:3!important}
+/* 320px대에서도 [사진]과 [?] 사이 빈 공간이 남도록 간격만 살짝 줄인다 */
+@media (max-width:350px){header{gap:6px!important}header>#suriConsultConfirm{padding:0 9px!important}}
+</style>
+</body></html>

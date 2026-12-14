@@ -174,7 +174,10 @@
       restart();
     });
     var save = doc.getElementById('save');
-    if (save && save.parentNode === head) head.insertBefore(helpBtn, save.nextSibling);
+    var consult = doc.getElementById('suriConsultConfirm');
+    /* v20.14 ── 헤더 순서: [?] [상담 확정] [저장] */
+    if (consult && consult.parentNode === head) head.insertBefore(helpBtn, consult);
+    else if (save && save.parentNode === head) head.insertBefore(helpBtn, save);
     else head.appendChild(helpBtn);
   }
 

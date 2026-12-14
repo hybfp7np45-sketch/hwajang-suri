@@ -332,14 +332,49 @@
   }
 
   /* ---------------------------------------------------------------- warp */
-  function buildWarpFn(art, srcPts, curPts) {
-    const A = art.ink.w / Math.max(1e-6, art.ink.h);      // 가로세로 비 보정
-    const toL = (p) => [(p[0] - 0.5) * A, p[1] - 0.5];
-    const f = makeTPS(srcPts.map(toL), curPts.map(toL));
-    if (!f) return null;
-    return (nx, ny) => {
-      const [u, v] = f((nx - 0.5) * A, ny - 0.5);
-      return [u / A + 0.5, v + 0.5];
+  /* v20.14 ── 잡은 선만 움직이는 국소 변형.
+   * 예전 TPS는 눈썹 전체를 하나의 곡면으로 휘게 해서, 아랫선 점을 끌어도
+   * 윗선이 조금 따라 움직였다. 이제는 조절점마다 '자기 주변에서만 부드럽게
+   * 0으로 줄어드는' 변위를 더한다. 지지 반경 밖의 변위는 정확히 0이라
+   * 맞은편 선(윗선↔아랫선)은 전혀 움직이지 않는다.
+   * 가로 방향은 더 넓게 잡아, 한 점을 끌어도 그 선을 따라 자연스럽게 휜다. */
+  const WARP_SUPPORT = 0.46;   // 눈썹 높이 기준 반경
+  const WARP_HSCALE = 0.55;    // 가로 거리 축소(선을 따라 부드럽게)
+  function buildField(art, srcPts, curPts) {
+    const A = art.ink.w / Math.max(1e-6, art.ink.h);
+    const n = Math.min(srcPts.length, curPts.length);
+    const sx = new Float64Array(n), sy = new Float64Array(n);
+    const dx = new Float64Array(n), dy = new Float64Array(n);
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      sx[i] = (srcPts[i][0] - 0.5) * A; sy[i] = srcPts[i][1] - 0.5;
+      dx[i] = (curPts[i][0] - srcPts[i][0]) * A; dy[i] = curPts[i][1] - srcPts[i][1];
+      if (Math.abs(dx[i]) > 1e-6 || Math.abs(dy[i]) > 1e-6) moved = true;
+    }
+    if (!moved) return null;
+    const R2 = WARP_SUPPORT * WARP_SUPPORT;
+    const offset = (X, Y) => {
+      let ux = 0, uy = 0;
+      for (let i = 0; i < n; i++) {
+        const ax = (X - sx[i]) * WARP_HSCALE, ay = Y - sy[i];
+        const d2 = ax * ax + ay * ay;
+        if (d2 >= R2) continue;
+        const t = 1 - d2 / R2, k = t * t;
+        ux += dx[i] * k; uy += dy[i] * k;
+      }
+      return [ux, uy];
+    };
+    return {
+      forward: (X, Y) => { const [ux, uy] = offset(X, Y); return [X + ux, Y + uy]; },
+      // 변위가 작으므로 되짚어 넣는 반복으로 충분히 정확하다.
+      inverse: (X, Y) => {
+        let px = X, py = Y;
+        for (let it = 0; it < 4; it++) {
+          const [ux, uy] = offset(px, py);
+          px = X - ux; py = Y - uy;
+        }
+        return [px, py];
+      },
     };
   }
 
@@ -383,9 +418,14 @@
     const { ink, r, W, H } = art;
     const A = ink.w / Math.max(1e-6, ink.h);
     const toL = (p) => [(p[0] - 0.5) * A, p[1] - 0.5];
-    const warp = buildWarpFn(art, srcPts, curPts);        // 정방향: 원본 → 변형
-    const back = makeTPS(curPts.map(toL), srcPts.map(toL)); // 역방향: 변형 → 원본
-    if (!warp || !back) return;
+    const field = buildField(art, srcPts, curPts);
+    if (!field) return;
+    const warp = (nx, ny) => {                            // 정방향: 원본 → 변형
+      const [u, v] = field.forward((nx - 0.5) * A, ny - 0.5);
+      return [u / A + 0.5, v + 0.5];
+    };
+    const back = (lx, ly) => field.inverse(lx, ly);        // 역방향: 변형 → 원본
+    void toL;
     const X = (nx) => (ink.x0 + nx * ink.w + W / 2) * r;   // 눈썹 좌표 → 캔버스 px
     const Y = (ny) => (ink.y0 + ny * ink.h + H / 2) * r;
     const toNx = (px) => (px / r - W / 2 - ink.x0) / ink.w;
@@ -457,6 +497,51 @@
   /* --------------------------------------------------------- editing state */
   let editEl = null;
   let dragIndex = -1;
+  /* v20.14 ── 영역 조정 중의 되돌리기/다시 실행.
+   * 예전에는 플로팅 [되돌리기]가 레이어를 통째로 다시 만들어 조정 창이 닫혔다.
+   * 이제 조절점 위치만 이 스택에서 되돌리고, 창은 그대로 둔다. */
+  const areaPast = [];
+  const areaFuture = [];
+  function areaSnapshot(el) {
+    if (!el) return null;
+    return JSON.stringify({ pts: el.dataset.areaPts || '', rot: el.dataset.rot || '0' });
+  }
+  function pushAreaHistory(el) {
+    if (!el) return;
+    const snap = areaSnapshot(el);
+    if (areaPast.length && areaPast[areaPast.length - 1] === snap) return;
+    areaPast.push(snap);
+    if (areaPast.length > 60) areaPast.shift();
+    areaFuture.length = 0;
+  }
+  function applyAreaSnapshot(el, snap) {
+    if (!el || !snap) return false;
+    const st = JSON.parse(snap);
+    if (st.pts) el.dataset.areaPts = st.pts;
+    else delete el.dataset.areaPts;
+    if (st.rot !== undefined && el.dataset.rot !== st.rot) {
+      el.dataset.rot = st.rot;
+      el.style.transform = 'rotate(' + st.rot + 'deg)';
+    }
+    syncWarped(el); paintOutline(el); renderWarp(el);
+    return true;
+  }
+  function undoArea() {
+    const el = editEl;
+    if (!el || !areaPast.length) return false;
+    const current = areaSnapshot(el);
+    const snap = areaPast.pop();
+    if (current !== null && current === snap && areaPast.length) return undoArea();
+    areaFuture.push(current);
+    if (areaFuture.length > 60) areaFuture.shift();
+    return applyAreaSnapshot(el, snap);
+  }
+  function redoArea() {
+    const el = editEl;
+    if (!el || !areaFuture.length) return false;
+    areaPast.push(areaSnapshot(el));
+    return applyAreaSnapshot(el, areaFuture.pop());
+  }
   let rafId = 0;
   let lastZoom = 1;
   const world = () => doc.getElementById('world');
@@ -477,6 +562,15 @@
     if (!art) return [0.5, 0.5];
     const { ink, W, H } = art;
     return [(ink.x0 + p[0] * ink.w) / W, (ink.y0 + p[1] * ink.h) / H];
+  }
+
+  /* v20.14 ── 눈썹 그림은 반전(scaleX -1)해서 보이는데 점선·조절점은
+   * 반전 없이 그려져, 왼쪽 눈썹에서 외곽선이 오른쪽 모양으로 떠 있었다.
+   * 화면에 그릴 때만 x를 뒤집어 눈썹 그림과 정확히 겹치게 한다.
+   * (dataset.areaPts 자체는 눈썹 그림 좌표 그대로 둔다.) */
+  function viewFrac(el, p) {
+    const f = boxFrac(el, p);
+    return [el.dataset.flip === '1' ? 1 - f[0] : f[0], f[1]];
   }
 
   function clientToNorm(el, clientX, clientY) {
@@ -509,7 +603,7 @@
     const pts = parsePts(el.dataset.areaPts);
     if (!pts) return '';
     return pts.map((p) => {
-      const [fx, fy] = boxFrac(el, p);
+      const [fx, fy] = viewFrac(el, p);
       return (fx * 100).toFixed(3) + ',' + (fy * 100).toFixed(3);
     }).join(' ');
   }
@@ -521,7 +615,7 @@
     if (!pts) return;
     el.querySelectorAll('.area-handle').forEach((h) => {
       const i = +h.dataset.i;
-      const [fx, fy] = boxFrac(el, pts[i]);
+      const [fx, fy] = viewFrac(el, pts[i]);
       h.style.left = (fx * 100) + '%';
       h.style.top = (fy * 100) + '%';
     });
@@ -582,6 +676,7 @@
     if (!editEl) return;
     const pts = parsePts(editEl.dataset.areaPts);
     if (!pts) return;
+    pushAreaHistory(editEl);
     const p = clientToNorm(editEl, ev.clientX, ev.clientY);
     if (!p) return;
     dragIndex = i;
@@ -807,6 +902,7 @@
   function nudgeThickness(el, d) {
     const pts = parsePts(el.dataset.areaPts);
     if (!pts) return;
+    pushAreaHistory(el);
     // 위쪽 점은 위로, 아래쪽 점은 아래로 → 두께
     if (SCHEME === 'B') {
       [0, 1, 2, 3].forEach((i) => { pts[i][1] -= d; });
@@ -820,6 +916,7 @@
   }
 
   function rotateBy(el, deg) {
+    pushAreaHistory(el);
     const rot = num(el.dataset.rot, 0) + deg;
     el.dataset.rot = String(Math.round(rot * 10) / 10);
     el.style.transform = 'rotate(' + (Math.round(rot * 10) / 10) + 'deg)';
@@ -829,6 +926,7 @@
   function resetShape(el) {
     const src = parsePts(el.dataset.areaSrc);
     if (!src) return;
+    pushAreaHistory(el);
     el.dataset.areaPts = el.dataset.areaSrc;
     syncWarped(el);
     paintOutline(el);
@@ -855,6 +953,7 @@
       alert('눈썹 이미지를 읽지 못해 영역 조정을 열 수 없어요.');
       return;
     }
+    areaPast.length = 0; areaFuture.length = 0;
     buildOutline(el);
     syncWarped(el);
     renderWarp(el);
@@ -882,6 +981,7 @@
     }
     editEl = null;
     dragIndex = -1;
+    areaPast.length = 0; areaFuture.length = 0;
     hidePanel();
     updateToggle();
   }
@@ -1105,11 +1205,14 @@ body.v133-erasing .area-panel,.area-panel[hidden]{display:none!important}
       window.__areaV201ButtonObserver = areaButtonObserver;
     }
 
-    // 선택이 바뀌거나 다른 곳을 누르면 조정 모드 종료
+    // 선택이 바뀌거나 다른 곳을 누르면 조정 모드 종료.
+    // 사진 위 플로팅 줄(되돌리기·확대 초기화 등)과 상단 편집줄은 조정을 닫지 않는다.
     doc.addEventListener('pointerdown', (e) => {
       if (!editEl) return;
       const t = e.target;
-      if (t.closest && (t.closest('#areaAdjustPanelV201') || t.closest('#editbar') || t.closest('#areaAdjustV201'))) return;
+      if (t.closest && (t.closest('#areaAdjustPanelV201') || t.closest('#editbar') || t.closest('#areaAdjustV201')
+        || t.closest('#photoHistoryControls') || t.closest('#globalUndoV185') || t.closest('#globalRedo')
+        || t.closest('#zoomResetV203'))) return;
       // 조절점은 눈썹 박스 밖으로 살짝 나가 있을 수 있으므로 위치로 먼저 집는다
       const i = pickHandle(e.clientX, e.clientY);
       if (i >= 0 && !(t.closest && t.closest('.rh'))) {
@@ -1187,6 +1290,21 @@ body.v133-erasing .area-panel,.area-panel[hidden]{display:none!important}
     doc.addEventListener('pointerup', () => {
       if (!editEl) return;
       paintOutline(editEl);
+    }, true);
+
+    /* 영역 조정 중에는 [되돌리기]가 조절점 이동을 되돌리고 창을 닫지 않는다.
+       (레이어를 통째로 다시 만드는 전역 되돌리기는 조정 중에는 실행하지 않는다.) */
+    doc.addEventListener('click', (e) => {
+      if (!editEl) return;
+      const t = e.target;
+      if (!t.closest) return;
+      const undo = t.closest('#globalUndoV185');
+      const redo = t.closest('#globalRedo');
+      if (!undo && !redo) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      if (undo) undoArea(); else redoArea();
     }, true);
   }
 
