@@ -135,6 +135,9 @@
   '입술 전체': { en: 'Whole lip', ja: '唇全体', zh: '整个唇部' },
   '안쪽 비우고 바깥만': { en: 'Skip inner, outer only', ja: '内側を空けて外側のみ', zh: '空出内侧，只做外侧' },
   '똑 떨어짐': { en: 'Crisp', ja: 'くっきり', zh: '清晰' },
+  '아주 좁게': { en: 'Very narrow', ja: 'とても狭め', zh: '很窄' },
+  '조금 넓게': { en: 'A bit wide', ja: 'やや広め', zh: '稍宽' },
+  '아주 넓게': { en: 'Very wide', ja: 'とても広め', zh: '很宽' },
   '좁게': { en: 'Narrow', ja: '狭め', zh: '较窄' },
   '기본': { en: 'Default', ja: '標準', zh: '默认' },
   '넓게': { en: 'Wide', ja: '広め', zh: '较宽' },
@@ -162,10 +165,10 @@
   '포인트 그라데이션 단계를 바꿨어요.': { en: 'Point gradient changed.', ja: 'ポイントのグラデーションを変更しました。', zh: '已更改点缀渐变级别。' },
   '톤업 영역을 바꿨어요.': { en: 'Tone-up area changed.', ja: 'トーンアップの範囲を変更しました。', zh: '已更改提亮范围。' },
   '톤업 그라데이션 단계를 바꿨어요.': { en: 'Tone-up gradient changed.', ja: 'トーンアップのグラデーションを変更しました。', zh: '已更改提亮渐变级别。' },
-  '1은 입술 라인이 또렷하게 떨어지고, 5는 가장 넓게 부드럽게 번져요.': {
-    en: '1 gives a crisp lip line, 5 spreads the widest and softest.',
-    ja: '1は唇のラインがくっきり、5は最も広く柔らかく広がります。',
-    zh: '1 是清晰的唇线，5 扩散得最宽最柔和。'
+  '1은 입술 라인이 또렷하게 떨어지고, 8은 안쪽까지 은은하게 확 퍼져요.': {
+    en: '1 gives a crisp lip line; 8 spreads softly all the way inward.',
+    ja: '1は唇のラインがくっきり、8は内側まで柔らかく広がります。',
+    zh: '1 是清晰的唇线，8 会柔和地扩散到内侧。'
   },
   '양은 입술 안쪽에 차는 컬러의 정도, 그라데이션은 안쪽 경계가 번지는 넓이예요.': {
     en: 'Amount is how much color fills the inner lip; gradient is how far that inner edge fades.',
@@ -191,13 +194,30 @@
   '보이기': { en: 'shown', ja: '表示', zh: '显示' }
 });
 (window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
-  { re: /^레이어 (\d) · (톤업|베이스|포인트)$/, fn: function (m, l) {
+  { re: /^레이어 (\d+) · (톤업|베이스|포인트)$/, fn: function (m, l) {
       var kind = { '톤업': 'Tone-up', '베이스': 'Base', '포인트': 'Point' };
       var jak = { '톤업': 'トーンアップ', '베이스': 'ベース', '포인트': 'ポイント' };
       var zhk = { '톤업': '提亮', '베이스': '底色', '포인트': '点缀' };
       if (l === 'ja') return 'レイヤー ' + m[1] + ' · ' + jak[m[2]];
       if (l === 'zh') return '图层 ' + m[1] + ' · ' + zhk[m[2]];
       return 'Layer ' + m[1] + ' · ' + kind[m[2]];
+    } },
+  { re: /^레이어 (\d+) · (톤업|베이스|포인트) · (.+?) \((.+)\)$/, fn: function (m, l) {
+      var kind = { '톤업': 'Tone-up', '베이스': 'Base', '포인트': 'Point' };
+      var jak = { '톤업': 'トーンアップ', '베이스': 'ベース', '포인트': 'ポイント' };
+      var zhk = { '톤업': '提亮', '베이스': '底色', '포인트': '点缀' };
+      var name = m[4] + ' (' + m[3] + ')';
+      if (l === 'ja') return 'レイヤー ' + m[1] + ' · ' + jak[m[2]] + ' · ' + name;
+      if (l === 'zh') return '图层 ' + m[1] + ' · ' + zhk[m[2]] + ' · ' + name;
+      return 'Layer ' + m[1] + ' · ' + kind[m[2]] + ' · ' + name;
+    } },
+  { re: /^레이어 (\d+) · (톤업|베이스|포인트) · (.+)$/, fn: function (m, l) {
+      var kind = { '톤업': 'Tone-up', '베이스': 'Base', '포인트': 'Point' };
+      var jak = { '톤업': 'トーンアップ', '베이스': 'ベース', '포인트': 'ポイント' };
+      var zhk = { '톤업': '提亮', '베이스': '底色', '포인트': '点缀' };
+      if (l === 'ja') return 'レイヤー ' + m[1] + ' · ' + jak[m[2]] + ' · ' + m[3];
+      if (l === 'zh') return '图层 ' + m[1] + ' · ' + zhk[m[2]] + ' · ' + m[3];
+      return 'Layer ' + m[1] + ' · ' + kind[m[2]] + ' · ' + m[3];
     } }
 ]);
 
@@ -248,3 +268,22 @@
       return m[1].replace(/직접 페인팅 (\d+)/, 'Direct paint $1') + ' layer deleted.';
     } }
 ]);
+
+/* 컬러 레이어 누적 · 삭제 · 앞으로/뒤로 */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '컬러 레이어를 추가했어요 · 레이어 창에서 색과 삭제를 관리할 수 있어요.': {
+    en: 'Color layer added · manage its color and delete it in the layer window.',
+    ja: 'カラーレイヤーを追加しました・レイヤー画面で色と削除を管理できます。',
+    zh: '已添加颜色图层 · 可在图层窗口中管理颜色和删除。'
+  },
+  '컬러 레이어 색을 바꿨어요.': { en: 'Layer color changed.', ja: 'レイヤーの色を変更しました。', zh: '已更改图层颜色。' },
+  '레이어를 지웠어요.': { en: 'Layer deleted.', ja: 'レイヤーを削除しました。', zh: '已删除图层。' },
+  '아직 컬러 레이어가 없어요 · 위에서 컬러를 눌러 주세요.': {
+    en: 'No color layers yet · tap a color above.',
+    ja: 'まだカラーレイヤーがありません・上からカラーを押してください。',
+    zh: '还没有颜色图层 · 请在上方选择颜色。'
+  },
+  '다시 실행': { en: 'Redo', ja: 'やり直す', zh: '重做' },
+  '되돌리기': { en: 'Undo', ja: '元に戻す', zh: '撤销' },
+  '확대·이동을 처음 상태로': { en: 'Reset zoom and pan', ja: '拡大・移動を初期状態に', zh: '重置缩放和移动' }
+});

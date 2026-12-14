@@ -1,14 +1,18 @@
-/* v1 ── 입술 화면 사진 위 플로팅 줄 [확대 초기화] [되돌리기] [원본 비교]
+/* v2 ── 입술 화면 사진 위 플로팅 줄 [확대 초기화] [↶] [↷] [원본 비교]
+ * 눈썹 화면(20-7)과 같은 앞/뒤 화살표 아이콘을 쓴다: 되돌리기 ↶ · 다시 실행 ↷.
  * 눈썹 화면은 창(시트)이 아래에서 올라와 줄이 사진 위쪽에 떠 있고,
  * 입술 화면은 탭·컬러 창이 위에서 내려오므로 이 줄은 창 바로 아래 오른쪽에 붙는다.
  * 컬러 창이 열리고 닫히면 위치가 따라 움직이고, 라이트/다크 모두 같은 모양이다. */
 (function () {
   'use strict';
-  if (window.__suriLipPhotoControlsV1) return;
-  window.__suriLipPhotoControlsV1 = 1;
+  if (window.__suriLipPhotoControlsV2) return;
+  window.__suriLipPhotoControlsV2 = 1;
 
   var doc = document;
-  var row, zoomBtn;
+  var row, zoomBtn, undoBtn, redoBtn, compareBtn;
+
+  /* 눈썹 화면(20-7)의 되돌리기 화살표와 같은 모양. 다시 실행은 좌우로 뒤집어 쓴다. */
+  var HISTORY_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16.7 19.2 A8.45 8.45 0 1 0 8.3 19.7 M3.5 19.5 L8.3 19.7 L7.8 14.9"/></svg>';
 
   var CSS = [
     '#lipPhotoControls{position:absolute;right:8px;top:8px;z-index:6;display:flex;align-items:center;gap:6px;pointer-events:none;transition:top .12s ease}',
@@ -17,6 +21,10 @@
     '#lipPhotoControls>button:active{background:#fdeaf3}',
     '#lipPhotoControls>#lipCompare[aria-pressed="true"]{background:#f9dce8;border-color:#efc3d6}',
     '#lipPhotoControls>button:disabled{opacity:.45}',
+    /* 되돌리기·다시 실행은 글자 없이 화살표만: 동그란 작은 버튼 */
+    '#lipPhotoControls>#lipGlobalUndo,#lipPhotoControls>#lipGlobalRedo{min-width:28px!important;padding:0 6px!important}',
+    '#lipPhotoControls>#lipGlobalUndo svg,#lipPhotoControls>#lipGlobalRedo svg{width:15px!important;height:15px!important;display:block!important}',
+    '#lipPhotoControls>#lipGlobalRedo svg{transform:scaleX(-1)}',
     /* 헤더 [?] — 코치마크 CSS의 margin:0!important 를 이기고 오른쪽 묶음을 오른쪽으로 민다 */
     'html main.app>header>#suriCoachHelp{margin-left:auto!important;margin-right:0!important}',
     /* 320px대: 왼쪽 세 버튼과 ?·상담 확정·저장 사이에 빈 공간이 남도록 조금씩 줄인다 */
@@ -25,7 +33,7 @@
     'html.suri-theme-dark #lipPhotoControls>button:active{background:#2A2A2E}',
     'html.suri-theme-dark #lipPhotoControls>#lipCompare[aria-pressed="true"]{background:#3A2833;border-color:rgba(240,120,165,.45);color:#F2C9DB}',
     /* 경계 조정·지우기 중에는 이 줄을 쓰지 않는다 */
-    '.app.boundary-edit #lipPhotoControls>#lipCompare,.app.boundary-edit #lipPhotoControls>#lipZoomReset{display:none!important}',
+    '.app.boundary-edit #lipPhotoControls>#lipCompare,.app.boundary-edit #lipPhotoControls>#lipZoomReset,.app.boundary-edit #lipPhotoControls>#lipGlobalUndo,.app.boundary-edit #lipPhotoControls>#lipGlobalRedo{display:none!important}',
     '.app.lip-erasing #lipPhotoControls{display:none!important}'
   ].join('\n');
 
@@ -99,6 +107,15 @@
     row.hidden = !any;
   }
 
+  /* 되돌리기 버튼은 HTML 버튼을 그대로 쓰되, 예전 캐시(글자 '되돌리기')여도 화살표로 바꾼다 */
+  function asIcon(btn, label) {
+    if (!btn) return;
+    btn.innerHTML = HISTORY_ARROW;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    btn.classList.add('icon');
+  }
+
   function build() {
     var stage = stageEl();
     if (!stage || doc.getElementById('lipPhotoControls')) return;
@@ -122,17 +139,33 @@
     });
 
     row.appendChild(zoomBtn);
-    var undo = doc.getElementById('lipGlobalUndo');
-    var compare = doc.getElementById('lipCompare');
-    if (undo) row.appendChild(undo);
-    if (compare) row.appendChild(compare);
+    undoBtn = doc.getElementById('lipGlobalUndo');
+    redoBtn = doc.getElementById('lipGlobalRedo');
+    compareBtn = doc.getElementById('lipCompare');
+    asIcon(undoBtn, '되돌리기');
+    if (!redoBtn) {
+      /* 아주 예전 캐시 페이지만 다시 실행 버튼을 여기서 만들어 준다 */
+      redoBtn = doc.createElement('button');
+      redoBtn.type = 'button';
+      redoBtn.id = 'lipGlobalRedo';
+      redoBtn.hidden = true;
+      redoBtn.disabled = true;
+      redoBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        try { if (typeof window.lipRedoLipWork === 'function') window.lipRedoLipWork(); } catch (_) {}
+      });
+    }
+    asIcon(redoBtn, '다시 실행');
+    if (undoBtn) row.appendChild(undoBtn);
+    if (redoBtn) row.appendChild(redoBtn);
+    if (compareBtn) row.appendChild(compareBtn);
     stage.appendChild(row);
     row.hidden = true;
 
     /* 버튼 숨김 상태(사진 없음·되돌릴 작업 없음)가 바뀌면 줄도 따라 숨고 보인다 */
     if ('MutationObserver' in window) {
       var mo = new MutationObserver(function () { syncVisible(); place(); });
-      [zoomBtn, undo, compare].forEach(function (b) { if (b) mo.observe(b, { attributes: true, attributeFilter: ['hidden'] }); });
+      [zoomBtn, undoBtn, redoBtn, compareBtn].forEach(function (b) { if (b) mo.observe(b, { attributes: true, attributeFilter: ['hidden', 'disabled'] }); });
       var photo = doc.getElementById('photo');
       if (photo) mo.observe(photo, { attributes: true, attributeFilter: ['src', 'style'] });
       var cp = doc.getElementById('color-panel');

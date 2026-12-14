@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>입술 화면 390×844 검증</title>
+<style>html,body{margin:0;background:#1b1b1f;color:#ccc;font:12px/1.4 -apple-system,sans-serif}#wrap{display:flex;gap:12px;padding:10px;align-items:flex-start}iframe{border:0;background:#fff;width:390px;height:844px;flex:0 0 auto}</style>
+</head><body>
+<div id="wrap"></div>
+<script>
+var HOST='https://hybfp7np45-sketch.github.io/hwajang-suri/general-assets/';
+function mount(dir,id){
+  var base=HOST+dir+'/';
+  return fetch(base+'index.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
+    var hook='<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message||"")+" @"+String(e.filename||"")+":"+e.lineno)});var __ce=console.error;console.error=function(){window.__errs.push([].slice.call(arguments).join(" "));__ce.apply(console,arguments)};<'+'/script>';
+    html=html.replace('<head>','<head><base href="'+base+'">'+hook);
+    var f=document.createElement('iframe');f.id=id;f.name=id;
+    document.getElementById('wrap').appendChild(f);
+    var d=f.contentDocument;d.open();d.write(html);d.close();
+    return {id:id,frames:f.contentWindow};
+  });
+}
+window.__verifyMount=(async function(){
+  var out=[];
+  out.push(await mount('lips-ai-precision','light'));
+  out.push(await mount('lips-ai-precision-dark','dark'));
+  window.__frames={light:document.getElementById('light').contentWindow,dark:document.getElementById('dark').contentWindow};
+  return 'mounted';
+})();
+</script>
+</body></html>

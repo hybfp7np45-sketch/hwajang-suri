@@ -19,6 +19,11 @@
     ja: '好みのリップカラーを押して、施術後の仕上がりを比べてみてください',
     zh: '点击想要的唇色，对比施术后的效果'
   },
+  '💡 탭을 길게 누르면 세부 그라데이션 옵션이 열려요': {
+    en: '💡 Long-press a tab to open the detailed gradient options',
+    ja: '💡 タブを長押しすると、細かいグラデーション設定が開きます',
+    zh: '💡 长按标签可打开详细的渐变选项'
+  },
   '진하기로 농도를 맞추고, 입술 영역을 다듬어 보세요': {
     en: 'Set the intensity, then refine the lip area',
     ja: '濃さで濃淡を調整し、唇の範囲を整えてください',

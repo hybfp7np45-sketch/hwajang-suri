@@ -8,8 +8,8 @@
  * '건너뛰기'·마지막 '확인' 뒤에도 헤더 오른쪽 ? 버튼으로 언제든 다시 볼 수 있다. */
 (function () {
   'use strict';
-  if (window.__suriLipCoachV2) return;
-  window.__suriLipCoachV2 = 1;
+  if (window.__suriLipCoachV3) return;
+  window.__suriLipCoachV3 = 1;
 
   var KEY = 'suri.L1.lipCoach.v3';
   var PALETTE_KEY = 'suri.L1.myPalette.v1';
@@ -24,6 +24,7 @@
     one: '먼저 내가 쓰는 색소로 내 팔레트를 만들어 주세요',
     two: '여기를 눌러 사진을 불러오세요',
     three: '원하는 입술 컬러를 눌러 시술 후 느낌을 비교해 보세요',
+    tipThree: '💡 탭을 길게 누르면 세부 그라데이션 옵션이 열려요',
     four: '진하기로 농도를 맞추고, 입술 영역을 다듬어 보세요',
     five: '상담 확정을 누르면 오늘 시술 내용이 기록지로 저장돼요',
     skip: '건너뛰기',
@@ -36,7 +37,7 @@
     try { return (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(k) : k; } catch (e) { return k; }
   }
 
-  var el, ring, bubble, textEl, skipBtn, nextBtn, dotsBox, helpBtn;
+  var el, ring, bubble, textEl, hintEl, skipBtn, nextBtn, dotsBox, helpBtn;
   var step = 0, visible = false, ticker = 0, booted = false;
 
   function rectOf(sel) {
@@ -122,7 +123,7 @@
   var STEPS = {
     1: { key: 'one', target: function () { return rectOf('#openPalette') || rectOf('.palette-tools'); }, above: true, confirm: false, next: true },
     2: { key: 'two', target: function () { return unionOf('#camera,#upload'); }, keepBelow: TOP_CLEAR, confirm: false, next: false },
-    3: { key: 'three', target: function () { return colorPanelOpen() ? rectOf('#colors') : rectOf('.tabs'); }, padBottom: -6, radius: 20, keepBelow: TOP_CLEAR, confirm: false, next: true },
+    3: { key: 'three', hint: 'tipThree', target: function () { return colorPanelOpen() ? rectOf('#colors') : rectOf('.tabs'); }, padBottom: -6, radius: 20, keepBelow: TOP_CLEAR, confirm: false, next: true },
     4: { key: 'four', target: function () { return rectOf('#boundaryToggle') || rectOf('#boundaryTools'); }, above: true, padBottom: -4, clear: ['#lipDetection'], confirm: false, next: true },
     5: { key: 'five', target: function () { var b = consultButton(); return b ? b.getBoundingClientRect() : null; }, keepBelow: TOP_CLEAR, confirm: true, next: false }
   };
@@ -143,6 +144,9 @@
     '#suriCoach .sc-bubble[data-arrow="up"]:before{top:-5px;box-shadow:-1px -1px 0 rgba(0,0,0,.05)}',
     '#suriCoach .sc-bubble[data-arrow="down"]:before{bottom:-5px;box-shadow:1px 1px 0 rgba(0,0,0,.05)}',
     '#suriCoach .sc-text{margin:0;font-size:12.5px;line-height:1.5;letter-spacing:-.2px;word-break:keep-all;padding-right:2px}',
+    '#suriCoach .sc-hint{margin:4px 0 0;font-size:11.5px;line-height:1.45;letter-spacing:-.2px;word-break:keep-all;color:#b06a86}',
+    '#suriCoach .sc-hint[hidden]{display:none!important}',
+    'html.suri-theme-dark #suriCoach .sc-hint{color:#E6A8C2}',
     '#suriCoach .sc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}',
     '#suriCoach .sc-dots{display:flex;gap:4px;align-items:center}',
     '#suriCoach .sc-dots i{width:5px;height:5px;border-radius:50%;background:#eed7e0;display:block}',
@@ -207,11 +211,12 @@
     bubble = doc.createElement('div');
     bubble.className = 'sc-bubble';
     bubble.setAttribute('role', 'status');
-    bubble.innerHTML = '<p class="sc-text"></p><div class="sc-foot"><span class="sc-dots"><i></i><i></i><i></i><i></i><i></i></span><span class="sc-actions"><button type="button" class="sc-btn sc-skip"></button><button type="button" class="sc-btn sc-next" hidden></button></span></div>';
+    bubble.innerHTML = '<p class="sc-text"></p><p class="sc-hint" hidden></p><div class="sc-foot"><span class="sc-dots"><i></i><i></i><i></i><i></i><i></i></span><span class="sc-actions"><button type="button" class="sc-btn sc-skip"></button><button type="button" class="sc-btn sc-next" hidden></button></span></div>';
     el.appendChild(ring);
     el.appendChild(bubble);
     doc.body.appendChild(el);
     textEl = bubble.querySelector('.sc-text');
+    hintEl = bubble.querySelector('.sc-hint');
     dotsBox = bubble.querySelector('.sc-dots');
     skipBtn = bubble.querySelector('.sc-skip');
     nextBtn = bubble.querySelector('.sc-next');
@@ -299,6 +304,8 @@
     var s = STEPS[step];
     if (!s) return;
     textEl.textContent = t(KO[s.key]);
+    var hintText = s.hint ? t(KO[s.hint]) : '';
+    if (hintEl) { hintEl.textContent = hintText; hintEl.hidden = !hintText; }
     nextBtn.hidden = !(s.confirm || s.next);
     nextBtn.textContent = t(s.confirm ? KO.ok : KO.next);
     var dots = dotsBox.children;
