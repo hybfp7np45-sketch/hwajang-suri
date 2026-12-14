@@ -105,3 +105,98 @@
       return 'Mix ' + m[1] + ' · ' + m[2];
     } }
 ]);
+
+/* B(도구 버튼·레이어 창) + A(탭 길게 누르기 옵션) */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '레이어': { en: 'Layers', ja: 'レイヤー', zh: '图层' },
+  '레이어 닫기 ▴': { en: 'Close layers ▴', ja: 'レイヤーを閉じる ▴', zh: '关闭图层 ▴' },
+  '위에 있는 레이어가 앞에 보여요 · 끌어서 순서 변경': {
+    en: 'The top layer shows in front · drag to reorder',
+    ja: '上のレイヤーが前に表示されます・ドラッグで順序変更',
+    zh: '上方图层显示在前 · 拖动可调整顺序'
+  },
+  '원본 사진 · 배경': { en: 'Original photo · background', ja: '元の写真・背景', zh: '原始照片 · 背景' },
+  '보임': { en: 'Shown', ja: '表示', zh: '显示' },
+  '숨김': { en: 'Hidden', ja: '非表示', zh: '隐藏' },
+  '맨 위': { en: 'Top', ja: '最上部', zh: '最上' },
+  '한 단계 위': { en: 'Up one', ja: '1つ上へ', zh: '上移一层' },
+  '한 단계 아래': { en: 'Down one', ja: '1つ下へ', zh: '下移一层' },
+  '맨 아래': { en: 'Bottom', ja: '最下部', zh: '最下' },
+  '베이스 옵션': { en: 'Base options', ja: 'ベースの設定', zh: '底色设置' },
+  '포인트 옵션': { en: 'Point options', ja: 'ポイントの設定', zh: '点缀设置' },
+  '톤업 옵션': { en: 'Tone-up options', ja: 'トーンアップの設定', zh: '提亮设置' },
+  '테두리 그라데이션': { en: 'Edge gradient', ja: '縁のグラデーション', zh: '边缘渐变' },
+  '안쪽 포인트 양': { en: 'Inner point amount', ja: '内側ポイントの量', zh: '内侧点缀量' },
+  '포인트 그라데이션': { en: 'Point gradient', ja: 'ポイントのグラデーション', zh: '点缀渐变' },
+  '영역': { en: 'Area', ja: '範囲', zh: '范围' },
+  '그라데이션': { en: 'Gradient', ja: 'グラデーション', zh: '渐变' },
+  '전체': { en: 'Whole lip', ja: '全体', zh: '整体' },
+  '포인트 뺀 버깔만': { en: 'Outer only', ja: 'ポイント以外の外側のみ', zh: '外侧（去点缀）' },
+  '입술 전체': { en: 'Whole lip', ja: '唇全体', zh: '整个唇部' },
+  '안쪽 비우고 바깥만': { en: 'Skip inner, outer only', ja: '内側を空けて外側のみ', zh: '空出内侧，只做外侧' },
+  '똑 떨어짐': { en: 'Crisp', ja: 'くっきり', zh: '清晰' },
+  '좁게': { en: 'Narrow', ja: '狭め', zh: '较窄' },
+  '기본': { en: 'Default', ja: '標準', zh: '默认' },
+  '넓게': { en: 'Wide', ja: '広め', zh: '较宽' },
+  '가장 넓게': { en: 'Widest', ja: '最も広く', zh: '最宽' },
+  '적게': { en: 'Less', ja: '少なめ', zh: '较少' },
+  '조금': { en: 'A little', ja: 'やや', zh: '稍少' },
+  '많이': { en: 'More', ja: '多め', zh: '较多' },
+  '가장 많이': { en: 'Most', ja: '最も多く', zh: '最多' },
+  '닫기': { en: 'Close', ja: '閉じる', zh: '关闭' },
+  '먼저 입술 영역을 인식해 주세요.': { en: 'Recognize the lip area first.', ja: '先に唇エリアを認識してください。', zh: '请先识别唇部区域。' },
+  '레이어를 숨겼어요.': { en: 'Layer hidden.', ja: 'レイヤーを非表示にしました。', zh: '已隐藏图层。' },
+  '레이어를 표시했어요.': { en: 'Layer shown.', ja: 'レイヤーを表示しました。', zh: '已显示图层。' },
+  '레이어 순서를 바꿨어요 · 위에 있는 레이어가 나중에 그려져요.': {
+    en: 'Layer order changed · the top layer is drawn last.',
+    ja: 'レイヤー順を変更しました・上のレイヤーほど後に描かれます。',
+    zh: '已调整图层顺序 · 上方图层最后绘制。'
+  },
+  '레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.': {
+    en: 'All layers are hidden · turn a layer back on in the layer window.',
+    ja: 'レイヤーが非表示です・レイヤー画面で表示をオンにしてください。',
+    zh: '图层处于隐藏状态 · 请在图层窗口中开启显示。'
+  },
+  '베이스 테두리 단계를 바꿨어요.': { en: 'Base edge step changed.', ja: 'ベースの縁の段階を変更しました。', zh: '已更改底色边缘级别。' },
+  '포인트 양 단계를 바꿨어요.': { en: 'Point amount changed.', ja: 'ポイントの量を変更しました。', zh: '已更改点缀量级别。' },
+  '포인트 그라데이션 단계를 바꿨어요.': { en: 'Point gradient changed.', ja: 'ポイントのグラデーションを変更しました。', zh: '已更改点缀渐变级别。' },
+  '톤업 영역을 바꿨어요.': { en: 'Tone-up area changed.', ja: 'トーンアップの範囲を変更しました。', zh: '已更改提亮范围。' },
+  '톤업 그라데이션 단계를 바꿨어요.': { en: 'Tone-up gradient changed.', ja: 'トーンアップのグラデーションを変更しました。', zh: '已更改提亮渐变级别。' },
+  '1은 입술 라인이 또렷하게 떨어지고, 5는 가장 넓게 부드럽게 번져요.': {
+    en: '1 gives a crisp lip line, 5 spreads the widest and softest.',
+    ja: '1は唇のラインがくっきり、5は最も広く柔らかく広がります。',
+    zh: '1 是清晰的唇线，5 扩散得最宽最柔和。'
+  },
+  '양은 입술 안쪽에 차는 컬러의 정도, 그라데이션은 안쪽 경계가 번지는 넓이예요.': {
+    en: 'Amount is how much color fills the inner lip; gradient is how far that inner edge fades.',
+    ja: '量は唇の内側に満ちる色の程度、グラデーションは内側の境目がにじむ広さです。',
+    zh: '量是唇内侧填充颜色的程度，渐变是内侧边界晕开的宽度。'
+  },
+  '포인트 뺀 버깔만은 안쪽 포인트 자리를 비우고 바깥만 톤업해요. 경계는 딱 끊기지 않고 부드럽게 이어져요.': {
+    en: 'Outer only leaves the inner point area empty and tone-ups the outer part, with a soft boundary.',
+    ja: 'ポイント以外の外側のみは内側を空けて外側だけトーンアップします。境目は柔らかく繋がります。',
+    zh: '外侧（去点缀）会空出内侧点缀的位置，只提亮外侧，边界柔和衔接。'
+  }
+});
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^(\d)단계 · 현재$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + '段階 · 現在';
+      if (l === 'zh') return '第' + m[1] + '级 · 当前';
+      return 'Step ' + m[1] + ' · current';
+    } }
+]);
+
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '숨기기': { en: 'hidden', ja: '非表示', zh: '隐藏' },
+  '보이기': { en: 'shown', ja: '表示', zh: '显示' }
+});
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^레이어 (\d) · (톤업|베이스|포인트)$/, fn: function (m, l) {
+      var kind = { '톤업': 'Tone-up', '베이스': 'Base', '포인트': 'Point' };
+      var jak = { '톤업': 'トーンアップ', '베이스': 'ベース', '포인트': 'ポイント' };
+      var zhk = { '톤업': '提亮', '베이스': '底色', '포인트': '点缀' };
+      if (l === 'ja') return 'レイヤー ' + m[1] + ' · ' + jak[m[2]];
+      if (l === 'zh') return '图层 ' + m[1] + ' · ' + zhk[m[2]];
+      return 'Layer ' + m[1] + ' · ' + kind[m[2]];
+    } }
+]);

@@ -127,7 +127,8 @@ header{order:0;flex-shrink:0}
 #blendComplete:disabled{opacity:.4;cursor:default}
 
 #manualLip{display:none!important}
-.boundary-tools{justify-content:space-between;gap:8px;padding:0 14px}
+.boundary-tools{justify-content:space-between;gap:5px;padding:0 26px}
+.boundary-tools .bt-group{display:flex;align-items:center;gap:5px;min-width:0}
 #lipErasePanel{position:fixed;left:8px;right:8px;bottom:calc(46px + env(safe-area-inset-bottom));flex:none;background:#fff;border:1px solid #efd9e3;border-radius:15px;padding:10px;margin:0;color:#ad6c89;z-index:8}
 #lipErasePreview{height:56px;display:grid;place-items:center;background:#fff9fc;border-radius:10px;margin-bottom:4px}
 #lipEraseDot{border-radius:50%;flex-shrink:0}
@@ -147,7 +148,41 @@ header{order:0;flex-shrink:0}
 .app.lip-erasing #lipBoundary{pointer-events:none!important}
 .app.lip-erasing .stage{touch-action:none}
 /* Match the two lip tools and keep brush controls above the mouth. */
-.boundary-tools #boundaryToggle,.boundary-tools #lipEraseToggle{box-sizing:border-box;width:110px;height:32px;padding:8px 10px;font-size:10px;line-height:14px;border:1px solid #e6c4d2;border-radius:15px;background:#fffefa;color:#bf7190;font-weight:400;white-space:nowrap}
+.boundary-tools #boundaryToggle,.boundary-tools #lipEraseToggle,.boundary-tools #lipLayerToggle{box-sizing:border-box;width:auto;height:26px;padding:0 9px;border:1px solid #efd2de;border-radius:13px;background:#fff2f7;color:#cb83a1;font-size:11px;font-weight:700;line-height:24px;white-space:nowrap}
+.boundary-tools #lipLayerToggle{flex:0 0 auto}
+.boundary-tools #lipLayerToggle[aria-pressed=true]{background:#fbe2ed;border-color:#de9cb8}
+.app.boundary-edit #lipLayerToggle{display:none!important}
+/* Lip layer window: the brow layer window (20-7) items and moves, on the lip layers. */
+#lipLayers{position:absolute;left:8px;right:8px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:9;background-color:#fff;background-color:#ffffffeb;border:1px solid #f0e3e8;border-radius:12px;padding:6px;display:none;box-shadow:0 3px 12px #0002;max-height:min(340px,calc(100dvh - 214px));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#lipLayers.show{display:grid;gap:4px}
+#lipLayers .layerclose{position:sticky;top:0;z-index:6;width:100%;height:30px;border:1px solid #ead8de;border-radius:8px;background:#fdf3f6;color:#b23a63;font-size:12px;font-weight:700}
+#lipLayers .layer-hint{font-size:10px;color:#777;text-align:center;padding:2px 0;line-height:1.35}
+#lipLayers .layerrow{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:34px;padding:0 6px 0 10px;border:1px solid #ead8de;border-radius:10px;background:#fff;color:#5d4a52;font-size:12px;text-align:left;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#lipLayers .layerrow.on{border-color:#dc6d90;background:#fff0f5}
+#lipLayers .layerrow.off{background:#faf6f8;color:#a89aa1}
+#lipLayers .layerrow.off .layer-name{text-decoration:line-through}
+#lipLayers .layerrow.dragging{opacity:.5}
+#lipLayers .layerrow.skin{border-style:dashed;background:#fff9fb;color:#9a8b92;cursor:default}
+#lipLayers .layer-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+#lipLayers .eye{flex:0 0 auto;width:44px;height:26px;border:1px solid #ead8de;border-radius:9px;background:#fff;color:#b1436c;font-size:10px;font-weight:700;line-height:1;padding:0}
+#lipLayers .eye[aria-pressed=false]{color:#b3a3ab;background:#f7f1f4}
+#lipLayers .layer-controls{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#fff;padding:5px 0 0}
+#lipLayers .layer-controls button{min-width:0;height:42px;padding:2px;border:1px solid #ead8de;border-radius:10px;background:#fff;color:#4caedc;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#lipLayers .layer-controls small{font-size:8px;line-height:10px;color:#777}
+/* Long-press tab sheet: base edge / point amount+g gradient / tone area+g gradient */
+#lipStepSheet{position:fixed;left:0;right:0;bottom:0;z-index:70;width:min(100%,560px);margin:0 auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px #00000022;padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:9px;max-height:74dvh;overflow-y:auto}
+#lipStepSheet .sheet-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lipStepSheet .sheet-top strong{font-size:15px;color:#493a41;letter-spacing:-.3px}
+#lipStepSheet .sheet-close{height:28px;padding:0 12px;border:1px solid #efd2de;border-radius:14px;background:#fff2f7;color:#cb83a1;font-size:11px;font-weight:700}
+#lipStepSheet .opt-title{display:flex;align-items:baseline;justify-content:space-between;font-size:11px;color:#7b6570;margin:0 0 5px}
+#lipStepSheet .opt-title b{font-size:11px;color:#c66d8f;font-weight:700}
+#lipStepSheet .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#lipStepSheet .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#lipStepSheet .seg button{height:40px;padding:0 2px;border:1px solid #efd2de;border-radius:11px;background:#fff8fb;color:#a8788c;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+#lipStepSheet .seg button small{font-size:8.5px;font-weight:400;color:#b79da8;letter-spacing:-.3px}
+#lipStepSheet .seg button[aria-pressed=true]{background:#fbe2ed;border-color:#de9cb8;color:#b1436c}
+#lipStepSheet .seg button[aria-pressed=true] small{color:#c0668a}
+#lipStepSheet .sheet-note{font-size:10px;line-height:1.5;color:#a58c97;margin:0}
 #lipErasePanel{top:calc(env(safe-area-inset-top) + 66px);bottom:auto;max-height:calc(100dvh - 100px - env(safe-area-inset-top));overflow-y:auto}
 /* Boundary editing owns touch gestures and shows only its local undo. */
 .app.boundary-edit #lipGlobalUndo{display:none!important}
@@ -224,7 +259,7 @@ body:has(#paletteBuilder:not([hidden])) #build-badge-v5{opacity:0!important}
 <script src="lip-color-render.js?v=1"></script></head><body>
 <main class="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='https://hybfp7np45-sketch.github.io/hwajang-suri/H6/index.html'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="camera" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="upload" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button></header>
 <section class="stage" aria-label="사진 미리보기"><div class="empty" id="empty"><svg viewBox="0 0 64 64"><rect x="9" y="7" width="46" height="50" rx="9"/><circle cx="24" cy="23" r="5"/><path d="m10 48 15-15 10 10 9-9 11 12"/></svg>사진을 촬영하거나<br>사진을 불러오세요</div><img id="photo" alt="불러온 고객 사진"><div id="photoGrid" class="grid"></div><canvas id="lipOverlay" aria-hidden="true"></canvas><svg id="lipBoundary" aria-label="입술 경계 조정" xmlns="http://www.w3.org/2000/svg"></svg><button class="lip-retry" id="lipRetry" hidden>다시 인식</button><button id="lipGlobalUndo" class="lip-global-undo" hidden>되돌리기</button><button class="lip-compare" id="lipCompare" hidden aria-pressed="false">원본 비교</button><span class="photo-label" id="photoLabel" hidden>원본 사진</span></section>
-<section class="panel"><div class="tabs" role="tablist" aria-label="입술 컬러 영역"><button class="tab" id="tab-tone" role="tab" aria-selected="false" aria-controls="color-panel" data-group="톤업">톤업</button><button class="tab" id="tab-base" role="tab" aria-selected="false" aria-controls="color-panel" data-group="베이스">베이스</button><button class="tab" id="tab-point" role="tab" aria-selected="false" aria-controls="color-panel" data-group="포인트">포인트</button></div><div id="color-panel" hidden role="tabpanel" aria-labelledby="tab-tone"><div class="colors" id="colors"></div><p id="mixInfo" class="mix-info" hidden></p><label class="lip-strength">진하기 <input id="lipStrength" type="range" min="0" max="100" value="65" aria-label="입술 컬러 진하기"><output id="lipStrengthValue">65%</output></label></div></section><div class="lip-detection" id="lipDetection" role="status" aria-live="polite" hidden></div><div class="boundary-tools" id="boundaryTools" hidden><button id="boundaryToggle">입술 영역 조정</button><button id="lipEraseToggle">입술 영역 지우기</button><button id="manualLip" hidden>직접 영역 지정</button><button id="boundaryUndo" hidden>되돌리기</button><button id="boundaryReset" hidden>자동 경계</button></div><div class="boundary-footer" id="boundaryFooter" hidden><div class="mouth-mode" role="group" aria-label="입 모양"><span>입 모양</span><button type="button" data-mouth-mode="auto" aria-pressed="true">자동</button><button type="button" data-mouth-mode="closed" aria-pressed="false">입 다묾</button><button type="button" data-mouth-mode="open" aria-pressed="false">입 벌림</button></div><p><span style="color:#dc658f">● 윗입술</span> · <span style="color:#249fbb">● 아랫입술</span> — 점을 움직여 경계를 맞춰 주세요</p><div><button id="boundaryCancel" aria-label="경계 조정 취소">×</button><strong>입술 경계 조정</strong><button id="boundaryDone" aria-label="경계 조정 완료">✓</button></div></div><section id="lipErasePanel" hidden aria-label="입술 영역 지우기">
+<section class="panel"><div class="tabs" role="tablist" aria-label="입술 컬러 영역"><button class="tab" id="tab-tone" role="tab" aria-selected="false" aria-controls="color-panel" data-group="톤업">톤업</button><button class="tab" id="tab-base" role="tab" aria-selected="false" aria-controls="color-panel" data-group="베이스">베이스</button><button class="tab" id="tab-point" role="tab" aria-selected="false" aria-controls="color-panel" data-group="포인트">포인트</button></div><div id="color-panel" hidden role="tabpanel" aria-labelledby="tab-tone"><div class="colors" id="colors"></div><p id="mixInfo" class="mix-info" hidden></p><label class="lip-strength">진하기 <input id="lipStrength" type="range" min="0" max="100" value="65" aria-label="입술 컬러 진하기"><output id="lipStrengthValue">65%</output></label></div></section><div class="lip-detection" id="lipDetection" role="status" aria-live="polite" hidden></div><div class="boundary-tools" id="boundaryTools" hidden><div class="bt-group"><button id="boundaryToggle">입술 영역 조정</button><button id="lipEraseToggle">입술 영역 지우기</button><button id="manualLip" hidden>직접 영역 지정</button><button id="boundaryUndo" hidden>되돌리기</button><button id="boundaryReset" hidden>자동 경계</button></div><button id="lipLayerToggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="lipLayers">레이어</button></div><div id="lipLayers" role="dialog" aria-label="입술 레이어"></div><div id="lipStepSheet" role="dialog" aria-label="입술 옵션" hidden></div><div class="boundary-footer" id="boundaryFooter" hidden><div class="mouth-mode" role="group" aria-label="입 모양"><span>입 모양</span><button type="button" data-mouth-mode="auto" aria-pressed="true">자동</button><button type="button" data-mouth-mode="closed" aria-pressed="false">입 다묾</button><button type="button" data-mouth-mode="open" aria-pressed="false">입 벌림</button></div><p><span style="color:#dc658f">● 윗입술</span> · <span style="color:#249fbb">● 아랫입술</span> — 점을 움직여 경계를 맞춰 주세요</p><div><button id="boundaryCancel" aria-label="경계 조정 취소">×</button><strong>입술 경계 조정</strong><button id="boundaryDone" aria-label="경계 조정 완료">✓</button></div></div><section id="lipErasePanel" hidden aria-label="입술 영역 지우기">
 <div id="lipErasePreview"><div id="lipEraseDot"></div></div>
 <div class="r"><span>브러시 크기</span><input id="les" aria-label="브러시 크기" type="range" min="1" max="50" step="1" value="40"><b id="lest">40px</b></div>
 <div class="r"><span>가장자리 강도</span><input id="leh" aria-label="가장자리 강도" type="range" min="0" max="100" value="55"><b id="leht">55%</b></div>
@@ -805,7 +840,34 @@ function softenInnerLipMask(rgba,w,h,lipWidth,lipHeight){
  const sigma=Math.max(.45,Math.min(lipWidth*.002,lipHeight*.012));
  return softenLipAlphaAgain(rgba,w,h,sigma);
 }
-function makeInnerLipAccent(points,w,h,x0,y0,rw,rh){
+/* ── 탭 길게 누르기 옵션 (베이스 테두리 · 포인트 양/그라데이션 · 톤업 영역/그라데이션) ── */
+const lipStepKey='suri.L1.lipStepOptions.v1',lipLayerKey='suri.L1.lipLayerOptions.v1';
+const LIP_STEP_BAND=[.3,.6,1,2,3.4];
+const LIP_POINT_AMOUNT=[.45,.7,1,1.35,1.7];
+const LIP_POINT_FADE=[[.35,.35,.65,3],[.5,.28,.78,2],[.65,.18,.9,1.35],[.82,.1,.97,.9],[1,.03,1,.55]];
+const LIP_KIND_LIST=['톤업','베이스','포인트'];
+let lipSteps={baseEdge:2,pointAmount:2,pointGrad:2,toneArea:'all',toneGrad:2};
+let lipLayerOptions={order:['톤업','베이스','포인트'],hidden:[]};
+function lipStepPick(value,fallback){const n=Number(value);return Number.isInteger(n)&&n>=0&&n<5?n:fallback}
+function loadLipStepOptions(){
+ try{const v=JSON.parse(localStorage.getItem(lipStepKey)||'{}')||{};
+  lipSteps={baseEdge:lipStepPick(v.baseEdge,2),pointAmount:lipStepPick(v.pointAmount,2),pointGrad:lipStepPick(v.pointGrad,2),toneArea:v.toneArea==='outer'?'outer':'all',toneGrad:lipStepPick(v.toneGrad,2)};
+ }catch(e){}
+}
+function saveLipStepOptions(){try{localStorage.setItem(lipStepKey,JSON.stringify(lipSteps))}catch(e){}}
+function loadLipLayerOptions(){
+ try{const v=JSON.parse(localStorage.getItem(lipLayerKey)||'{}')||{};
+  const saved=Array.isArray(v.order)?v.order.filter(k=>LIP_KIND_LIST.includes(k)):[];
+  const order=[];saved.concat(LIP_KIND_LIST).forEach(k=>{if(LIP_KIND_LIST.includes(k)&&!order.includes(k))order.push(k)});
+  lipLayerOptions.order=order.length===LIP_KIND_LIST.length?order:['톤업','베이스','포인트'];
+  lipLayerOptions.hidden=Array.isArray(v.hidden)?v.hidden.filter(k=>LIP_KIND_LIST.includes(k)):[];
+ }catch(e){}
+}
+function saveLipLayerOptions(){try{localStorage.setItem(lipLayerKey,JSON.stringify(lipLayerOptions))}catch(e){}}
+function lipBandFactor(kind){if(kind==='베이스')return LIP_STEP_BAND[lipSteps.baseEdge];if(kind==='톤업')return LIP_STEP_BAND[lipSteps.toneGrad];return 1}
+function lipLayerVisible(kind){return !lipLayerOptions.hidden.includes(kind)}
+loadLipStepOptions();loadLipLayerOptions();
+function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,fade=LIP_POINT_FADE[lipSteps.pointGrad]){
  // Follow the curved mouth seam and the local upper/lower lip thickness.
  const bounds=ids=>{
   const top=new Float32Array(rw).fill(Infinity),bottom=new Float32Array(rw).fill(-Infinity);
@@ -826,6 +888,7 @@ function makeInnerLipAccent(points,w,h,x0,y0,rw,rh){
  const outer=bounds(LIP_OUTER),inner=bounds(LIP_INNER),mask=new Float32Array(rw*rh);
  const left=Math.min(...LIP_INNER.map(i=>points[i].x))*w,right=Math.max(...LIP_INNER.map(i=>points[i].x))*w;
  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ const fadeUp=Math.max(.05,Number(fade[0])||.65),fadeCore=Number(fade[1])||0,fadeDown=Math.max(fadeCore+.02,Number(fade[2])||.9),fadePower=Number(fade[3])||1.35;
  for(let x=0;x<rw;x++){
   if(!Number.isFinite(inner.top[x])||!Number.isFinite(outer.top[x]))continue;
   const side=smooth(Math.min(x0+x+.5-left,right-x0-x-.5)/Math.max(1,(right-left)*.15));
@@ -835,7 +898,7 @@ function makeInnerLipAccent(points,w,h,x0,y0,rw,rh){
    // Upper accent stays narrow; the thicker lower lip carries pigment farther down.
    // Upper lip: no solid band; spread the fade across the entire 65% extent.
    // Lower lip retains its approved 18% core and 90% extent.
-   const pointFade=above?Math.pow(Math.max(0,1-depth/.65),1.35):1-smooth((depth-.18)/(.90-.18));
+   const pointFade=above?Math.pow(Math.max(0,1-depth/fadeUp),fadePower):1-smooth((depth-fadeCore)/(fadeDown-fadeCore));
    mask[y*rw+x]=side*pointFade;
   }
  }
@@ -845,21 +908,33 @@ function paintLips(){
  if(!P.naturalWidth)return;
  if(!lipState.points){const out=$('lipOverlay');out.getContext('2d').clearRect(0,0,out.width,out.height);return}
  const w=P.naturalWidth,h=P.naturalHeight,points=lipContourPoints(lipState.points,w,h),out=$('lipOverlay'),ctx=out.getContext('2d');ctx.clearRect(0,0,w,h);
- const active=['톤업','베이스','포인트'].filter(kind=>lipState.applied[kind]).map(kind=>{const hex=lipState.applied[kind];return {kind,rgb:hexRGB(hex)}});if(!active.length){lipStatus('입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
+ const active=lipLayerOptions.order.filter(kind=>lipState.applied[kind]&&lipLayerVisible(kind)).map(kind=>{const hex=lipState.applied[kind];return {kind,rgb:hexRGB(hex)}});if(!active.length){lipStatus(lipLayerOptions.hidden.some(kind=>lipState.applied[kind])?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
  const ps=LIP_OUTER.map(i=>points[i]),lipWidth=(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)))*w,lipHeight=(Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)))*h;
  const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2),x0=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.x))*w)-pad),y0=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.y))*h)-pad);
  const rw=Math.min(w-x0,Math.ceil(Math.max(...ps.map(p=>p.x))*w)-x0+pad),rh=Math.min(h-y0,Math.ceil(Math.max(...ps.map(p=>p.y))*h)-y0+pad);if(rw<2||rh<2)return;
  const makeMask=()=>{const c=document.createElement('canvas');c.width=rw;c.height=rh;return c};
- const outer=makeMask(),m=outer.getContext('2d');m.beginPath();lipPolygon(m,LIP_OUTER,points,w,h,x0,y0);m.fillStyle='#fff';m.fill();
- m.strokeStyle='#fff';m.lineWidth=2*outerMarkerRadius(points,w);m.lineJoin='round';m.stroke();
- const rawOuter=m.getImageData(0,0,rw,rh).data;
  // Narrow, edge-terminated lip feather: full pigment up to the marked lip line
  // (the middle of the visible handles) and a smooth 100%->0% falloff that ends
  // exactly at the outside edge of the handles. The old 60% floor left a hard step
  // (a visible line) where the mask stopped.
- const lipEdgeBand=Math.max(2,outerMarkerRadius(points,w)*1.75);
- const softOuter=featherLipMask(rawOuter,rw,rh,lipEdgeBand,0);
- softenLipAlphaInPlace(softOuter,rw,rh,Math.min(1.2,Math.max(.5,lipEdgeBand*.28)));
+ // Long-press base/tone steps scale both the outer stroke (how far the pigment
+ // reaches past the lip line) and the feather band, so 1 is a crisp line and 5
+ // is the widest, softest spread. 1.0 is the approved default edge.
+ const outerMarker=outerMarkerRadius(points,w);
+ const baseEdgeBand=Math.max(2,outerMarker*1.75);
+ const bandMasks={};
+ const outerAlphaFor=factor=>{
+  const key=factor.toFixed(3);
+  if(bandMasks[key])return bandMasks[key];
+  const band=Math.max(1,baseEdgeBand*factor);
+  const canvas=makeMask(),mx=canvas.getContext('2d');
+  mx.beginPath();lipPolygon(mx,LIP_OUTER,points,w,h,x0,y0);mx.fillStyle='#fff';mx.fill();
+  mx.strokeStyle='#fff';mx.lineWidth=2*outerMarker*Math.max(.35,factor);mx.lineJoin='round';mx.stroke();
+  const mask=featherLipMask(mx.getImageData(0,0,rw,rh).data,rw,rh,band,0);
+  softenLipAlphaInPlace(mask,rw,rh,Math.min(1.6,Math.max(.4,band*.28)));
+  return bandMasks[key]=mask;
+ };
+ const softOuter=outerAlphaFor(1);
  const inner=makeMask(),ic=inner.getContext('2d');ic.fillStyle='#fff';ic.fillRect(0,0,rw,rh);ic.globalCompositeOperation='destination-out';ic.beginPath();lipPolygon(ic,LIP_INNER,points,w,h,x0,y0);ic.fill();
  const rawInner=ic.getImageData(0,0,rw,rh).data;
  const statisticsInner=featherLipMask(new Uint8ClampedArray(rawInner),rw,rh,Math.max(1,lipWidth*.007));
@@ -877,16 +952,30 @@ function paintLips(){
  // Full slider travel corresponds to 70% of the original pigment mix.
  const layers=active.map(o=>({...o,shade:suriLipColor.createPigmentShader(o.rgb,sourceMid),
   layerStrength:0.70*Math.max(0,Math.min(1,(lipStrengths[o.kind]??lipState.strength)/100))}));
- const innerAccent=active.some(o=>o.kind==='포인트')?makeInnerLipAccent(points,w,h,x0,y0,rw,rh):null;
+ const hasPoint=active.some(o=>o.kind==='포인트'),toneOuterOnly=lipSteps.toneArea==='outer';
+ const needsAccent=hasPoint||(active.some(o=>o.kind==='톤업')&&toneOuterOnly);
+ const innerAccent=needsAccent?makeInnerLipAccent(points,w,h,x0,y0,rw,rh):null;
+ let pointMask=null;
+ if(innerAccent&&hasPoint){
+  const amountScale=LIP_POINT_AMOUNT[lipSteps.pointAmount];pointMask=new Float32Array(innerAccent.length);
+  for(let i=0;i<pointMask.length;i++)pointMask[i]=Math.min(1,innerAccent[i]*amountScale);
+ }
+ const edgeAlpha={};for(const layer of layers)if(!edgeAlpha[layer.kind])edgeAlpha[layer.kind]=outerAlphaFor(lipBandFactor(layer.kind));
  for(let i=0;i<data.length;i+=4){
-  let alpha=softOuter[i+3]/255*softInner[i+3]/255;if(alpha===0){data[i+3]=0;continue}
+  const innerAlpha=softInner[i+3]/255;if(innerAlpha===0){data[i+3]=0;continue}
+  let topAlpha=0;
   for(const {kind,shade,layerStrength} of layers){
+   const alpha=edgeAlpha[kind][i+3]/255*innerAlpha;if(alpha<=0)continue;
    let amount=layerStrength*lipLayerVisibility(kind,x0+(i/4)%rw,y0+Math.floor(i/4/rw),w,h);
-   if(kind==='포인트')amount*=innerAccent[i/4];
-   const target=shade(lightness[i/4]);
-   for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
+   if(kind==='포인트')amount*=pointMask?pointMask[i/4]:0;
+   else if(kind==='톤업'&&toneOuterOnly&&innerAccent)amount*=Math.max(0,1-innerAccent[i/4]);
+   if(amount>0){
+    const target=shade(lightness[i/4]);
+    for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
+   }
+   if(alpha>topAlpha)topAlpha=alpha;
   }
-  data[i+3]=Math.round(alpha*255);
+  data[i+3]=Math.round(topAlpha*255);
  }
  ctx.putImageData(pixels,x0,y0);out.style.visibility=lipState.compare?'hidden':'visible';lipStatus('입술 영역에 컬러 적용 중');
 }
@@ -1219,6 +1308,176 @@ document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>
 const oldSyncBoundaryButtons=syncBoundaryButtons;syncBoundaryButtons=function(){oldSyncBoundaryButtons();$('manualLip').hidden=true;$('lipEraseToggle').hidden=lipState.editing;syncLipUndo()};
 window.addEventListener('blur',()=>{endLipEraseStroke();lipErase.pointers.clear()});
 lipBrushUI();syncLipUndo();
+</script><script id="lip-layer-panel">
+(function(){
+'use strict';
+var box=$('lipLayers'),toggle=$('lipLayerToggle'),sheet=$('lipStepSheet');
+if(!box||!toggle||!sheet)return;
+var KIND_TAB={'톤업':'tab-tone','베이스':'tab-base','포인트':'tab-point'};
+var BASE_WORDS=['똑 떨어짐','좁게','기본','넓게','가장 넓게'];
+var AMOUNT_WORDS=['적게','조금','기본','많이','가장 많이'];
+var GRAD_WORDS=['좁게','조금','기본','넓게','가장 넓게'];
+var selectedKind=null,sheetKind='베이스';
+function status(text){try{lipStatus(text)}catch(e){}}
+function renderLayersPanel(){
+ box.replaceChildren();
+ var close=document.createElement('button');close.type='button';close.className='layerclose';close.textContent='레이어 닫기 ▴';close.onclick=closeLayers;box.append(close);
+ var hint=document.createElement('div');hint.className='layer-hint';hint.textContent='위에 있는 레이어가 앞에 보여요 · 끌어서 순서 변경';box.append(hint);
+ lipLayerOptions.order.slice().reverse().forEach(function(kind){
+  var pos=lipLayerOptions.order.indexOf(kind),vis=lipLayerVisible(kind);
+  var row=document.createElement('div');row.className='layerrow'+(selectedKind===kind?' on':'')+(vis?'':' off');row.dataset.kind=kind;row.tabIndex=0;row.setAttribute('role','button');
+  var name=document.createElement('span');name.className='layer-name';name.textContent='레이어 '+(pos+1)+' · '+kind;
+  var eye=document.createElement('button');eye.type='button';eye.className='eye';eye.setAttribute('aria-pressed',String(vis));eye.setAttribute('aria-label',kind+(vis?' 숨기기':' 보이기'));eye.textContent=vis?'보임':'숨김';
+  eye.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggleLayer(kind)});
+  row.append(name,eye);box.append(row);
+ });
+ var skin=document.createElement('div');skin.className='layerrow skin';skin.textContent='원본 사진 · 배경';box.append(skin);
+ var ctl=document.createElement('div');ctl.className='layer-controls';
+ var icon=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;display:block;margin:0 auto"><path d="'+d+'"/></svg>'};
+ [['top','M6 13 12 7l6 6M6 19 12 13l6 6','맨 위'],['up','M6 15 12 9l6 6','한 단계 위'],['down','M6 9 12 15l6-6','한 단계 아래'],['bottom','M6 5 12 11l6-6M6 11 12 17l6-6','맨 아래']].forEach(function(item){
+  var b=document.createElement('button');b.type='button';b.dataset.move=item[0];b.innerHTML=icon(item[1])+'<small>'+item[2]+'</small>';b.onclick=function(){moveLayer(item[0])};ctl.append(b);
+ });
+ box.append(ctl);
+}
+function openLayers(){
+ if(!lipState.points){status('먼저 입술 영역을 인식해 주세요.');return}
+ if(!selectedKind)selectedKind=group;
+ renderLayersPanel();box.classList.add('show');toggle.setAttribute('aria-pressed','true');toggle.setAttribute('aria-expanded','true');
+}
+function closeLayers(){if(!box.classList.contains('show'))return;box.classList.remove('show');toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-expanded','false')}
+function toggleLayer(kind){
+ var i=lipLayerOptions.hidden.indexOf(kind);
+ if(i<0)lipLayerOptions.hidden.push(kind);else lipLayerOptions.hidden.splice(i,1);
+ saveLipLayerOptions();renderLayersPanel();paintLips();
+ status(i<0?'레이어를 숨겼어요.':'레이어를 표시했어요.');
+}
+function moveLayer(where){
+ var kind=selectedKind||group,i=lipLayerOptions.order.indexOf(kind);if(i<0)return;
+ var next=lipLayerOptions.order.slice();next.splice(i,1);
+ var target=i;
+ if(where==='top')target=next.length;else if(where==='bottom')target=0;else if(where==='up')target=Math.min(next.length,i+1);else target=Math.max(0,i-1);
+ if(target===i)return;
+ next.splice(target,0,kind);lipLayerOptions.order=next;saveLipLayerOptions();renderLayersPanel();paintLips();
+ status('레이어 순서를 바꿨어요 · 위에 있는 레이어가 나중에 그려져요.');
+}
+function selectLayer(kind){selectedKind=kind;renderLayersPanel();var tab=document.getElementById(KIND_TAB[kind]);if(tab&&tab.click)tab.click()}
+function commitOrder(){
+ var rows=[].slice.call(box.querySelectorAll('.layerrow[data-kind]'));
+ lipLayerOptions.order=rows.map(function(r){return r.dataset.kind}).reverse();
+ saveLipLayerOptions();renderLayersPanel();paintLips();
+ status('레이어 순서를 바꿨어요 · 위에 있는 레이어가 나중에 그려져요.');
+}
+toggle.addEventListener('click',function(e){e.stopPropagation();if(box.classList.contains('show'))closeLayers();else openLayers()});
+var press=null;
+box.addEventListener('pointerdown',function(e){
+ var row=e.target.closest('.layerrow');
+ if(!row||!row.dataset.kind||e.target.closest('.eye'))return;
+ press={row:row,y:e.clientY,pid:e.pointerId,active:false,moved:false};
+});
+box.addEventListener('pointermove',function(e){
+ if(!press||e.pointerId!==press.pid)return;
+ if(!press.active){
+  if(Math.abs(e.clientY-press.y)>12){press.active=true;press.moved=true;press.row.classList.add('dragging');try{press.row.setPointerCapture(e.pointerId)}catch(_){}}
+  else return;
+ }
+ var rows=[].slice.call(box.querySelectorAll('.layerrow[data-kind]')).filter(function(r){return r!==press.row});
+ var over=rows.filter(function(r){var q=r.getBoundingClientRect();return e.clientY>q.top&&e.clientY<q.bottom})[0];
+ if(over){var q=over.getBoundingClientRect();box.insertBefore(press.row,e.clientY<q.top+q.height/2?over:over.nextSibling)}
+ e.preventDefault();
+});
+function finishPress(e){
+ if(!press||e.pointerId!==press.pid)return;
+ var p=press;press=null;
+ if(p.active){p.row.classList.remove('dragging');commitOrder()}
+ else if(e.type==='pointerup'&&!p.moved)selectLayer(p.row.dataset.kind);
+}
+box.addEventListener('pointerup',finishPress);box.addEventListener('pointercancel',finishPress);
+function segRow(title,current,items,onPick,two){
+ var wrap=document.createElement('div');wrap.className='opt';
+ var head=document.createElement('div');head.className='opt-title';
+ var label=document.createElement('span');label.textContent=title;
+ var cur=document.createElement('b');cur.textContent=current;
+ head.append(label,cur);wrap.append(head);
+ var seg=document.createElement('div');seg.className='seg'+(two?' two':'');
+ items.forEach(function(item){
+  var b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(!!item.on));
+  var n=document.createElement('span');n.textContent=item.label;
+  var s=document.createElement('small');s.textContent=item.caption||'';
+  b.append(n,s);b.onclick=function(){onPick(item.value)};seg.append(b);
+ });
+ wrap.append(seg);return wrap;
+}
+function renderSheet(){
+ sheet.replaceChildren();
+ var head=document.createElement('div');head.className='sheet-top';
+ var title=document.createElement('strong');title.textContent=sheetKind+' 옵션';
+ var close=document.createElement('button');close.type='button';close.className='sheet-close';close.textContent='닫기';close.onclick=closeSheet;
+ head.append(title,close);sheet.append(head);
+ var note='';
+ if(sheetKind==='베이스'){
+  sheet.append(segRow('테두리 그라데이션',(lipSteps.baseEdge+1)+'단계 · 현재',BASE_WORDS.map(function(word,i){return {label:String(i+1),caption:word,value:i,on:i===lipSteps.baseEdge}}),function(v){
+   lipSteps.baseEdge=v;saveLipStepOptions();renderSheet();paintLips();status('베이스 테두리 단계를 바꿨어요.');
+  }));
+  note='1은 입술 라인이 또렷하게 떨어지고, 5는 가장 넓게 부드럽게 번져요.';
+ }else if(sheetKind==='포인트'){
+  sheet.append(segRow('안쪽 포인트 양',(lipSteps.pointAmount+1)+'단계 · 현재',AMOUNT_WORDS.map(function(word,i){return {label:String(i+1),caption:word,value:i,on:i===lipSteps.pointAmount}}),function(v){
+   lipSteps.pointAmount=v;saveLipStepOptions();renderSheet();paintLips();status('포인트 양 단계를 바꿨어요.');
+  }));
+  sheet.append(segRow('포인트 그라데이션',(lipSteps.pointGrad+1)+'단계 · 현재',GRAD_WORDS.map(function(word,i){return {label:String(i+1),caption:word,value:i,on:i===lipSteps.pointGrad}}),function(v){
+   lipSteps.pointGrad=v;saveLipStepOptions();renderSheet();paintLips();status('포인트 그라데이션 단계를 바꿨어요.');
+  }));
+  note='양은 입술 안쪽에 차는 컬러의 정도, 그라데이션은 안쪽 경계가 번지는 넓이예요.';
+ }else{
+  sheet.append(segRow('영역',lipSteps.toneArea==='all'?'전체':'포인트 뺀 버깔만',[
+   {label:'전체',caption:'입술 전체',value:'all',on:lipSteps.toneArea==='all'},
+   {label:'포인트 뺀 버깔만',caption:'안쪽 비우고 바깥만',value:'outer',on:lipSteps.toneArea==='outer'}
+  ],function(v){
+   lipSteps.toneArea=v;saveLipStepOptions();renderSheet();paintLips();status('톤업 영역을 바꿨어요.');
+  },true));
+  sheet.append(segRow('그라데이션',(lipSteps.toneGrad+1)+'단계 · 현재',BASE_WORDS.map(function(word,i){return {label:String(i+1),caption:word,value:i,on:i===lipSteps.toneGrad}}),function(v){
+   lipSteps.toneGrad=v;saveLipStepOptions();renderSheet();paintLips();status('톤업 그라데이션 단계를 바꿨어요.');
+  }));
+  note='포인트 뺀 버깔만은 안쪽 포인트 자리를 비우고 바깥만 톤업해요. 경계는 딱 끊기지 않고 부드럽게 이어져요.';
+ }
+ var p=document.createElement('p');p.className='sheet-note';p.textContent=note;sheet.append(p);
+}
+function openSheet(kind){sheetKind=kind;renderSheet();sheet.hidden=false;closeLayers()}
+function closeSheet(){if(sheet.hidden)return;sheet.hidden=true}
+var tabPress=null,longFired=false;
+var tabsWrap=document.querySelector('.tabs');
+if(tabsWrap)tabsWrap.addEventListener('click',function(e){if(longFired){longFired=false;e.stopPropagation();e.preventDefault()}},true);
+document.querySelectorAll('.tab').forEach(function(tab){
+ tab.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(tabPress&&tabPress.timer)clearTimeout(tabPress.timer);
+  longFired=false;
+  var entry={x:e.clientX,y:e.clientY,kind:tab.dataset.group,timer:0};
+  entry.timer=setTimeout(function(){
+   entry.timer=0;longFired=true;
+   try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){}
+   openSheet(entry.kind);
+   setTimeout(function(){longFired=false},1200);
+  },500);
+  tabPress=entry;
+ });
+ var stop=function(){if(tabPress&&tabPress.timer){clearTimeout(tabPress.timer);tabPress.timer=0}};
+ tab.addEventListener('pointerup',stop);
+ tab.addEventListener('pointercancel',stop);
+ tab.addEventListener('pointerleave',stop);
+ tab.addEventListener('pointermove',function(e){
+  if(tabPress&&tabPress.timer&&Math.hypot(e.clientX-tabPress.x,e.clientY-tabPress.y)>9)stop();
+ });
+});
+document.addEventListener('pointerdown',function(e){
+ var t=e.target;
+ if(box.classList.contains('show')&&!t.closest('#lipLayers')&&!t.closest('#lipLayerToggle'))closeLayers();
+ if(!sheet.hidden&&!t.closest('#lipStepSheet')&&!t.closest('.tab'))closeSheet();
+},true);
+['boundaryToggle','lipEraseToggle','manualLip','openPalette','camera','upload','save','lipRetry','photoGridToggle'].forEach(function(id){
+ var el=$(id);if(el)el.addEventListener('click',function(){closeLayers();closeSheet()});
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeLayers();closeSheet()}});
+})();
 </script><!-- Photo-only viewport rendering: sample the original at the current zoom, never scale a screen-sized photo bitmap. -->
 <style>.stage.suri-photo-detail-ready > #photo{opacity:0!important}</style>
 <script>
@@ -1268,6 +1527,6 @@ window.addEventListener('resize',schedule);
 schedule();
 })();
 </script>
-<script src="../edit-replay.js"></script><script>installEditReplay(P,canvas=>{const ctx=canvas.getContext('2d');ctx.drawImage(P,0,0,canvas.width,canvas.height);if(lipState.points)ctx.drawImage($('lipOverlay'),0,0,canvas.width,canvas.height)});</script><script src="../../H3/consult-history.js?v=history4"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-lips.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-lip-guide.js?v=2"></script><script src="lip-photo-controls-v1.js?v=2"></script><script src="lip-coachmark-v1.js?v=3"></script></body></html>
+<script src="../edit-replay.js"></script><script>installEditReplay(P,canvas=>{const ctx=canvas.getContext('2d');ctx.drawImage(P,0,0,canvas.width,canvas.height);if(lipState.points)ctx.drawImage($('lipOverlay'),0,0,canvas.width,canvas.height)});</script><script src="../../H3/consult-history.js?v=history4"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang5"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-lips.js?v=lang8"></script><script src="/hwajang-suri/general-assets/i18n/dict-lip-guide.js?v=2"></script><script src="lip-photo-controls-v1.js?v=2"></script><script src="lip-coachmark-v1.js?v=3"></script></body></html>
 
 
