@@ -114,9 +114,38 @@ async function healPainted(painted,st){
   try{
    if(st)st.textContent='지운 자리 피부 정리 중…';
    const filled=await window.suriLamaInpaint(crop,dil,msg=>{if(st)st.textContent='지운 자리 피부 정리 · '+msg},{separatedHair:true});
-   p.heal=filled;
+   p.heal=blendHeal(filled,dil,cc.getImageData(0,0,w,h).data,w,h);
   }catch(e){console.error(e);}
  }
+}
+/* 정리한 피부가 주변과 같은 톤이 되도록 평균 색을 살짝 맞추고,
+ * 가장자리는 부드럽게 녹여 '네모난 판'이 보이지 않게 한다. */
+function blendHeal(filled,hard,ring,w,h){
+ const fc=filled.getContext('2d',{willReadFrequently:true});
+ const fd=fc.getImageData(0,0,w,h),d=fd.data;
+ let ir=0,ig=0,ib=0,in_=0,orr=0,og=0,ob=0,on=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,k=i*4;
+  if(hard[i]){if(d[k+3]>240){ir+=d[k];ig+=d[k+1];ib+=d[k+2];in_++;}continue;}
+  let near=false;
+  for(let dy=-3;dy<=3&&!near;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-3;dx<=3;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;if(hard[yy*w+xx]){near=true;break;}}}
+  if(near&&ring){orr+=ring[k];og+=ring[k+1];ob+=ring[k+2];on++;}
+ }
+ if(in_>40&&on>40){
+  const dr=Math.max(-14,Math.min(14,orr/on-ir/in_)),dg=Math.max(-14,Math.min(14,og/on-ig/in_)),db=Math.max(-14,Math.min(14,ob/on-ib/in_));
+  for(let i=0;i<w*h;i++){if(!hard[i])continue;const k=i*4;d[k]=Math.max(0,Math.min(255,d[k]+dr));d[k+1]=Math.max(0,Math.min(255,d[k+1]+dg));d[k+2]=Math.max(0,Math.min(255,d[k+2]+db));}
+  fc.putImageData(fd,0,0);
+ }
+ /* 부드러운 가장자리 */
+ const out=canvas(w,h),oc=out.getContext('2d');oc.drawImage(filled,0,0);
+ const mk=canvas(w,h),mc=mk.getContext('2d'),im=mc.createImageData(w,h);
+ for(let i=0;i<w*h;i++){const k=i*4;im.data[k]=im.data[k+1]=im.data[k+2]=255;im.data[k+3]=hard[i]?255:0;}
+ mc.putImageData(im,0,0);
+ const bl=canvas(w,h),bc=bl.getContext('2d');
+ try{bc.filter='blur(2.2px)'}catch(_){}
+ bc.drawImage(mk,0,0);
+ oc.globalCompositeOperation='destination-in';oc.drawImage(bl,0,0);oc.globalCompositeOperation='source-over';
+ return out;
 }
 async function erase(mask){const st=document.getElementById('beStatus');if(phase!=='ready'){st.textContent='자동 눈썹 분리가 끝난 뒤 지울 수 있어요.';return;}
  const md=mask.getContext('2d').getImageData(0,0,mask.width,mask.height).data,f=layout(),sx=f.w/photo.naturalWidth,sy=f.h/photo.naturalHeight;
