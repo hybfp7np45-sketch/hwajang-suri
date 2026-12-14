@@ -1,16 +1,18 @@
-/* 입술 화면 첫 진입 인터랙티브 깜빡이 코치마크 (4단계) + 다시 보기(?)
+/* 입술 화면 첫 진입 인터랙티브 깜빡이 코치마크 (5단계) + 다시 보기(?)
  * 눈썹 화면(20-7/brow-coachmark-v212.js)과 같은 방식: 화면을 가리는 모달이 아니라
  * 실제 버튼 위에 동그란 펄스 링 + 말풍선을 띄운다. 링·말풍선은 pointer-events:none 이라
  * 안내를 보면서도 그 아래 버튼을 바로 누를 수 있다.
- * 1단계 사진 불러오기 → 2단계 입술 컬러 → 3단계 진하기·입술 영역 다듬기 → 4단계 상담 확정.
- * 1단계는 사진이 불러와지는 즉시 2단계로, 2단계는 컬러를 고르는 즉시 3단계로 넘어간다.
+ * 1단계 내 팔레트 만들기 → 2단계 사진 불러오기 → 3단계 입술 컬러 → 4단계 진하기·입술 영역 다듬기 → 5단계 상담 확정.
+ * 1단계는 팔레트 만들기 창이 열리거나 '다음'을 누르면 2단계로, 2단계는 사진이 불러와지는 즉시 3단계로,
+ * 3단계는 컬러를 고르는 즉시 4단계로 넘어간다.
  * '건너뛰기'·마지막 '확인' 뒤에도 헤더 오른쪽 ? 버튼으로 언제든 다시 볼 수 있다. */
 (function () {
   'use strict';
-  if (window.__suriLipCoachV1) return;
-  window.__suriLipCoachV1 = 1;
+  if (window.__suriLipCoachV2) return;
+  window.__suriLipCoachV2 = 1;
 
-  var KEY = 'suri.L1.lipCoach.v1';
+  var KEY = 'suri.L1.lipCoach.v2';
+  var PALETTE_KEY = 'suri.L1.myPalette.v1';
   var doc = document;
 
   function read() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
@@ -19,10 +21,11 @@
   function seenBefore() { return read() === 'done'; }
 
   var KO = {
-    one: '여기를 눌러 사진을 불러오세요',
-    two: '원하는 입술 컬러를 눌러 시술 후 느낌을 비교해 보세요',
-    three: '진하기로 농도를 맞추고, 입술 영역을 다듬어 보세요',
-    four: '상담 확정을 누르면 오늘 시술 내용이 기록지로 저장돼요',
+    one: '먼저 내가 쓰는 색소로 내 팔레트를 만들어 주세요',
+    two: '여기를 눌러 사진을 불러오세요',
+    three: '원하는 입술 컬러를 눌러 시술 후 느낌을 비교해 보세요',
+    four: '진하기로 농도를 맞추고, 입술 영역을 다듬어 보세요',
+    five: '상담 확정을 누르면 오늘 시술 내용이 기록지로 저장돼요',
     skip: '건너뛰기',
     next: '다음',
     ok: '확인',
@@ -70,6 +73,22 @@
     return getComputedStyle(p).display !== 'none';
   }
 
+  /* 내 팔레트에 담아 둔 색소가 있는지 (없으면 1단계부터 안내한다) */
+  function paletteReady() {
+    try {
+      var raw = localStorage.getItem(PALETTE_KEY);
+      if (!raw) return false;
+      var list = JSON.parse(raw);
+      return !!(list && list.length);
+    } catch (e) { return false; }
+  }
+
+  function paletteBuilderOpen() {
+    var n = doc.getElementById('paletteBuilder');
+    if (!n || n.hidden) return false;
+    return n.getBoundingClientRect().height > 2;
+  }
+
   function colorPanelOpen() {
     var cp = doc.getElementById('color-panel');
     return !!(cp && !cp.hidden && cp.getBoundingClientRect().height > 8);
@@ -101,10 +120,11 @@
   var TOP_CLEAR = ['.tabs', '#color-panel'];
 
   var STEPS = {
-    1: { key: 'one', target: function () { return unionOf('#camera,#upload'); }, keepBelow: TOP_CLEAR, confirm: false, next: false },
-    2: { key: 'two', target: function () { return colorPanelOpen() ? rectOf('#colors') : rectOf('.tabs'); }, padBottom: -6, radius: 20, keepBelow: TOP_CLEAR, confirm: false, next: true },
-    3: { key: 'three', target: function () { return rectOf('#boundaryToggle') || rectOf('#boundaryTools'); }, above: true, padBottom: -4, clear: ['#lipDetection'], confirm: false, next: true },
-    4: { key: 'four', target: function () { var b = consultButton(); return b ? b.getBoundingClientRect() : null; }, keepBelow: TOP_CLEAR, confirm: true, next: false }
+    1: { key: 'one', target: function () { return rectOf('#openPalette') || rectOf('.palette-tools'); }, above: true, confirm: false, next: true },
+    2: { key: 'two', target: function () { return unionOf('#camera,#upload'); }, keepBelow: TOP_CLEAR, confirm: false, next: false },
+    3: { key: 'three', target: function () { return colorPanelOpen() ? rectOf('#colors') : rectOf('.tabs'); }, padBottom: -6, radius: 20, keepBelow: TOP_CLEAR, confirm: false, next: true },
+    4: { key: 'four', target: function () { return rectOf('#boundaryToggle') || rectOf('#boundaryTools'); }, above: true, padBottom: -4, clear: ['#lipDetection'], confirm: false, next: true },
+    5: { key: 'five', target: function () { var b = consultButton(); return b ? b.getBoundingClientRect() : null; }, keepBelow: TOP_CLEAR, confirm: true, next: false }
   };
 
   /* ---------------------------------------------------------------- style */
@@ -187,7 +207,7 @@
     bubble = doc.createElement('div');
     bubble.className = 'sc-bubble';
     bubble.setAttribute('role', 'status');
-    bubble.innerHTML = '<p class="sc-text"></p><div class="sc-foot"><span class="sc-dots"><i></i><i></i><i></i><i></i></span><span class="sc-actions"><button type="button" class="sc-btn sc-skip"></button><button type="button" class="sc-btn sc-next" hidden></button></span></div>';
+    bubble.innerHTML = '<p class="sc-text"></p><div class="sc-foot"><span class="sc-dots"><i></i><i></i><i></i><i></i><i></i></span><span class="sc-actions"><button type="button" class="sc-btn sc-skip"></button><button type="button" class="sc-btn sc-next" hidden></button></span></div>';
     el.appendChild(ring);
     el.appendChild(bubble);
     doc.body.appendChild(el);
@@ -286,7 +306,7 @@
   }
 
   function show(n) {
-    if (n < 1 || n > 4) return;
+    if (n < 1 || n > 5) return;
     if (!el) build();
     if (!helpBtn) buildHelp();
     step = n;
@@ -299,7 +319,7 @@
 
   function advance() {
     if (!visible) return;
-    if (step < 4) show(step + 1);
+    if (step < 5) show(step + 1);
   }
 
   function finish() {
@@ -312,34 +332,52 @@
 
   function restart() {
     markUnseen();
-    show(photoReady() ? 2 : 1);
+    if (!paletteReady()) show(1);
+    else if (!photoReady()) show(2);
+    else show(3);
   }
 
   /* ------------------------------------------------------------ triggers */
+  /* 1단계 → 2단계: 팔레트 만들기 창이 열리면 넘어간다 (적용·닫기 뒤에 2단계가 보인다) */
+  function watchPalette() {
+    var pb = doc.getElementById('paletteBuilder');
+    if (!pb) return;
+    new MutationObserver(function () {
+      if (!visible || step !== 1) return;
+      if (paletteBuilderOpen()) setTimeout(function () { if (visible && step === 1) show(2); }, 260);
+    }).observe(pb, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+    doc.addEventListener('click', function (e) {
+      if (!visible || step !== 1 || !e.target || !e.target.closest) return;
+      if (e.target.closest('#openPalette')) setTimeout(function () { if (visible && step === 1) show(2); }, 320);
+    }, true);
+  }
+
+  /* 2단계 → 3단계: 사진이 불러와지면 */
   function watchPhoto() {
     var p = doc.getElementById('photo');
     if (!p || p.__suriLipCoachWatched) return;
     p.__suriLipCoachWatched = 1;
     new MutationObserver(function () {
       if (!photoReady()) return;
-      if (!visible || step !== 1) return;
+      if (!visible || step !== 2) return;
       setTimeout(function () {
-        if (visible && step === 1 && photoReady()) show(2);
+        if (visible && step === 2 && photoReady()) show(3);
       }, 320);
     }).observe(p, { attributes: true, attributeFilter: ['src', 'style'] });
   }
 
+  /* 3단계 → 4단계: 컬러를 고르면 */
   function watchColorPick() {
     doc.addEventListener('click', function (e) {
-      if (!visible || step !== 2 || !e.target || !e.target.closest) return;
+      if (!visible || step !== 3 || !e.target || !e.target.closest) return;
       if (!e.target.closest('#colors .swatch')) return;
-      setTimeout(function () { if (visible && step === 2) show(3); }, 300);
+      setTimeout(function () { if (visible && step === 3) show(4); }, 300);
     }, true);
   }
 
   function watchConsult() {
     doc.addEventListener('click', function (e) {
-      if (!visible || step !== 4 || !e.target || !e.target.closest) return;
+      if (!visible || step !== 5 || !e.target || !e.target.closest) return;
       var b = consultButton();
       if (!b || !e.target.closest('button')) return;
       if (!(b === e.target || b.contains(e.target))) return;
@@ -359,6 +397,7 @@
     if (doc.getElementById('dark1-lip-theme')) doc.documentElement.classList.add('suri-theme-dark');
     build();
     buildHelp();
+    watchPalette();
     watchPhoto();
     watchColorPick();
     watchConsult();
@@ -373,10 +412,14 @@
       if (visible) paintStep();
       place();
     });
-    /* 처음 방문이면 자동으로 시작. 이미 사진이 있으면 2단계부터 */
+    /* 처음 방문이면 자동으로 시작. 팔레트가 없으면 1단계, 있으면 사진(2단계)부터 */
     if (seenBefore()) return;
     setTimeout(function () {
-      if (!visible && !seenBefore()) show(photoReady() ? 2 : 1);
+      if (!visible && !seenBefore()) {
+        if (!paletteReady()) show(1);
+        else if (!photoReady()) show(2);
+        else show(3);
+      }
     }, 700);
   }
 

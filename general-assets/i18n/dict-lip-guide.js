@@ -1,9 +1,14 @@
-/* 어시핏 입술 화면 — 첫 진입 코치마크(4단계) · 다시 보기 사전 (한·영·일·중) */
+/* 어시핏 입술 화면 — 첫 진입 코치마크(5단계) · 다시 보기 사전 (한·영·일·중) */
 (window.ASFIT_DICT_ADD || function (o) {
   var d = window.ASFIT_I18N_DICT = window.ASFIT_I18N_DICT || {};
   for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) d[k] = o[k];
 })({
   /* 코치마크 */
+  '먼저 내가 쓰는 색소로 내 팔레트를 만들어 주세요': {
+    en: 'First, build your palette with the pigments you use',
+    ja: 'まず、お使いの色素でマイパレットを作ってください',
+    zh: '请先用您使用的色素建立我的调色盘'
+  },
   '여기를 눌러 사진을 불러오세요': {
     en: 'Tap here to load a photo',
     ja: 'ここを押して写真を読み込んでください',
