@@ -11,7 +11,7 @@
   if (window.__suriLipCoachV2) return;
   window.__suriLipCoachV2 = 1;
 
-  var KEY = 'suri.L1.lipCoach.v2';
+  var KEY = 'suri.L1.lipCoach.v3';
   var PALETTE_KEY = 'suri.L1.myPalette.v1';
   var doc = document;
 
@@ -330,11 +330,10 @@
     markDone();
   }
 
+  /* 다시 보기는 이미 팔레트·사진이 있어도 항상 1단계(내 팔레트 만들기)부터 */
   function restart() {
     markUnseen();
-    if (!paletteReady()) show(1);
-    else if (!photoReady()) show(2);
-    else show(3);
+    show(1);
   }
 
   /* ------------------------------------------------------------ triggers */
@@ -412,14 +411,10 @@
       if (visible) paintStep();
       place();
     });
-    /* 처음 방문이면 자동으로 시작. 팔레트가 없으면 1단계, 있으면 사진(2단계)부터 */
+    /* 처음 방문이면 자동으로 시작. 팔레트·사진이 이미 있어도 항상 1단계부터 보여 준다 */
     if (seenBefore()) return;
     setTimeout(function () {
-      if (!visible && !seenBefore()) {
-        if (!paletteReady()) show(1);
-        else if (!photoReady()) show(2);
-        else show(3);
-      }
+      if (!visible && !seenBefore()) show(1);
     }, 700);
   }
 
