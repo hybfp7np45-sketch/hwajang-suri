@@ -117,7 +117,7 @@
   }
 
   /* 말풍선을 이 요소들 아래로 내려서 버튼·슬라이더를 가리지 않게 한다 */
-  var TOP_CLEAR = ['.tabs', '#color-panel'];
+  var TOP_CLEAR = ['.tabs', '#color-panel', '#lipPhotoControls'];
 
   var STEPS = {
     1: { key: 'one', target: function () { return rectOf('#openPalette') || rectOf('.palette-tools'); }, above: true, confirm: false, next: true },
