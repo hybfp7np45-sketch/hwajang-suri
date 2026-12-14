@@ -640,6 +640,9 @@ function editor(el){
  let st=null;
  el.addEventListener('pointerdown',e=>{
   if(document.body.classList.contains('v133-erasing')||document.body.classList.contains('suri-photo-erase-active')||st)return;
+  /* v20.14 ── 눈썹 영역 조정 중에는 이 눈썹의 이동/크기조절을 잠근다.
+     (조정 중 아랫단 근처를 끌면 숨은 크기 핸들이 잡혀 눈썹이 갑자기 작아지던 문제) */
+  if(el.classList.contains('area-editing'))return;
   const wasSelected=el.classList.contains('selected');
   let h=e.target.closest('[data-h]')?.dataset.h;
   if(h==='del'){deleteBrow(el);e.preventDefault();e.stopPropagation();return}
@@ -2541,7 +2544,7 @@ window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
 @media (max-width:340px){#photoHistoryControls>button{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
 </style>
 <script src="/hwajang-suri/general-assets/20-7/brow-group-v211.js?v=211"></script>
-<script src="/hwajang-suri/general-assets/20-7/brow-coachmark-v212.js?v=213"></script><script src="/hwajang-suri/general-assets/20-7/panel-lift-v212.js?v=212"></script></body></html>
+<script src="/hwajang-suri/general-assets/20-7/brow-coachmark-v212.js?v=214"></script><script src="/hwajang-suri/general-assets/20-7/panel-lift-v212.js?v=212"></script></body></html>
 <style id="v134-eraser-followup">
 /* V13.4: brush guide is shown only inside magnifier */
 #beCursorV133{display:none!important}
@@ -2622,7 +2625,7 @@ document.getElementById('editbar').addEventListener('click',e=>{if(isExistingHai
 <link rel="stylesheet" href="review-fixes.css?v=4"><script src="review-fixes.js?v=3"></script>
 <link rel="stylesheet" href="./brow-selection.css">
 <script>window.SURI_AREA_SCHEME='B';</script>
-<script src="/hwajang-suri/general-assets/20-7/area-adjust-v207.js?v=211"></script>
+<script src="/hwajang-suri/general-assets/20-7/area-adjust-v207.js?v=214"></script>
 
 <style id="v206-bottom-bar">
 /* v20.6 — 하단 5버튼: 버튼 사이 여백은 좁고 균일하게(4px), 버튼 안 여백은 넉넉하게(8px),
