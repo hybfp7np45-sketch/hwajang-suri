@@ -40,11 +40,15 @@ function setupPhoto(win){
   x.fillStyle='rgba(120,70,50,.06)';x.beginPath();x.ellipse(300,470,70,26,0,0,7);x.fill();
   var url=c.toDataURL('image/jpeg',0.92);
   var P=doc.getElementById('photo');
+  P.src=url;
   return new Promise(function(res){
-    var done=false;
-    P.onload=function(){if(!done){done=true;res(true)}};
-    P.src=url;
-    setTimeout(function(){if(!done){done=true;res(false)}},8000);
+    var n=0;
+    (function poll(){
+      n++;
+      if(P.complete&&P.naturalWidth>0)return res(true);
+      if(n>120)return res(false);
+      setTimeout(poll,100);
+    })();
   });
 }
 
@@ -82,14 +86,33 @@ window.__errors=function(id){
   return f.contentWindow.__errs||[];
 };
 
-function autoBuild(win){
-  var d=win.document;
-  function tab(g){var t=d.querySelector('.tab[data-group="'+g+'"]');if(t)t.click()}
-  function sw(i){var s=d.querySelectorAll('#colors .swatch[data-hex]')[i];if(s)s.click()}
+function waitFor(fn,ms){
   return new Promise(function(res){
-    tab('베이스');
-    setTimeout(function(){sw(1);setTimeout(function(){tab('포인트');setTimeout(function(){sw(2);setTimeout(function(){tab('베이스');setTimeout(function(){sw(3);setTimeout(function(){res(true)},200)},200)},200)},200)},200)},200);
+    var t0=Date.now();
+    (function poll(){
+      var v=false;try{v=fn()}catch(e){}
+      if(v)return res(true);
+      if(Date.now()-t0>ms)return res(false);
+      setTimeout(poll,120);
+    })();
   });
+}
+async function autoBuild(win){
+  var d=win.document;
+  var rd=function(expr){try{return win.eval(expr)}catch(e){return null}};
+  async function tab(g){var t=d.querySelector('.tab[data-group="'+g+'"]');if(t)t.click();await waitFor(function(){return d.querySelector('.tab[data-group="'+g+'"]').getAttribute('aria-selected')==='true'},2000)}
+  async function sw(i,n){
+    var s=d.querySelectorAll('#colors .swatch[data-hex]')[i];if(!s)return false;
+    s.click();
+    return waitFor(function(){return rd('lipState.layers.length')===n},2500);
+  }
+  await tab('베이스');
+  await sw(1,1);
+  await tab('포인트');
+  await sw(2,2);
+  await tab('베이스');
+  await sw(3,3);
+  return rd('lipState.layers.length');
 }
 
 window.__verifyMount=(async function(){
@@ -111,17 +134,17 @@ window.__verifyMount=(async function(){
   }
   if(Q.get('ui')==='1'){
     /* 라이트: 베이스 탭을 길게 눌러 8단계 옵션 시트 열기 / 다크: 레이어 창 열기 */
+    await new Promise(function(r){setTimeout(r,200)});
     var lw3=document.getElementById('light').contentWindow;
     var dw3=document.getElementById('dark').contentWindow;
-    setTimeout(function(){
-      try{
-        var d=lw3.document,t=d.querySelector('.tab[data-group="베이스"]');
-        var r=t.getBoundingClientRect();
-        function ev(type){return new lw3.PointerEvent(type,{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:1,pointerType:'touch',button:0})}
-        t.dispatchEvent(ev('pointerdown'));
-      }catch(e){window.__uiErr=String(e)}
-      try{dw3.document.getElementById('lipLayerToggle').click()}catch(e){window.__uiErr2=String(e)}
-    },500);
+    try{dw3.document.getElementById('lipLayerToggle').click()}catch(e){window.__uiErr2=String(e)}
+    try{
+      var d=lw3.document,t=d.querySelector('.tab[data-group="베이스"]');
+      var r=t.getBoundingClientRect();
+      function ev(type){return new lw3.PointerEvent(type,{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:1,pointerType:'touch',button:0})}
+      t.dispatchEvent(ev('pointerdown'));
+    }catch(e){window.__uiErr=String(e)}
+    await new Promise(function(r){setTimeout(r,700)});
   }
   if(Q.get('coach')==='1'){
     var lw=document.getElementById('light').contentWindow;
