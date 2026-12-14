@@ -77,6 +77,11 @@
       var pr = panel.getBoundingClientRect();
       if (pr.height > 2 && pr.bottom > sr.top) top = Math.max(8, Math.round(pr.bottom - sr.top) + 8);
     }
+    /* 창이 사진 높이보다 커지는 화면(짧은 웹뷰·가로 화면)에서는 이 줄이 .stage(overflow:hidden)
+       밖으로 밀려 통째로 잘려 사라진다. 사진 안쪽 아래오른쪽에 반드시 남도록 높이를 가둔다. */
+    var rh = row.offsetHeight || 26;
+    var maxTop = Math.max(8, Math.round(sr.height) - rh - 6);
+    if (top > maxTop) top = maxTop;
     row.style.top = top + 'px';
     syncVisible();
   }
@@ -146,6 +151,12 @@
     window.addEventListener('resize', place);
     window.addEventListener('orientationchange', place);
     doc.addEventListener('assifit:langchange', place);
+    /* 탭·컬러 선택 등 무엇을 누르든 창 높이가 바뀔 수 있으니 한 박자 뒤 위치를 다시 맞춘다 */
+    doc.addEventListener('pointerup', function () { setTimeout(place, 40); }, true);
+    doc.addEventListener('keyup', function () { setTimeout(place, 40); }, true);
+    doc.addEventListener('transitionend', function () { place(); }, true);
+    setTimeout(place, 900);
+    setTimeout(place, 2000);
     /* 상담 확정·? 버튼이 나중에 끼워져도 헤더 순서를 지킨다 */
     orderHeader();
     if ('MutationObserver' in window) {
@@ -158,7 +169,7 @@
 
     /* 사진이 바뀌면 되돌리기 버튼 상태가 늦게 갱신되므로 잠깐 뒤 한 번 더 맞춘다 */
     var photo2 = doc.getElementById('photo');
-    if (photo2) photo2.addEventListener('load', function () { setTimeout(place, 60); setTimeout(place, 400); });
+    if (photo2) photo2.addEventListener('load', function () { setTimeout(place, 60); setTimeout(place, 400); setTimeout(place, 1200); });
     place();
   }
 
