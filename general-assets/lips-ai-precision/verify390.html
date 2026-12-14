@@ -44,7 +44,7 @@ function setupPhoto(win){
     var done=false;
     P.onload=function(){if(!done){done=true;res(true)}};
     P.src=url;
-    setTimeout(function(){if(!done){done=true;res(false)}},4000);
+    setTimeout(function(){if(!done){done=true;res(false)}},8000);
   });
 }
 
@@ -57,6 +57,8 @@ function setPoints(win){
    'document.getElementById("photoLabel").hidden=true;'+
    'document.getElementById("lipRetry").hidden=true;'+
    'document.getElementById("lipCompare").hidden=false;'+
+   'var bt=document.getElementById("boundaryTools");if(bt)bt.hidden=false;'+
+   'var lt=document.getElementById("lipLayerToggle");if(lt)lt.hidden=false;'+
    'var template=[[0,0],[.07,-.12],[.16,-.23],[.26,-.32],[.39,-.39],[.5,-.30],[.61,-.39],[.74,-.32],[.84,-.23],[.93,-.12],[1,0],[.94,.15],[.84,.29],[.73,.40],[.61,.46],[.5,.48],[.39,.46],[.27,.40],[.16,.29],[.06,.15]];'+
    'var a={x:.28,y:.44},dx=.44,dy=.02;'+
    'var points=Array.from({length:478},function(){return {x:.5,y:.5,z:0}});'+
