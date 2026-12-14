@@ -51,6 +51,7 @@ function setupPhoto(win){
 function setPoints(win){
   return win.eval('(function(){'+
    'var P=document.getElementById("photo");'+
+   'var ov=document.getElementById("lipOverlay");ov.width=P.naturalWidth;ov.height=P.naturalHeight;'+
    'P.style.display="block";'+
    'document.getElementById("empty").hidden=true;'+
    'document.getElementById("photoLabel").hidden=true;'+
@@ -79,6 +80,16 @@ window.__errors=function(id){
   return f.contentWindow.__errs||[];
 };
 
+function autoBuild(win){
+  var d=win.document;
+  function tab(g){var t=d.querySelector('.tab[data-group="'+g+'"]');if(t)t.click()}
+  function sw(i){var s=d.querySelectorAll('#colors .swatch[data-hex]')[i];if(s)s.click()}
+  return new Promise(function(res){
+    tab('베이스');
+    setTimeout(function(){sw(1);setTimeout(function(){tab('포인트');setTimeout(function(){sw(2);setTimeout(function(){tab('베이스');setTimeout(function(){sw(3);setTimeout(function(){res(true)},200)},200)},200)},200)},200)},200);
+  });
+}
+
 window.__verifyMount=(async function(){
   await mount('lips-ai-precision','light');
   await mount('lips-ai-precision-dark','dark');
@@ -88,6 +99,12 @@ window.__verifyMount=(async function(){
       await setupPhoto(win);
       await new Promise(function(r){setTimeout(r,300)});
       setPoints(win);
+    }
+  }
+  if(Q.get('auto')==='1'){
+    for(var id2 of ['light','dark']){
+      var w2=document.getElementById(id2).contentWindow;
+      await autoBuild(w2);
     }
   }
   if(Q.get('coach')==='1'){
