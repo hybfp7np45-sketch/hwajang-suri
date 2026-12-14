@@ -1170,7 +1170,7 @@ function paintLips(){
    }else{
     const pd=item.pd,a=(pd[i+3]/255)*(paintEdge[i+3]/255)*innerAlpha;if(a<=0)continue;
     // 입술 결(음영)을 살려 칠한 색이 스티커처럼 보이지 않게 한다.
-    const tex=Math.max(.55,Math.min(1.5,lightness[i/4]/Math.max(.05,sourceMid)));
+    const tex=Math.max(.82,Math.min(1.18,1+(lightness[i/4]/Math.max(.05,sourceMid)-1)*.5));
     for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-a)+Math.min(255,pd[i+k]*tex)*a);
     if(a>topAlpha)topAlpha=a;
    }
