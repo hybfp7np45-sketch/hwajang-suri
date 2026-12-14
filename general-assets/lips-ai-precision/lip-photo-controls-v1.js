@@ -17,6 +17,10 @@
     '#lipPhotoControls>button:active{background:#fdeaf3}',
     '#lipPhotoControls>#lipCompare[aria-pressed="true"]{background:#f9dce8;border-color:#efc3d6}',
     '#lipPhotoControls>button:disabled{opacity:.45}',
+    /* 헤더 [?] — 코치마크 CSS의 margin:0!important 를 이기고 오른쪽 묶음을 오른쪽으로 민다 */
+    'html main.app>header>#suriCoachHelp{margin-left:auto!important;margin-right:0!important}',
+    /* 320px대: 왼쪽 세 버튼과 ?·상담 확정·저장 사이에 빈 공간이 남도록 조금씩 줄인다 */
+    '@media (max-width:340px){html main.app>header{gap:5px!important;padding-left:9px!important;padding-right:9px!important}html main.app>header>.tool{width:36px!important;height:36px!important}html main.app>header>.save{width:36px!important}html main.app>header>#suriConsultConfirm{padding:0 8px!important;font-size:10.5px!important}}',
     'html.suri-theme-dark #lipPhotoControls>button{background:rgba(28,28,30,.92);border-color:rgba(255,255,255,.16);color:#E6C5D4;box-shadow:0 1px 5px rgba(0,0,0,.45)}',
     'html.suri-theme-dark #lipPhotoControls>button:active{background:#2A2A2E}',
     'html.suri-theme-dark #lipPhotoControls>#lipCompare[aria-pressed="true"]{background:#3A2833;border-color:rgba(240,120,165,.45);color:#F2C9DB}',
@@ -34,6 +38,26 @@
   }
 
   function stageEl() { return doc.querySelector('.stage'); }
+
+  /* 헤더 순서: [홈][카메라][사진] ··· [?][상담 확정][저장]
+   * 상담 확정 버튼은 consult-history.js가, ? 는 코치마크가 각자 #save 앞뒤에 끼워 넣는다.
+   * 그래서 두 스크립트가 모두 끝난 뒤 ? 를 상담 확정 왼쪽에 다시 붙이고,
+   * 오른쪽 묶음의 첫 버튼(? )이 남는 공간을 밀어내 오른쪽 정렬이 되게 한다. */
+  function orderHeader() {
+    var head = doc.querySelector('main.app>header') || doc.querySelector('header');
+    var save = doc.getElementById('save');
+    if (!head || !save || save.parentNode !== head) return;
+    var help = doc.getElementById('suriCoachHelp');
+    var prev = save.previousElementSibling;
+    var consult = (prev && prev.tagName === 'BUTTON' && prev.id !== 'suriCoachHelp') ? prev : null;
+    var lead = help || consult || save;
+    var anchor = consult || save;    if (help && help.parentNode === head && help.nextElementSibling !== anchor) head.insertBefore(help, anchor);
+    if (head.lastElementChild !== save) head.appendChild(save);
+    /* ? 가 있으면 오른쪽 묶음 전체가 ? 와 함께 오른쪽으로 붙고, 없으면 상담 확정이 그 역할을 한다 */
+    var hasHelp = !!(help && help.parentNode === head);
+    if (hasHelp) { if (consult) consult.style.marginLeft = '0'; save.style.marginLeft = '0'; }
+    else { if (consult) consult.style.marginLeft = 'auto'; save.style.marginLeft = '0'; }
+  }
 
   /* 컬러 창(탭 바로 아래로 내려오는 창)의 아래끝보다 조금 아래, 오른쪽 정렬 */
   function place() {
@@ -122,6 +146,16 @@
     window.addEventListener('resize', place);
     window.addEventListener('orientationchange', place);
     doc.addEventListener('assifit:langchange', place);
+    /* 상담 확정·? 버튼이 나중에 끼워져도 헤더 순서를 지킨다 */
+    orderHeader();
+    if ('MutationObserver' in window) {
+      var head = doc.querySelector('main.app>header') || doc.querySelector('header');
+      if (head) new MutationObserver(function () { orderHeader(); }).observe(head, { childList: true });
+    }
+    setTimeout(orderHeader, 400);
+    setTimeout(orderHeader, 1200);
+    doc.addEventListener('assifit:langchange', orderHeader);
+
     /* 사진이 바뀌면 되돌리기 버튼 상태가 늦게 갱신되므로 잠깐 뒤 한 번 더 맞춘다 */
     var photo2 = doc.getElementById('photo');
     if (photo2) photo2.addEventListener('load', function () { setTimeout(place, 60); setTimeout(place, 400); });

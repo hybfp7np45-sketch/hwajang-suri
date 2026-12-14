@@ -947,9 +947,9 @@ function paintLips(){
  // (the middle of the visible handles) and a smooth 100%->0% falloff that ends
  // exactly at the outside edge of the handles. The old 60% floor left a hard step
  // (a visible line) where the mask stopped.
- const lipEdgeBand=Math.max(1.6,outerMarkerRadius(points,w)*1.4);
+ const lipEdgeBand=Math.max(2,outerMarkerRadius(points,w)*1.75);
  const softOuter=featherLipMask(rawOuter,rw,rh,lipEdgeBand,0);
- softenLipAlphaInPlace(softOuter,rw,rh,Math.min(1.25,Math.max(.55,lipEdgeBand*.32)));
+ softenLipAlphaInPlace(softOuter,rw,rh,Math.min(1.2,Math.max(.5,lipEdgeBand*.28)));
  const inner=makeMask(),ic=inner.getContext('2d');ic.fillStyle='#fff';ic.fillRect(0,0,rw,rh);ic.globalCompositeOperation='destination-out';ic.beginPath();lipPolygon(ic,LIP_INNER,points,w,h,x0,y0);ic.fill();
  const rawInner=ic.getImageData(0,0,rw,rh).data;
  const statisticsInner=featherLipMask(new Uint8ClampedArray(rawInner),rw,rh,Math.max(1,lipWidth*.007));
