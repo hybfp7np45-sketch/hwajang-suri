@@ -1865,6 +1865,72 @@ function expandInpaintMask(mask,w,h,radius){
  }
  return out;
 }
+
+// ── v20.16 눈썹 지우기(softSkin) 보조 ─────────────────────────────────────────
+// 칠한 마스크를 브러시 반경의 20%(최대 8px)만큼 넓히고, 그 가장자리에 이어져 있는
+// 눈썹 털(주변 5×5 최고 밝기보다 16 이상 어두운 픽셀)만 연결된 만큼 더 포함한다.
+// 피부로는 번지지 않으므로 사용자가 안 칠한 곳이 지워지지 않는다.
+function suriGrowBrowMask(pixels,mask,w,h,r1,r2){
+ const grown=expandInpaintMask(mask,w,h,r1);
+ if(!(r2>r1))return grown;
+ const n=w*h,L=new Float32Array(n),B=new Float32Array(n),Thin=new Uint8Array(n);
+ for(let i=0;i<n;i++){const k=i*4;L[i]=.299*pixels[k]+.587*pixels[k+1]+.114*pixels[k+2]}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let mx=0,bright=0;
+  for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++){const v=L[yy*w+xx];if(v>mx)mx=v}
+  for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++)for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++){if(L[yy*w+xx]>mx-16)bright++}
+  B[y*w+x]=mx;
+  /* 한 올짜리 눈썹 털만 따라간다: 5×5 안에 피부(밝은 픽셀)가 절반 가까이 있어야 한다.
+     앞머리처럼 어두운 덩어리로 이어지는 곳은 넓히지 않는다. */
+  Thin[y*w+x]=bright>=11?1:0;
+ }
+ let cur=grown;
+ for(let step=r1;step<r2;step++){
+  const next=cur.slice();let added=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x;if(cur[i]||!Thin[i])continue;
+   if(L[i]>B[i]-16)continue;
+   if((x>0&&cur[i-1])||(x<w-1&&cur[i+1])||(y>0&&cur[i-w])||(y<h-1&&cur[i+w])){next[i]=1;added++}
+  }
+  cur=next;if(!added)break;
+ }
+ return cur;
+}
+// 칠한 자리 안에서 '주변 피부보다 어두운 털'만 골라(0~1), 그 털 자리를 바로 옆의 진짜
+// 피부색이 스며들게 채운다. 판을 통째로 덮지 않으므로 들뜬 살색·회색 판이 생기지 않는다.
+function suriBrowHairWeight(pixels,mask,w,h,B){
+ const n=w*h,out=new Float32Array(n),L=new Float32Array(n);
+ for(let i=0;i<n;i++){const k=i*4;L[i]=.299*pixels[k]+.587*pixels[k+1]+.114*pixels[k+2]}
+ for(let i=0;i<n;i++){
+  if(!mask[i])continue;
+  /* 따뜻한 색조(피부·눈썹 털)만. 검은 머리카락(R-B 작음)은 건드리지 않는다. */
+  if(pixels[i*4]-pixels[i*4+2]<22)continue;
+  out[i]=Math.max(0,Math.min(1,(B[i]-L[i]-8)/14));
+ }
+ return out;
+}
+function suriSpreadSkin(pixels,hair,L,B,w,h){
+ const n=w*h,src=new Uint8Array(n),R=new Float32Array(n),G=new Float32Array(n),Bl=new Float32Array(n);
+ for(let i=0;i<n;i++){const k=i*4;R[i]=pixels[k];G[i]=pixels[k+1];Bl[i]=pixels[k+2];src[i]=(hair[i]===0&&L[i]>B[i]-10)?1:0}
+ let sr=0,sg=0,sb=0,c=0;
+ for(let i=0;i<n;i++)if(src[i]){sr+=R[i];sg+=G[i];sb+=Bl[i];c++}
+ if(!c)return null;
+ sr/=c;sg/=c;sb/=c;
+ for(let i=0;i<n;i++)if(hair[i]>0){R[i]=sr;G[i]=sg;Bl[i]=sb}
+ for(let it=0;it<150;it++){
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=y*w+x;if(!(hair[i]>0))continue;
+   let r=0,g=0,b=0,k=0;
+   for(const j of [i-1,i+1,i-w,i+w]){
+    if(src[j]||hair[j]>0){r+=R[j];g+=G[j];b+=Bl[j];k++}
+   }
+   if(k){R[i]=r/k;G[i]=g/k;Bl[i]=b/k}
+  }
+ }
+ const out=new Float32Array(n*3);
+ for(let i=0;i<n;i++){out[i*3]=R[i];out[i*3+1]=G[i];out[i*3+2]=Bl[i]}
+ return out;
+}
 window.suriLamaInpaint=async function(crop,mask,progress,options={}){
  const prev=lastStage();progress(prev&&prev!=='모델 준비 완료'?'이전 실행 마지막 단계: '+prev+' / 다시 진단 중…':'AI 실행 진단 시작…');
  const session=await runtime(progress);
@@ -1876,6 +1942,12 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
  const mx=mc.getContext('2d',{willReadFrequently:true});
  const originalMask=document.createElement('canvas');originalMask.width=crop.width;originalMask.height=crop.height;
  const om=originalMask.getContext('2d');const md=om.createImageData(crop.width,crop.height);
+ const origPixels=crop.getContext('2d',{willReadFrequently:true}).getImageData(0,0,crop.width,crop.height);
+ if(options.softSkin&&options.grow>0){
+  /* v20.16 ── 칠한 곳 가장자리에 남는 털까지 마스크에 넣는다(브러시 반경의 20%, 최대 8px,
+     이어지는 어두운 털은 조금 더). 너무 넓히면 안 칠한 피부가 지워지므로 상한을 둔다. */
+  mask=suriGrowBrowMask(origPixels.data,mask,crop.width,crop.height,Math.round(options.grow),Math.round(options.growHair||options.grow+5));
+ }
  const padding=options.inferencePadding??Math.max(2,Math.round(Math.min(crop.width,crop.height)*.035));
  const inferenceMask=expandInpaintMask(mask,crop.width,crop.height,padding);
  for(let i=0;i<mask.length;i++){md.data[i*4]=255;md.data[i*4+1]=255;md.data[i*4+2]=255;md.data[i*4+3]=inferenceMask[i]?255:0}
@@ -1892,7 +1964,7 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
  const predicted=document.createElement('canvas');predicted.width=predicted.height=S;predicted.getContext('2d').putImageData(result,0,0);
  const full=document.createElement('canvas');full.width=crop.width;full.height=crop.height;full.getContext('2d').drawImage(predicted,0,0,full.width,full.height);
  const out=full.getContext('2d').getImageData(0,0,full.width,full.height);
- const orig=crop.getContext('2d').getImageData(0,0,crop.width,crop.height);
+ const orig=origPixels;
  /* softSkin(눈썹 지우기)은 v18.8에서 잘 되던 방식 그대로: AI가 채운 색을 그대로 쓰고
     칠한 자리 가장자리만 부드럽게 녹인다. (톤 보정·결 복사는 넓게 칠하면 세로 줄무늬를 만든다.) */
  if(!options.softSkin) window.suriBrowRefinement.matchSkinTone(out.data,orig.data,mask,crop.width,crop.height);
@@ -1901,10 +1973,36 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
     (blendTailSkin·protectBareSkin 은 털결을 남겨 지운 자리가 얼룩/점처럼 보이게 한다.) */
  const softSkin=!!options.softSkin;
  if(!options.separatedHair&&!softSkin) blendTailSkin(out.data,orig.data,mask,crop.width,crop.height);
- const edgeAlpha=window.suriInpaintEdgeAlpha(out.data,orig.data,mask,crop.width,crop.height,options.featherWidth??Math.max(2,Math.min(crop.width,crop.height)*.03));
- if(options.separatedHair){
-  for(let i=0;i<mask.length;i++)edgeAlpha[i]=mask[i]?255:0;
- }else if(!softSkin) protectBareSkin(edgeAlpha,orig.data,mask,crop.width,crop.height);
+ let edgeAlpha;
+ if(softSkin){
+  /* 칠한 자리 안에서 '주변 피부보다 어두운 털'만 골라, 그 자리를 바로 옆의 진짜 피부색이
+     스며들게 채운다. 칠한 자리를 통째로 덮지 않아 회색 판·블러 패치가 생기지 않고,
+     피부 결도 원본 그대로 남는다. (blendTailSkin·protectBareSkin 은 다시 켜지 않는다.) */
+  const w2=crop.width,h2=crop.height,n2=w2*h2,Lp=new Float32Array(n2),Bp=new Float32Array(n2);
+  for(let i=0;i<n2;i++){const k=i*4;Lp[i]=.299*orig.data[k]+.587*orig.data[k+1]+.114*orig.data[k+2]}
+  /* 9×9 안에서 가장 밝은 피부를 기준으로 삼아, 빽빽한 눈썹 속에서도 털을 가려낸다 */
+  for(let y=0;y<h2;y++)for(let x=0;x<w2;x++){
+   let mx=0;
+   for(let yy=Math.max(0,y-4);yy<=Math.min(h2-1,y+4);yy++)for(let xx=Math.max(0,x-4);xx<=Math.min(w2-1,x+4);xx++){const v=Lp[yy*w2+xx];if(v>mx)mx=v}
+   Bp[y*w2+x]=mx;
+  }
+  const hair=suriBrowHairWeight(orig.data,mask,w2,h2,Bp);
+  const spread=suriSpreadSkin(orig.data,hair,Lp,Bp,w2,h2);
+  edgeAlpha=new Uint8ClampedArray(mask.length);
+  for(let i=0;i<mask.length;i++){
+   if(!mask[i])continue;
+   const hw=hair[i];
+   if(hw<=0)continue;
+   const k=i*4;
+   if(spread){out.data[k]=spread[i*3];out.data[k+1]=spread[i*3+1];out.data[k+2]=spread[i*3+2]}
+   edgeAlpha[i]=Math.round(255*Math.min(1,hw));
+  }
+ }else{
+  edgeAlpha=window.suriInpaintEdgeAlpha(out.data,orig.data,mask,crop.width,crop.height,options.featherWidth??Math.max(2,Math.min(crop.width,crop.height)*.03));
+  if(options.separatedHair){
+   for(let i=0;i<mask.length;i++)edgeAlpha[i]=mask[i]?255:0;
+  }else protectBareSkin(edgeAlpha,orig.data,mask,crop.width,crop.height);
+ }
  const blended=new Uint8ClampedArray(out.data.length);
  for(let i=0;i<mask.length;i++){const a=edgeAlpha[i];for(let ch=0;ch<3;ch++)blended[i*4+ch]=out.data[i*4+ch];blended[i*4+3]=a}
  const fc=document.createElement('canvas');fc.width=crop.width;fc.height=crop.height;
@@ -2143,7 +2241,9 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
    var hard=new Uint8Array(cw*ch);
    for(var yy=0;yy<ch;yy++)for(var xx=0;xx<cw;xx++)if(md[((by+yy)*W+bx+xx)*4+3]>20)hard[yy*cw+xx]=1;
    aiPhase='AI 모델 준비 중';
-   var fcAI=await window.suriLamaInpaint(crop,hard,function(msg){aiPhase=String(msg||'').indexOf('모델 준비 완료')>=0?'AI 피부 복원 처리 중':String(msg||'').replace(/완료/g,'처리됨');},{softSkin:true});
+   /* v20.16 ── 마스크 확장 폭: 브러시 반경의 20%(2~8px), 이어지는 털은 최대 16px까지 */
+   var brushR=(+size.value)/2*(dpr||1),growPx=Math.max(2,Math.min(8,Math.round(brushR*.2))),growHairPx=Math.max(growPx+2,Math.min(16,Math.round(brushR*.55)));
+   var fcAI=await window.suriLamaInpaint(crop,hard,function(msg){aiPhase=String(msg||'').indexOf('모델 준비 완료')>=0?'AI 피부 복원 처리 중':String(msg||'').replace(/완료/g,'처리됨');},{softSkin:true,grow:growPx,growHair:growHairPx});
    result.getContext('2d').drawImage(fcAI,bx/dpr,by/dpr,cw/dpr,ch/dpr);recordRepair();
    clearMask();clearInterval(aiTimer);st.dataset.running='0';st.classList.remove('suri-ai-busy');st.textContent='100% · 눈썹 제거 완료';
   }catch(err){if(typeof aiTimer!=='undefined')clearInterval(aiTimer);st.dataset.running='0';st.classList.remove('suri-ai-busy');st.textContent='눈썹 제거 오류: '+(err&&err.message?err.message:String(err));console.error(err)}
