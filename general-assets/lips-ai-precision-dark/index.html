@@ -312,6 +312,25 @@ main.app .panel .tab[aria-selected=true]:after{display:block!important;backgroun
 .blend-palette-title{border-top:1px solid rgba(255,255,255,.08)!important;color:#EDEDEF!important}
 .blend-result .chip{border:1px solid rgba(255,255,255,.14)!important}
 
+/* ===== palette sheet (내 팔레트 만들기 · 컬러 만들기) — dark layer ===== */
+.pal{background:#0B0B0D!important;color:#EDEDEF!important;border-top:1px solid rgba(255,255,255,.09)!important;box-shadow:0 -8px 34px rgba(0,0,0,.8)!important}
+.pal header{background:#0B0B0D!important;border-bottom:1px solid rgba(255,255,255,.08)!important;color:#EDEDEF!important}
+.pal header strong{color:#EDEDEF!important}
+.pal button:not(.swatch){background:#1C1C1E!important;border:1px solid rgba(255,255,255,.12)!important;color:#EDEDEF!important}
+.pal button[aria-pressed=true]:not(.swatch){background:rgba(240,98,146,.18)!important;border-color:rgba(240,98,146,.5)!important;color:#F06292!important}
+#paletteBuilder>strong{color:#C9CDD4!important;font-weight:600!important}
+#catalog .catalog-brand{color:#C9CDD4!important;border-bottom:1px solid rgba(255,255,255,.10)!important}
+#catalog,#picked{scrollbar-color:rgba(255,255,255,.22) transparent}
+.pal-picked{border-top:1px solid rgba(255,255,255,.08)!important}
+.pal select,.pal input:not([type=color]){background:#1C1C1E!important;border:1px solid rgba(255,255,255,.13)!important;color:#EDEDEF!important}
+.pal input[type=color]{background:#1C1C1E!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:9px!important}
+.pal input::placeholder{color:#8B9098!important;opacity:1!important}
+.pal small{color:#8B9098!important}
+.pal-status,#paletteStatus{color:#F06292!important}
+#makerPhoto{background:#141416!important;border-radius:9px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
+#applyPalette,#addCustomColor{background:#fff!important;border:1px solid #fff!important;color:#0B0B0D!important;font-weight:700!important}
+.palette-tools button[aria-pressed=true]{background:rgba(240,98,146,.18)!important;border-color:rgba(240,98,146,.5)!important;color:#F06292!important}
+
 </style>
 </head><body>
 <main class="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='/hwajang-suri/dark-1/'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="camera" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="upload" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button></header>
