@@ -1071,8 +1071,8 @@ function lipCreateColorLayer(kind,hex,name){
  const layer={id:String(++lipState.layerSeq),kind,hex,name:name||'',strength:(typeof lipStrengths!=='undefined'&&lipStrengths[kind]!=null?lipStrengths[kind]:lipState.strength),steps:{...lipSteps}};
  delete layer.steps.v;
  lipState.layers.push(layer);
- const key=lipColorKey(layer),at=lipLayerOptions.order.indexOf(kind);
- if(at>=0)lipLayerOptions.order.splice(at+1,0,key);else lipLayerOptions.order.push(key);
+ // 새 레이어는 항상 맨 위(마지막)에 쌓아 이전 색 위에 겹치게 한다.
+ lipLayerOptions.order.push(lipColorKey(layer));
  return layer;
 }
 function applyLipColorSelection(kind,hex,name){
