@@ -50,8 +50,8 @@
     var help = doc.getElementById('suriCoachHelp');
     var prev = save.previousElementSibling;
     var consult = (prev && prev.tagName === 'BUTTON' && prev.id !== 'suriCoachHelp') ? prev : null;
-    var lead = help || consult || save;
-    var anchor = consult || save;    if (help && help.parentNode === head && help.nextElementSibling !== anchor) head.insertBefore(help, anchor);
+    var anchor = consult || save;
+    if (help && help.parentNode === head && help.nextElementSibling !== anchor) head.insertBefore(help, anchor);
     if (head.lastElementChild !== save) head.appendChild(save);
     /* ? 가 있으면 오른쪽 묶음 전체가 ? 와 함께 오른쪽으로 붙고, 없으면 상담 확정이 그 역할을 한다 */
     var hasHelp = !!(help && help.parentNode === head);
