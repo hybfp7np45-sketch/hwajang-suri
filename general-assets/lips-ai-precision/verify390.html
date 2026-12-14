@@ -109,6 +109,20 @@ window.__verifyMount=(async function(){
       await autoBuild(w2);
     }
   }
+  if(Q.get('ui')==='1'){
+    /* 라이트: 베이스 탭을 길게 눌러 8단계 옵션 시트 열기 / 다크: 레이어 창 열기 */
+    var lw3=document.getElementById('light').contentWindow;
+    var dw3=document.getElementById('dark').contentWindow;
+    setTimeout(function(){
+      try{
+        var d=lw3.document,t=d.querySelector('.tab[data-group="베이스"]');
+        var r=t.getBoundingClientRect();
+        function ev(type){return new lw3.PointerEvent(type,{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:1,pointerType:'touch',button:0})}
+        t.dispatchEvent(ev('pointerdown'));
+      }catch(e){window.__uiErr=String(e)}
+      try{dw3.document.getElementById('lipLayerToggle').click()}catch(e){window.__uiErr2=String(e)}
+    },500);
+  }
   if(Q.get('coach')==='1'){
     var lw=document.getElementById('light').contentWindow;
     setTimeout(function(){try{lw.document.getElementById('openPalette').click()}catch(e){}},1100);
