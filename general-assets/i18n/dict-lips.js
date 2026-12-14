@@ -200,3 +200,51 @@
       return 'Layer ' + m[1] + ' · ' + kind[m[2]];
     } }
 ]);
+
+/* 직접 페인팅: 브러시 버튼 + 하단 페인팅 패널 + 독립 페인팅 레이어 */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '직접 페인팅': { en: 'Direct paint', ja: '直接ペイント', zh: '直接涂抹' },
+  '직접 페인팅 도구': { en: 'Direct paint tools', ja: '直接ペイントツール', zh: '直接涂抹工具' },
+  '칠하기': { en: 'Paint', ja: '塗る', zh: '涂抹' },
+  '페인팅 투명도': { en: 'Paint opacity', ja: 'ペイントの透明度', zh: '涂抹透明度' },
+  '삭제': { en: 'Delete', ja: '削除', zh: '删除' },
+  '먼저 위에서 컬러를 선택해 주세요.': {
+    en: 'Choose a color above first.',
+    ja: '先に上からカラーを選択してください。',
+    zh: '请先在上方选择颜色。'
+  },
+  '먼저 사진의 입술 영역을 잡아 주세요.': {
+    en: 'Set the lip area on the photo first.',
+    ja: '先に写真の唇エリアを指定してください。',
+    zh: '请先在照片上指定唇部区域。'
+  },
+  '마지막 획을 되돌렸어요.': { en: 'Last stroke undone.', ja: '最後のストロークを戻しました。', zh: '已撤销最后一笔。' },
+  '되돌릴 획이 없어요.': { en: 'No stroke to undo.', ja: '戻すストロークがありません。', zh: '没有可撤销的笔画。' }
+});
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^직접 페인팅 (\d+)$/, fn: function (m, l) {
+      if (l === 'ja') return '直接ペイント ' + m[1];
+      if (l === 'zh') return '直接涂抹 ' + m[1];
+      return 'Direct paint ' + m[1];
+    } },
+  { re: /^직접 페인팅 (\d+) · (.+)$/, fn: function (m, l) {
+      if (l === 'ja') return '直接ペイント ' + m[1] + ' · ' + m[2];
+      if (l === 'zh') return '直接涂抹 ' + m[1] + ' · ' + m[2];
+      return 'Direct paint ' + m[1] + ' · ' + m[2];
+    } },
+  { re: /^(직접 페인팅 \d+) · 선택한 컬러로 입술 위를 문질러 칠해 주세요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' · 選んだカラーで唇の上を塗ってください。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' · 用所选颜色在唇上涂抹。';
+      return m[1].replace(/직접 페인팅 (\d+)/, 'Direct paint $1') + ' · paint over the lip with the chosen color.';
+    } },
+  { re: /^(직접 페인팅 \d+) 레이어로 남겼어요 · 레이어 창에서 순서·표시를 바꿀 수 있어요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' レイヤーとして残しました・レイヤー画面で順序と表示を変えられます。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' 图层已保留 · 可在图层窗口中调整顺序和显示。';
+      return m[1].replace(/직접 페인팅 (\d+)/, 'Direct paint $1') + ' kept as a layer · reorder or hide it in the layer window.';
+    } },
+  { re: /^(직접 페인팅 \d+) 레이어를 지웠어요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' レイヤーを削除しました。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' 图层已删除。';
+      return m[1].replace(/직접 페인팅 (\d+)/, 'Direct paint $1') + ' layer deleted.';
+    } }
+]);

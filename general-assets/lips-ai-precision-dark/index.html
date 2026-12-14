@@ -257,7 +257,38 @@ body:has(#paletteBuilder:not([hidden])) #build-badge-v5{opacity:0!important}
 #camview{z-index:2147483647!important;isolation:isolate}
 #camview .camclose,#camview .gridbtn,#camview .camctl{z-index:3}
 </style>
-<script src="lip-color-render.js?v=1"></script><meta name="theme-color" content="#000000"><style id="dark1-lip-theme">
+<style id="lip-paint-brush">
+/* 직접 페인팅: 진하기 줄 왼쪽 브러시 버튼 + 하단 페인팅 패널 */
+.lip-strength{display:flex;align-items:center;gap:8px;padding:0 14px 10px}
+.lip-strength>label{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
+.lip-strength input{flex:1 1 auto;min-width:0}
+.lip-strength output{min-width:29px;text-align:right;font-variant-numeric:tabular-nums}
+#lipPaintBtn{flex:0 0 auto;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#e280a6;color:#fff;display:grid;place-items:center;box-shadow:0 1px 2px #0002}
+#lipPaintBtn svg{width:20px;height:20px;display:block;fill:none;stroke:#fff;stroke-width:2.05;stroke-linecap:round;stroke-linejoin:round}
+#lipPaintBtn[aria-pressed=true]{background:#c9557f;box-shadow:0 0 0 2px #fff,0 0 0 4px #e280a699}
+#lipPaintPanel{position:fixed;left:8px;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));flex:none;background:#fff;border:1px solid #efd9e3;border-radius:15px;padding:8px 10px;margin:0;color:#ad6c89;z-index:12;box-shadow:0 6px 20px #0002}
+#lipPaintPanel[hidden]{display:none!important}
+#lpPreview{height:44px;display:grid;place-items:center;background:#fff9fc;border-radius:10px;margin-bottom:1px}
+#lpPreviewDot{border-radius:50%;flex-shrink:0}
+#lipPaintPanel .r{display:grid;grid-template-columns:70px 1fr 40px;gap:6px;align-items:center;margin:4px 0;font-size:11px}
+#lipPaintPanel .r b{font-size:10px;font-weight:600;color:#b47391;text-align:right;font-variant-numeric:tabular-nums}
+#lipPaintPanel input[type=range]{width:100%;accent-color:#d98bab;touch-action:none}
+#lipPaintPanel .a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:5px}
+#lipPaintPanel .a button{height:31px;min-width:0;padding:0 3px;border:1px solid #ebccda;background:#fff3f8;color:#b47391;border-radius:9px;font-size:12px;font-weight:700;white-space:nowrap}
+#lipPaintPanel .a button.selected{background:#f9dfeb;border:2px solid #d98bab;color:#b36086}
+#lipPaintPanel .a button:disabled{opacity:.45}
+#lipPaintCursor{position:fixed;pointer-events:none;z-index:90;transform:translate(-50%,-50%);border:1.5px solid #d98bab;box-shadow:0 0 0 1px #fffd;border-radius:50%;display:none;box-sizing:border-box}
+#lipPaintLens{position:fixed;width:160px;height:160px;border:2px solid #fff;border-radius:50%;overflow:hidden;pointer-events:none;z-index:91;transform:translate(-50%,-50%);box-shadow:0 2px 8px #0006;background:#fff;display:none}
+#lipPaintLens canvas{display:block;width:160px;height:160px}
+.app.lip-painting .boundary-tools,.app.lip-painting .palette-tools{display:none!important}
+.app.lip-painting .stage{max-height:calc(100% - 196px);touch-action:none}
+.app.lip-painting #lipBoundary{pointer-events:none!important}
+body:has(.app.lip-painting) #build-badge-v5{opacity:0!important}
+#lipLayers .layer-name{display:flex;align-items:center;gap:6px}
+#lipLayers .layer-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lipLayers .paint-dot{flex:0 0 auto;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+#lipLayers .del{flex:0 0 auto;width:26px;height:26px;padding:0;border:1px solid #ead8de;border-radius:8px;background:#fff;color:#b1436c;font-size:15px;line-height:1}
+</style><script src="lip-color-render.js?v=1"></script><meta name="theme-color" content="#000000"><style id="dark1-lip-theme">
 /* ===== dark-1 · lip screen dark theme (design layer only) ===== */
 :root{color-scheme:dark}
 html,body{background:#000!important;color:#fff!important}
@@ -390,16 +421,31 @@ main.app .panel .tab[aria-selected=true]:after{display:block!important;backgroun
 #lipStepSheet .seg button[aria-pressed=true] small{color:#F06292!important}
 #lipStepSheet .sheet-note{color:#8B9098!important}
 
+/* 직접 페인팅 — dark */
+#lipPaintPanel{background:#141416!important;border:1px solid rgba(255,255,255,.1)!important;color:#C9CDD4!important;box-shadow:0 6px 22px rgba(0,0,0,.7)!important}
+#lpPreview{background:#1C1C1E!important}
+#lipPaintPanel .r b{color:#F06292!important}
+#lipPaintPanel input[type=range]{accent-color:#F06292!important}
+#lipPaintPanel .a button{background:#1C1C1E!important;border:1px solid rgba(255,255,255,.12)!important;color:#EDEDEF!important}
+#lipPaintPanel .a button.selected{background:rgba(240,98,146,.18)!important;border:2px solid #F06292!important;color:#F06292!important}
+#lipPaintPanel .a button:disabled{opacity:.4!important}
+#lipPaintBtn{background:#F06292!important;box-shadow:0 1px 2px rgba(0,0,0,.6)!important}
+#lipPaintBtn svg{stroke:#fff!important}
+#lipPaintBtn[aria-pressed=true]{background:#C4456C!important;box-shadow:0 0 0 2px #000,0 0 0 4px rgba(240,98,146,.7)!important}
+#lipLayers .del{background:#1C1C1E!important;border:1px solid rgba(255,255,255,.12)!important;color:#F06292!important}
+#lipLayers .paint-dot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)!important}
+#lipPaintCursor{border-color:#F06292!important}
+
 </style>
 </head><body>
 <main class="app"><header><button class="tool" id="home" type="button" aria-label="홈으로 돌아가기" title="홈으로 돌아가기" onclick="location.href='/hwajang-suri/dark-1/'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button><button class="tool" id="camera" aria-label="촬영"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 7.3 8.7 5h6.6l1.5 2.3H19a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.3a2 2 0 0 1 2-2h2.2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><button class="tool" id="upload" aria-label="사진 불러오기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.2"/><path d="M5.7 19c.5-4 2.8-6 6.3-6s5.8 2 6.3 6"/></svg></button><button class="tool save" id="save" aria-label="저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m8.5 11.5 3.5 3.5 3.5-3.5"/><path d="M5 19h14"/></svg></button></header>
 <section class="stage" aria-label="사진 미리보기"><div class="empty" id="empty"><svg viewBox="0 0 64 64"><rect x="9" y="7" width="46" height="50" rx="9"/><circle cx="24" cy="23" r="5"/><path d="m10 48 15-15 10 10 9-9 11 12"/></svg>사진을 촬영하거나<br>사진을 불러오세요</div><img id="photo" alt="불러온 고객 사진"><div id="photoGrid" class="grid"></div><canvas id="lipOverlay" aria-hidden="true"></canvas><svg id="lipBoundary" aria-label="입술 경계 조정" xmlns="http://www.w3.org/2000/svg"></svg><button class="lip-retry" id="lipRetry" hidden>다시 인식</button><button id="lipGlobalUndo" class="lip-global-undo" hidden>되돌리기</button><button class="lip-compare" id="lipCompare" hidden aria-pressed="false">원본 비교</button><span class="photo-label" id="photoLabel" hidden>원본 사진</span></section>
-<section class="panel"><div class="tabs" role="tablist" aria-label="입술 컬러 영역"><button class="tab" id="tab-tone" role="tab" aria-selected="false" aria-controls="color-panel" data-group="톤업">톤업</button><button class="tab" id="tab-base" role="tab" aria-selected="false" aria-controls="color-panel" data-group="베이스">베이스</button><button class="tab" id="tab-point" role="tab" aria-selected="false" aria-controls="color-panel" data-group="포인트">포인트</button></div><div id="color-panel" hidden role="tabpanel" aria-labelledby="tab-tone"><div class="colors" id="colors"></div><p id="mixInfo" class="mix-info" hidden></p><label class="lip-strength">진하기 <input id="lipStrength" type="range" min="0" max="100" value="65" aria-label="입술 컬러 진하기"><output id="lipStrengthValue">65%</output></label></div></section><div class="lip-detection" id="lipDetection" role="status" aria-live="polite" hidden></div><div class="boundary-tools" id="boundaryTools" hidden><div class="bt-group"><button id="boundaryToggle">입술 영역 조정</button><button id="lipEraseToggle">입술 영역 지우기</button><button id="manualLip" hidden>직접 영역 지정</button><button id="boundaryUndo" hidden>되돌리기</button><button id="boundaryReset" hidden>자동 경계</button></div><button id="lipLayerToggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="lipLayers">레이어</button></div><div id="lipLayers" role="dialog" aria-label="입술 레이어"></div><div id="lipStepSheet" role="dialog" aria-label="입술 옵션" hidden></div><div class="boundary-footer" id="boundaryFooter" hidden><div class="mouth-mode" role="group" aria-label="입 모양"><span>입 모양</span><button type="button" data-mouth-mode="auto" aria-pressed="true">자동</button><button type="button" data-mouth-mode="closed" aria-pressed="false">입 다묾</button><button type="button" data-mouth-mode="open" aria-pressed="false">입 벌림</button></div><p><span style="color:#dc658f">● 윗입술</span> · <span style="color:#249fbb">● 아랫입술</span> — 점을 움직여 경계를 맞춰 주세요</p><div><button id="boundaryCancel" aria-label="경계 조정 취소">×</button><strong>입술 경계 조정</strong><button id="boundaryDone" aria-label="경계 조정 완료">✓</button></div></div><section id="lipErasePanel" hidden aria-label="입술 영역 지우기">
+<section class="panel"><div class="tabs" role="tablist" aria-label="입술 컬러 영역"><button class="tab" id="tab-tone" role="tab" aria-selected="false" aria-controls="color-panel" data-group="톤업">톤업</button><button class="tab" id="tab-base" role="tab" aria-selected="false" aria-controls="color-panel" data-group="베이스">베이스</button><button class="tab" id="tab-point" role="tab" aria-selected="false" aria-controls="color-panel" data-group="포인트">포인트</button></div><div id="color-panel" hidden role="tabpanel" aria-labelledby="tab-tone"><div class="colors" id="colors"></div><p id="mixInfo" class="mix-info" hidden></p><div class="lip-strength"><button id="lipPaintBtn" type="button" aria-label="직접 페인팅" title="직접 페인팅" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.9 11.7 8.1-8.1a2.9 2.9 0 0 1 4.1 4.1l-8.1 8.1"/><path d="M6.9 14.7a3 3 0 0 0-3 3c0 1.2-1 2.3-2.3 2.3 1.5 1.5 3.9 1.5 5.3 0a3 3 0 0 0 3-3c0-1.3-1-2.3-3-2.3Z"/></svg></button><label>진하기 <input id="lipStrength" type="range" min="0" max="100" value="65" aria-label="입술 컬러 진하기"><output id="lipStrengthValue">65%</output></label></div></div></section><div class="lip-detection" id="lipDetection" role="status" aria-live="polite" hidden></div><div class="boundary-tools" id="boundaryTools" hidden><div class="bt-group"><button id="boundaryToggle">입술 영역 조정</button><button id="lipEraseToggle">입술 영역 지우기</button><button id="manualLip" hidden>직접 영역 지정</button><button id="boundaryUndo" hidden>되돌리기</button><button id="boundaryReset" hidden>자동 경계</button></div><button id="lipLayerToggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="lipLayers">레이어</button></div><div id="lipLayers" role="dialog" aria-label="입술 레이어"></div><div id="lipStepSheet" role="dialog" aria-label="입술 옵션" hidden></div><div class="boundary-footer" id="boundaryFooter" hidden><div class="mouth-mode" role="group" aria-label="입 모양"><span>입 모양</span><button type="button" data-mouth-mode="auto" aria-pressed="true">자동</button><button type="button" data-mouth-mode="closed" aria-pressed="false">입 다묾</button><button type="button" data-mouth-mode="open" aria-pressed="false">입 벌림</button></div><p><span style="color:#dc658f">● 윗입술</span> · <span style="color:#249fbb">● 아랫입술</span> — 점을 움직여 경계를 맞춰 주세요</p><div><button id="boundaryCancel" aria-label="경계 조정 취소">×</button><strong>입술 경계 조정</strong><button id="boundaryDone" aria-label="경계 조정 완료">✓</button></div></div><section id="lipErasePanel" hidden aria-label="입술 영역 지우기">
 <div id="lipErasePreview"><div id="lipEraseDot"></div></div>
 <div class="r"><span>브러시 크기</span><input id="les" aria-label="브러시 크기" type="range" min="1" max="50" step="1" value="40"><b id="lest">40px</b></div>
 <div class="r"><span>가장자리 강도</span><input id="leh" aria-label="가장자리 강도" type="range" min="0" max="100" value="55"><b id="leht">55%</b></div>
 <div class="r"><span>투명도</span><input id="leo" aria-label="지우개 투명도" type="range" min="10" max="100" value="100"><b id="leot">100%</b></div>
-<div class="a" role="group" aria-label="입술 지우기 도구"><button id="leErase" class="selected" aria-pressed="true">지우기</button><button id="leRestore" aria-pressed="false">복원</button><button id="leUndo">되돌리기</button><button id="leDone">완료</button></div></section><div class="palette-tools"><button id="openPalette">내 팔레트 만들기</button><button id="photoGridToggle" aria-pressed="false">격자 OFF</button></div></main>
+<div class="a" role="group" aria-label="입술 지우기 도구"><button id="leErase" class="selected" aria-pressed="true">지우기</button><button id="leRestore" aria-pressed="false">복원</button><button id="leUndo">되돌리기</button><button id="leDone">완료</button></div></section><section id="lipPaintPanel" hidden aria-label="직접 페인팅"><div id="lpPreview"><div id="lpPreviewDot"></div></div><div class="r"><span>브러시 크기</span><input id="lps" aria-label="브러시 크기" type="range" min="2" max="60" step="1" value="22"><b id="lpst">22px</b></div><div class="r"><span>가장자리 강도</span><input id="lph" aria-label="가장자리 강도" type="range" min="0" max="100" value="40"><b id="lpht">40%</b></div><div class="r"><span>투명도</span><input id="lpo" aria-label="페인팅 투명도" type="range" min="10" max="100" value="85"><b id="lpot">85%</b></div><div class="a" role="group" aria-label="직접 페인팅 도구"><button id="lpPaint" class="selected" aria-pressed="true">칠하기</button><button id="lpErase" aria-pressed="false">지우기</button><button id="lpUndo" disabled>되돌리기</button><button id="lpDone">완료</button></div></section><div class="palette-tools"><button id="openPalette">내 팔레트 만들기</button><button id="photoGridToggle" aria-pressed="false">격자 OFF</button></div></main>
 <div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(3px, calc(env(safe-area-inset-bottom, 0px) / 2 - 5px));z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9aa1aa;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v1.2 · dark-1</div>
 <input type="file" accept="image/*" id="photos" hidden><input type="file" accept="image/*" id="files" hidden>
 <div class="overlay" id="picker" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="사진 불러오기"><button id="pickPhotos">사진 불러오기</button><button id="pickFiles">파일 불러오기</button><button id="cancelPick">취소</button></div></div>
@@ -413,16 +459,16 @@ let blendDraft=[],blendGroup='톤업',dropEditor=null,suppressPaletteClick=false
 function render(){
  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(panelOpen&&t.dataset.group===group)));
  const list=palettes[group],slot=blendSlots[group],colors=$('colors'),left=colors.scrollLeft;colors.replaceChildren();
- $('lipStrength').closest('label').hidden=!list.length&&!slot;
+ $('lipPaintBtn').closest('.lip-strength').hidden=!list.length&&!slot;
  if(!list.length){
   const prompt=document.createElement('button');prompt.type='button';prompt.className='empty-palette-prompt';prompt.textContent='내 팔레트를 만들어 주세요';prompt.onclick=()=>$('openPalette').click();colors.append(prompt);$('mixInfo').hidden=true;return;
  }
  const b=makeColorButton('블랜딩',slot?.hex||'#ffffff',selected[group]===-1&&!!slot);
  b.classList.add('blend-slot');b.title='블랜딩 열기';if(!slot){b.querySelector('.chip').textContent='블랜딩';b.querySelector('.chip').classList.add('blend-empty')}
  b.onclick=openLipBlend;colors.append(b);
- $('lipStrength').closest('label').hidden=!list.length&&!slot;
+ $('lipPaintBtn').closest('.lip-strength').hidden=!list.length&&!slot;
  list.forEach(([name,color],i)=>{
-  const button=makeColorButton(name,color,i===selected[group]);button.dataset.paletteIndex=i;
+  const button=makeColorButton(name,color,i===selected[group]);button.dataset.paletteIndex=i;button.dataset.hex=color;button.dataset.name=name;
   const mix=mixRecipeText(myColors[i]);if(mix)button.title=name+' · '+mix;
   button.onclick=()=>{if(suppressPaletteClick)return;pushLipUndo();selected[group]=i;lipState.applied[group]=color;
    colors.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
@@ -1043,7 +1089,7 @@ function paintLips(){
  if(!P.naturalWidth)return;
  if(!lipState.points){const out=$('lipOverlay');out.getContext('2d').clearRect(0,0,out.width,out.height);return}
  const w=P.naturalWidth,h=P.naturalHeight,points=lipContourPoints(lipState.points,w,h),out=$('lipOverlay'),ctx=out.getContext('2d');ctx.clearRect(0,0,w,h);
- const active=lipLayerOptions.order.filter(kind=>lipState.applied[kind]&&lipLayerVisible(kind)).map(kind=>{const hex=lipState.applied[kind];return {kind,rgb:hexRGB(hex)}});if(!active.length){lipStatus(lipLayerOptions.hidden.some(kind=>lipState.applied[kind])?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
+ const lipPaintLive=(typeof lipPaintLiveLayers==='function')?lipPaintLiveLayers():false;const active=lipLayerOptions.order.filter(kind=>lipState.applied[kind]&&lipLayerVisible(kind)).map(kind=>{const hex=lipState.applied[kind];return {kind,rgb:hexRGB(hex)}});if(!active.length&&!lipPaintLive){lipStatus(lipLayerOptions.hidden.some(kind=>lipState.applied[kind])?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
  const ps=LIP_OUTER.map(i=>points[i]),lipWidth=(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)))*w,lipHeight=(Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)))*h;
  const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2),x0=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.x))*w)-pad),y0=Math.max(0,Math.floor(Math.min(...ps.map(p=>p.y))*h)-pad);
  const rw=Math.min(w-x0,Math.ceil(Math.max(...ps.map(p=>p.x))*w)-x0+pad),rh=Math.min(h-y0,Math.ceil(Math.max(...ps.map(p=>p.y))*h)-y0+pad);if(rw<2||rh<2)return;
@@ -1096,20 +1142,40 @@ function paintLips(){
   for(let i=0;i<pointMask.length;i++)pointMask[i]=Math.min(1,innerAccent[i]*amountScale);
  }
  const edgeAlpha={};for(const layer of layers)if(!edgeAlpha[layer.kind])edgeAlpha[layer.kind]=outerAlphaFor(lipBandFactor(layer.kind));
+ // 직접 페인팅 레이어는 #lipLayers 순서 그대로, 탭 레이어와 같은 자리에서 합성한다.
+ const tabLayers={};for(const layer of layers)tabLayers[layer.kind]=layer;
+ const paintMap=(typeof lipPaintCompositeData==='function')?lipPaintCompositeData(x0,y0,rw,rh):null;
+ const seq=[];
+ for(const key of lipLayerOptions.order){
+  if(tabLayers[key]&&lipLayerVisible(key))seq.push({tab:tabLayers[key],edge:edgeAlpha[key]});
+  else if(paintMap&&paintMap[key])seq.push({pd:paintMap[key]});
+ }
+ const paintEdge=seq.some(s=>s.pd)?softOuter:null;
  for(let i=0;i<data.length;i+=4){
   const innerAlpha=softInner[i+3]/255;if(innerAlpha===0){data[i+3]=0;continue}
   let topAlpha=0;
-  for(const {kind,shade,layerStrength} of layers){
-   const alpha=edgeAlpha[kind][i+3]/255*innerAlpha;if(alpha<=0)continue;
-   let amount=layerStrength*lipLayerVisibility(kind,x0+(i/4)%rw,y0+Math.floor(i/4/rw),w,h);
-   if(kind==='포인트')amount*=pointMask?pointMask[i/4]:0;
-   else if(kind==='톤업'&&toneOuterOnly&&innerAccent)amount*=Math.max(0,1-innerAccent[i/4]);
-   if(amount>0){
-    const target=shade(lightness[i/4]);
-    for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
+  const px=x0+(i/4)%rw,py=y0+Math.floor(i/4/rw);
+  for(const item of seq){
+   if(item.tab){
+    const {kind,shade,layerStrength}=item.tab;
+    const alpha=item.edge[i+3]/255*innerAlpha;if(alpha<=0)continue;
+    let amount=layerStrength*lipLayerVisibility(kind,px,py,w,h);
+    if(kind==='포인트')amount*=pointMask?pointMask[i/4]:0;
+    else if(kind==='톤업'&&toneOuterOnly&&innerAccent)amount*=Math.max(0,1-innerAccent[i/4]);
+    if(amount>0){
+     const target=shade(lightness[i/4]);
+     for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
+    }
+    if(alpha>topAlpha)topAlpha=alpha;
+   }else{
+    const pd=item.pd,a=(pd[i+3]/255)*(paintEdge[i+3]/255)*innerAlpha;if(a<=0)continue;
+    // 입술 결(음영)을 살려 칠한 색이 스티커처럼 보이지 않게 한다.
+    const tex=Math.max(.55,Math.min(1.5,lightness[i/4]/Math.max(.05,sourceMid)));
+    for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-a)+Math.min(255,pd[i+k]*tex)*a);
+    if(a>topAlpha)topAlpha=a;
    }
-   if(alpha>topAlpha)topAlpha=alpha;
   }
+  if(paintEdge){const la=paintEdge[i+3]/255*innerAlpha;if(la>topAlpha)topAlpha=la}
   data[i+3]=Math.round(topAlpha*255);
  }
  ctx.putImageData(pixels,x0,y0);out.style.visibility=lipState.compare?'hidden':'visible';lipStatus('입술 영역에 컬러 적용 중');
@@ -1443,7 +1509,288 @@ document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>
 const oldSyncBoundaryButtons=syncBoundaryButtons;syncBoundaryButtons=function(){oldSyncBoundaryButtons();$('manualLip').hidden=true;$('lipEraseToggle').hidden=lipState.editing;syncLipUndo()};
 window.addEventListener('blur',()=>{endLipEraseStroke();lipErase.pointers.clear()});
 lipBrushUI();syncLipUndo();
-</script><script id="lip-layer-panel">
+</script><script id="lip-paint">
+/* ── 직접 페인팅: 입술 위에 직접 칠하고, 획마다 독립 레이어로 남긴다 ── */
+const lipPaint={on:false,mode:'paint',layer:null,layers:[],seq:0,pointers:new Map(),stroke:null,last:null,pinch:null,lensFrame:0,lensPoint:null,lastHex:null,lastName:''};
+function lipPaintLiveLayers(){return lipPaint.layers.some(l=>l.strokes.length&&lipLayerVisible(l.key))}
+function lipPaintLayerByKey(key){return lipPaint.layers.find(l=>l.key===key)||null}
+function lipPaintRGB(hex){const h=String(hex||'#d98bab'),v=i=>{const n=parseInt(h.slice(i,i+2),16);return Number.isFinite(n)?n:217};return [v(1),v(3),v(5)]}
+const lipPaintSprites=new Map();
+function lipPaintBrushRadius(){
+ const fit=Math.min(stage.clientWidth/Math.max(1,P.naturalWidth),stage.clientHeight/Math.max(1,P.naturalHeight))||1;
+ return Math.max(.7,(+$('lps').value/2)/(Math.max(.05,zoom)*fit));
+}
+function lipPaintSprite(rgb,r,hard){
+ const key=rgb.join(',')+'|'+r.toFixed(2)+'|'+hard,hit=lipPaintSprites.get(key);if(hit)return hit;
+ const size=Math.ceil(r*2)+4,c=document.createElement('canvas');c.width=c.height=size;
+ const x=c.getContext('2d'),cx=size/2,inner=Math.max(0,Math.min(r*.96,r*hard)),col=rgb[0]+','+rgb[1]+','+rgb[2];
+ const g=x.createRadialGradient(cx,cx,inner,cx,cx,r);
+ g.addColorStop(0,'rgba('+col+',1)');g.addColorStop(.7,'rgba('+col+',.7)');g.addColorStop(1,'rgba('+col+',0)');
+ x.fillStyle=g;x.fillRect(0,0,size,size);
+ const sp={canvas:c,cx:cx};if(lipPaintSprites.size>60)lipPaintSprites.clear();lipPaintSprites.set(key,sp);return sp;
+}
+function lipPaintDabDraw(ctx,mode,hex,alpha,hard,x,y,r){
+ const sp=lipPaintSprite(mode==='erase'?[0,0,0]:lipPaintRGB(hex),r,hard);
+ ctx.save();ctx.globalAlpha=Math.max(.01,Math.min(1,alpha));
+ if(mode==='erase')ctx.globalCompositeOperation='destination-out';
+ ctx.drawImage(sp.canvas,x-sp.cx,y-sp.cx);ctx.restore();
+}
+function lipPaintNewCanvas(){const c=document.createElement('canvas');c.width=Math.max(1,P.naturalWidth);c.height=Math.max(1,P.naturalHeight);return c}
+function lipPaintRenderLayer(layer){
+ const ctx=layer.ctx;ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ ctx.clearRect(0,0,layer.canvas.width,layer.canvas.height);
+ for(const st of layer.strokes)for(const d of st.dabs)lipPaintDabDraw(ctx,st.mode,st.hex,st.alpha,st.hard,d.x,d.y,d.r);
+ layer.rev=(layer.rev||0)+1;layer.cache=null;
+}
+function lipPaintCreateLayer(color){
+ const layer={key:'paint:'+(++lipPaint.seq),n:0,name:'',pigment:(color&&color.name)||'',color:(color&&color.hex)||'#d98bab',canvas:null,ctx:null,strokes:[],rev:0,cache:null};
+ layer.canvas=lipPaintNewCanvas();layer.ctx=layer.canvas.getContext('2d');
+ let n=1;while(lipPaint.layers.some(l=>l.n===n))n++;
+ layer.n=n;layer.name='직접 페인팅 '+n;
+ lipPaint.layers.push(layer);lipLayerOptions.order.push(layer.key);
+ return layer;
+}
+function lipPaintCompositeData(x0,y0,rw,rh){
+ const out={};
+ for(const layer of lipPaint.layers){
+  if(!layer.strokes.length||!lipLayerVisible(layer.key))continue;
+  let c=layer.cache;
+  if(!c||c.rev!==layer.rev||c.x0!==x0||c.y0!==y0||c.rw!==rw||c.rh!==rh){
+   c={rev:layer.rev,x0:x0,y0:y0,rw:rw,rh:rh,pd:layer.ctx.getImageData(x0,y0,rw,rh).data};
+   layer.cache=c;
+  }
+  out[layer.key]=c.pd;
+ }
+ return out;
+}
+function lipPaintSnapshot(){
+ return {layers:lipPaint.layers.map(l=>({key:l.key,n:l.n,name:l.name,pigment:l.pigment,color:l.color,strokes:l.strokes.slice()})),order:lipLayerOptions.order.slice(),hidden:lipLayerOptions.hidden.slice()};
+}
+function lipPaintRestore(snap){
+ if(!snap)return;
+ if(Array.isArray(snap.order))lipLayerOptions.order=snap.order.slice();
+ if(Array.isArray(snap.hidden))lipLayerOptions.hidden=snap.hidden.slice();
+ const keep={};for(const l of lipPaint.layers)keep[l.key]=l;
+ const next=[];
+ for(const s of snap.layers||[]){
+  let l=keep[s.key];
+  if(!l){l={key:s.key,n:s.n,name:s.name,pigment:s.pigment,color:s.color,canvas:null,ctx:null,strokes:[],rev:0,cache:null};l.canvas=lipPaintNewCanvas();l.ctx=l.canvas.getContext('2d')}
+  l.n=s.n;l.name=s.name;l.pigment=s.pigment;l.color=s.color;
+  const same=l.strokes.length===s.strokes.length&&l.strokes.every((x,i)=>x===s.strokes[i]);
+  if(!same){l.strokes=s.strokes.slice();lipPaintRenderLayer(l)}
+  next.push(l);
+ }
+ lipPaint.layers=next;
+ lipPaint.seq=next.reduce((m,l)=>Math.max(m,Number(String(l.key).split(':')[1])||0),lipPaint.seq);
+ if(lipPaint.on&&lipPaint.layer&&next.indexOf(lipPaint.layer)<0){lipPaint.layer=next[next.length-1]||null;if(!lipPaint.layer)lipPaintFinish()}
+ lipPaintRefreshLayers();
+}
+function lipPaintRefreshLayers(){const box=$('lipLayers');if(box&&box.classList.contains('show')&&window.lipLayersUI)window.lipLayersUI.render()}
+function lipPaintColorNow(){
+ const item=selected[group]>=0?myColors[selected[group]]:null;
+ let hex=lipState.applied[group]||null,name='';
+ if(hex&&item&&item.name)name=item.name;
+ if(!hex&&lipPaint.lastHex)hex=lipPaint.lastHex;
+ if(!name&&lipPaint.lastName)name=lipPaint.lastName;
+ if(!name&&item&&item.name)name=item.name;
+ return hex?{hex:hex,name:name||'선택 컬러'}:null;
+}
+function lipPaintDotStyle(){
+ const c=lipPaintColorNow(),a=+$('lpo').value/100,hard=+$('lph').value/100,rgb=lipPaintRGB(c?c.hex:'#d98bab'),col=rgb.join(',');
+ const stops=[];
+ for(let i=0;i<=100;i+=4){const t=i/100,prof=t<=hard?1:Math.max(0,(1-t)/Math.max(.02,1-hard));stops.push('rgba('+col+','+(a*prof*.9).toFixed(4)+') '+i+'%')}
+ const dot=$('lpPreviewDot'),dia=Math.max(6,Math.min(38,+$('lps').value));
+ dot.style.width=dot.style.height=dia+'px';
+ dot.style.background='radial-gradient(circle closest-side,'+stops.join(',')+')';
+ dot.style.border=lipPaint.mode==='erase'?'1.5px solid #d779a8':'none';
+}
+function lipPaintUI(){
+ $('lpst').textContent=$('lps').value+'px';$('lpht').textContent=$('lph').value+'%';$('lpot').textContent=$('lpo').value+'%';
+ lipPaintDotStyle();
+}
+function lipPaintSetMode(mode){
+ lipPaint.mode=mode;
+ for(const pair of [['lpPaint','paint'],['lpErase','erase']]){const b=$(pair[0]);b.classList.toggle('selected',mode===pair[1]);b.setAttribute('aria-pressed',String(mode===pair[1]))}
+ lipPaintUI();
+}
+function lipPaintOpen(){
+ if(!lipState.points){lipStatus('먼저 사진의 입술 영역을 잡아 주세요.');return}
+ if(lipState.editing)finishBoundary(true);
+ if(lipPaint.on)return;
+ const color=lipPaintColorNow();
+ if(!lipPaint.layer&&!color){lipStatus('먼저 위에서 컬러를 선택해 주세요.');return}
+ if(window.lipLayersUI)window.lipLayersUI.close();
+ lipPaint.on=true;lipPaint.pointers.clear();lipPaint.stroke=null;lipPaint.last=null;lipPaint.pinch=null;
+ if(!lipPaint.layer){lipPaint.layer=lipPaintCreateLayer(color);if(window.lipLayersUI)window.lipLayersUI.select(lipPaint.layer.key)}
+ document.querySelector('.app').classList.add('lip-painting');
+ $('lipPaintPanel').hidden=false;$('lipPaintBtn').setAttribute('aria-pressed','true');
+ lipPaintSetMode('paint');$('lpUndo').disabled=!lipPaint.layer.strokes.length;
+ lipPaintRefreshLayers();scheduleLipPaint();
+ lipStatus(lipPaint.layer.name+' · 선택한 컬러로 입술 위를 문질러 칠해 주세요.');
+}
+function lipPaintRemoveLayer(key){
+ const layer=lipPaintLayerByKey(key);if(!layer)return;
+ lipPaint.layers=lipPaint.layers.filter(l=>l.key!==key);
+ lipLayerOptions.order=lipLayerOptions.order.filter(k=>k!==key);
+ lipLayerOptions.hidden=lipLayerOptions.hidden.filter(k=>k!==key);
+ if(lipPaint.layer===layer){lipPaint.on=false;lipPaint.layer=null;lipPaint.stroke=null;lipPaint.pointers.clear();
+  document.querySelector('.app').classList.remove('lip-painting');$('lipPaintPanel').hidden=true;$('lipPaintBtn').setAttribute('aria-pressed','false');hideLipPaintLens()}
+ lipPaintRefreshLayers();syncLipUndo();paintLips();
+ lipStatus(layer.name+' 레이어를 지웠어요.');
+}
+function lipPaintEndStroke(){lipPaint.stroke=null;lipPaint.last=null;hideLipPaintLens()}
+function lipPaintFinish(){
+ if(!lipPaint.on&&!lipPaint.layer)return;
+ lipPaintEndStroke();lipPaint.pointers.clear();lipPaint.pinch=null;
+ lipPaint.on=false;
+ document.querySelector('.app').classList.remove('lip-painting');
+ $('lipPaintPanel').hidden=true;$('lipPaintBtn').setAttribute('aria-pressed','false');
+ hideLipPaintLens();
+ const layer=lipPaint.layer;lipPaint.layer=null;
+ if(layer&&!layer.strokes.length){lipPaintRemoveLayer(layer.key);return}
+ lipPaintRefreshLayers();syncLipUndo();paintLips();
+ if(layer)lipStatus(layer.name+' 레이어로 남겼어요 · 레이어 창에서 순서·표시를 바꿀 수 있어요.');
+}
+function lipPaintUndoStroke(){
+ const layer=lipPaint.layer;if(!layer)return;
+ lipPaintEndStroke();
+ const st=layer.strokes.pop();
+ if(st){lipPaintRenderLayer(layer)}
+ $('lpUndo').disabled=!layer.strokes.length;
+ scheduleLipPaint();lipPaintRefreshLayers();
+ lipStatus(st?'마지막 획을 되돌렸어요.':'되돌릴 획이 없어요.');
+}
+function lipPaintPhotoPoint(e){
+ const rect=stage.getBoundingClientRect(),sw=stage.clientWidth,sh=stage.clientHeight,w=P.naturalWidth,h=P.naturalHeight,fit=Math.min(sw/w,sh/h),rw=w*fit,rh=h*fit;
+ return {x:((e.clientX-rect.left-sw/2-panX)/zoom+sw/2-(sw-rw)/2)/rw*w,y:((e.clientY-rect.top-sh/2-panY)/zoom+sh/2-(sh-rh)/2)/rh*h,cx:e.clientX,cy:e.clientY};
+}
+function lipPaintAddDab(st,p){
+ st.dabs.push({x:p.x,y:p.y,r:st.r});
+ const layer=lipPaint.layer;if(!layer)return;
+ lipPaintDabDraw(layer.ctx,st.mode,st.hex,st.alpha,st.hard,p.x,p.y,st.r);
+ layer.rev=(layer.rev||0)+1;layer.cache=null;
+}
+function lipPaintStrokeTo(e){
+ const st=lipPaint.stroke;if(!st||!lipPaint.layer)return;
+ const p=lipPaintPhotoPoint(e),q=lipPaint.last,step=Math.max(.8,st.r*.3);
+ if(!q)lipPaintAddDab(st,p);
+ else{const n=Math.max(1,Math.ceil(Math.hypot(p.cx-q.cx,p.cy-q.cy)/step));for(let i=1;i<=n;i++){const t=i/n;lipPaintAddDab(st,{x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t})}}
+ lipPaint.last=p;scheduleLipPaint();
+}
+function lipPaintBeginStroke(e){
+ const layer=lipPaint.layer;if(!layer)return;
+ const color=lipPaintColorNow();
+ if(lipPaint.mode==='paint'&&!color){lipStatus('먼저 위에서 컬러를 선택해 주세요.');return}
+ pushLipUndo();
+ const st={mode:lipPaint.mode,hex:lipPaint.mode==='erase'?'#000000':color.hex,alpha:+$('lpo').value/100,hard:+$('lph').value/100,r:lipPaintBrushRadius(),dabs:[]};
+ layer.strokes.push(st);
+ if(lipPaint.mode==='paint'){layer.color=color.hex;lipPaint.lastHex=color.hex;if(color.name){layer.pigment=color.name;lipPaint.lastName=color.name}}
+ lipPaint.stroke=st;lipPaint.last=null;$('lpUndo').disabled=false;
+ lipPaintStrokeTo(e);lipPaintShowLens(e);lipPaintRefreshLayers();
+}
+stage.addEventListener('pointerdown',e=>{
+ if(!lipPaint.on||e.target.closest('button'))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ lipPaint.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ try{stage.setPointerCapture(e.pointerId)}catch(_){}
+ if(lipPaint.pointers.size===1){lipPaintBeginStroke(e);return}
+ // 두 손가락 확대: 방금 찍힌 획은 되돌리고 확대/이동으로 넘긴다.
+ const st=lipPaint.stroke;
+ if(st){
+  lipPaint.stroke=null;lipPaint.last=null;hideLipPaintLens();
+  const layer=lipPaint.layer;
+  if(layer){const i=layer.strokes.indexOf(st);if(i>=0)layer.strokes.splice(i,1);lipPaintRenderLayer(layer)}
+  lipWorkHistory.pop();syncLipUndo();scheduleLipPaint();
+ }
+ const p=[...lipPaint.pointers.values()];
+ lipPaint.pinch={distance:Math.max(1,Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y)),zoom:zoom,panX:panX,panY:panY,x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};
+},true);
+stage.addEventListener('pointermove',e=>{
+ if(!lipPaint.on||!lipPaint.pointers.has(e.pointerId))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ lipPaint.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(lipPaint.pointers.size>=2&&lipPaint.pinch){
+  const p=[...lipPaint.pointers.values()],st=lipPaint.pinch;
+  zoom=Math.max(1,Math.min(8,st.zoom*Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y)/st.distance));
+  panX=st.panX+(p[0].x+p[1].x)/2-st.x;panY=st.panY+(p[0].y+p[1].y)/2-st.y;setWorld();return;
+ }
+ if(lipPaint.stroke){lipPaintStrokeTo(e);lipPaintShowLens(e)}
+},true);
+function lipPaintEndPointer(e){
+ if(!lipPaint.on||!lipPaint.pointers.has(e.pointerId))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ lipPaint.pointers.delete(e.pointerId);
+ if(!lipPaint.pointers.size){lipPaintEndStroke();lipPaint.pinch=null;lipPaintRefreshLayers()}
+}
+stage.addEventListener('pointerup',lipPaintEndPointer,true);
+stage.addEventListener('pointercancel',lipPaintEndPointer,true);
+const lipPaintCursor=document.createElement('div');lipPaintCursor.id='lipPaintCursor';document.body.append(lipPaintCursor);
+const lipPaintLens=document.createElement('div');lipPaintLens.id='lipPaintLens';
+const lipPaintLensCanvas=document.createElement('canvas');lipPaintLensCanvas.width=lipPaintLensCanvas.height=480;
+lipPaintLens.append(lipPaintLensCanvas);document.body.append(lipPaintLens);
+function hideLipPaintLens(){lipPaintCursor.style.display='none';lipPaintLens.style.display='none';lipPaint.lensPoint=null}
+function lipPaintShowLens(e){
+ lipPaint.lensPoint={clientX:e.clientX,clientY:e.clientY};
+ if(!lipPaint.lensFrame)lipPaint.lensFrame=requestAnimationFrame(()=>{lipPaint.lensFrame=0;renderLipPaintLens()});
+}
+function renderLipPaintLens(){
+ const t=lipPaint.lensPoint;if(!t||!lipPaint.on||!lipPaint.stroke)return;
+ const p=lipPaintPhotoPoint(t),fit=Math.min(stage.clientWidth/Math.max(1,P.naturalWidth),stage.clientHeight/Math.max(1,P.naturalHeight)),src=80/(Math.max(.05,zoom)*fit),n=480,c=lipPaintLensCanvas.getContext('2d');
+ c.clearRect(0,0,n,n);c.fillStyle='#fff';c.fillRect(0,0,n,n);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(P,p.x-src/2,p.y-src/2,src,src,0,0,n,n);c.drawImage($('lipOverlay'),p.x-src/2,p.y-src/2,src,src,0,0,n,n);
+ const d=+$('lps').value;c.beginPath();c.arc(n/2,n/2,d*3,0,Math.PI*2);c.strokeStyle='#fff';c.lineWidth=5;c.stroke();c.strokeStyle='#d98bab';c.lineWidth=2.5;c.stroke();
+ lipPaintCursor.style.width=lipPaintCursor.style.height=d+'px';lipPaintCursor.style.left=t.clientX+'px';lipPaintCursor.style.top=t.clientY+'px';lipPaintCursor.style.display='block';
+ lipPaintLens.style.left=Math.max(82,Math.min(innerWidth-82,t.clientX+100))+'px';lipPaintLens.style.top=Math.max(82,Math.min(innerHeight-82,t.clientY-128))+'px';lipPaintLens.style.display='block';
+}
+const lipPaintScheduleBase=scheduleLipPaint;
+scheduleLipPaint=function(){lipPaintScheduleBase();if(lipPaint.on&&lipPaint.lensPoint)lipPaintShowLens(lipPaint.lensPoint)};
+$('lipPaintBtn').onclick=()=>{if(lipPaint.on)lipPaintFinish();else lipPaintOpen()};
+$('lpPaint').onclick=()=>lipPaintSetMode('paint');
+$('lpErase').onclick=()=>lipPaintSetMode('erase');
+$('lpDone').onclick=lipPaintFinish;
+$('lpUndo').onclick=lipPaintUndoStroke;
+for(const id of ['lps','lph','lpo'])$(id).oninput=lipPaintUI;
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{if(lipPaint.on)lipPaintFinish()}));
+const lipEraseToggleBase=$('lipEraseToggle').onclick;
+$('lipEraseToggle').onclick=function(e){if(lipPaint.on)lipPaintFinish();return lipEraseToggleBase.apply(this,arguments)};
+const lipBoundaryToggleBase=$('boundaryToggle').onclick;
+$('boundaryToggle').onclick=function(e){if(lipPaint.on)lipPaintFinish();return lipBoundaryToggleBase.apply(this,arguments)};
+const lipResetBase=resetLipPhotoWork;
+resetLipPhotoWork=function(){
+ if(lipPaint.on)lipPaintFinish();
+ lipPaint.on=false;lipPaint.layer=null;lipPaint.stroke=null;lipPaint.pointers.clear();lipPaint.pinch=null;lipPaint.layers=[];lipPaint.seq=0;
+ lipLayerOptions.order=lipLayerOptions.order.filter(k=>String(k).indexOf('paint:')!==0);
+ lipLayerOptions.hidden=lipLayerOptions.hidden.filter(k=>String(k).indexOf('paint:')!==0);
+ document.querySelector('.app').classList.remove('lip-painting');
+ $('lipPaintPanel').hidden=true;$('lipPaintBtn').setAttribute('aria-pressed','false');hideLipPaintLens();
+ return lipResetBase.apply(this,arguments);
+};
+const lipCaptureBase=captureLipWork;
+captureLipWork=function(){const st=lipCaptureBase();st.paints=lipPaintSnapshot();return st};
+function undoLipWorkAll(){
+ if(lipErase.on){undoLipErase();return}
+ const st=lipWorkHistory.pop();if(!st)return;
+ mouthMode=st.mouthMode||'auto';syncMouthMode();
+ lipState.applied={...st.applied};Object.assign(selected,st.selected);Object.assign(lipStrengths,st.strengths);
+ lipState.strength=lipStrengths[group];lipState.points=st.points?.map(p=>({...p}));
+ Object.assign(blendSlots,st.slots);lipErase.masks=st.masks;
+ lipPaintRestore(st.paints);
+ $('lipStrength').value=lipState.strength;$('lipStrengthValue').value=lipState.strength+'%';
+ render();drawBoundary();paintLips();syncLipUndo();lipPaintRefreshLayers();
+}
+$('lipGlobalUndo').onclick=undoLipWorkAll;
+$('colors').addEventListener('click',e=>{
+ const b=e.target.closest('.swatch[data-hex]');
+ if(!b)return;
+ lipPaint.lastHex=b.dataset.hex;
+ if(b.dataset.name)lipPaint.lastName=b.dataset.name;
+ if(lipPaint.on&&lipPaint.layer&&lipPaint.mode==='paint'){lipPaint.layer.color=b.dataset.hex;if(b.dataset.name)lipPaint.layer.pigment=b.dataset.name;lipPaintUI();lipPaintRefreshLayers()}
+},true);
+window.lipPaintAPI={layerByKey:lipPaintLayerByKey,remove:key=>{pushLipUndo();lipPaintRemoveLayer(key)},isPaintKey:k=>String(k).indexOf('paint:')===0,current:()=>lipPaint.layer,on:()=>lipPaint.on};
+lipPaintUI();syncLipUndo();
+
+</script>
+<script id="lip-layer-panel">
 (function(){
 'use strict';
 var box=$('lipLayers'),toggle=$('lipLayerToggle'),sheet=$('lipStepSheet');
@@ -1458,13 +1805,22 @@ function renderLayersPanel(){
  box.replaceChildren();
  var close=document.createElement('button');close.type='button';close.className='layerclose';close.textContent='레이어 닫기 ▴';close.onclick=closeLayers;box.append(close);
  var hint=document.createElement('div');hint.className='layer-hint';hint.textContent='위에 있는 레이어가 앞에 보여요 · 끌어서 순서 변경';box.append(hint);
- lipLayerOptions.order.slice().reverse().forEach(function(kind){
-  var pos=lipLayerOptions.order.indexOf(kind),vis=lipLayerVisible(kind);
-  var row=document.createElement('div');row.className='layerrow'+(selectedKind===kind?' on':'')+(vis?'':' off');row.dataset.kind=kind;row.tabIndex=0;row.setAttribute('role','button');
-  var name=document.createElement('span');name.className='layer-name';name.textContent='레이어 '+(pos+1)+' · '+kind;
-  var eye=document.createElement('button');eye.type='button';eye.className='eye';eye.setAttribute('aria-pressed',String(vis));eye.setAttribute('aria-label',kind+(vis?' 숨기기':' 보이기'));eye.textContent=vis?'보임':'숨김';
-  eye.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggleLayer(kind)});
-  row.append(name,eye);box.append(row);
+ lipLayerOptions.order.slice().reverse().forEach(function(key){
+  var pos=lipLayerOptions.order.indexOf(key),vis=lipLayerVisible(key);
+  var api=window.lipPaintAPI,isPaint=!!(api&&api.isPaintKey(key)),layer=isPaint?api.layerByKey(key):null;
+  var label=isPaint?(layer?layer.name+(layer.pigment?' · '+layer.pigment:''):'직접 페인팅'):'레이어 '+(pos+1)+' · '+key;
+  var row=document.createElement('div');row.className='layerrow'+(selectedKind===key?' on':'')+(vis?'':' off');row.dataset.kind=key;row.tabIndex=0;row.setAttribute('role','button');
+  var name=document.createElement('span');name.className='layer-name';
+  if(isPaint&&layer){var dot=document.createElement('span');dot.className='paint-dot';dot.style.background=layer.color;name.append(dot)}
+  var text=document.createElement('span');text.className='layer-text';text.textContent=label;name.append(text);
+  var eye=document.createElement('button');eye.type='button';eye.className='eye';eye.setAttribute('aria-pressed',String(vis));eye.setAttribute('aria-label',(isPaint?label:key)+(vis?' 숨기기':' 보이기'));eye.textContent=vis?'보임':'숨김';
+  eye.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggleLayer(key)});
+  if(isPaint){
+   var del=document.createElement('button');del.type='button';del.className='del';del.setAttribute('aria-label',label+' 삭제');del.textContent='×';
+   del.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();api.remove(key)});
+   row.append(name,del,eye);
+  }else row.append(name,eye);
+  box.append(row);
  });
  var skin=document.createElement('div');skin.className='layerrow skin';skin.textContent='원본 사진 · 배경';box.append(skin);
  var ctl=document.createElement('div');ctl.className='layer-controls';
@@ -1495,7 +1851,7 @@ function moveLayer(where){
  next.splice(target,0,kind);lipLayerOptions.order=next;saveLipLayerOptions();renderLayersPanel();paintLips();
  status('레이어 순서를 바꿨어요 · 위에 있는 레이어가 나중에 그려져요.');
 }
-function selectLayer(kind){selectedKind=kind;renderLayersPanel();var tab=document.getElementById(KIND_TAB[kind]);if(tab&&tab.click)tab.click()}
+function selectLayer(kind){selectedKind=kind;renderLayersPanel();if(window.lipPaintAPI&&window.lipPaintAPI.isPaintKey(kind))return;var tab=document.getElementById(KIND_TAB[kind]);if(tab&&tab.click)tab.click()}
 function commitOrder(){
  var rows=[].slice.call(box.querySelectorAll('.layerrow[data-kind]'));
  lipLayerOptions.order=rows.map(function(r){return r.dataset.kind}).reverse();
@@ -1506,7 +1862,7 @@ toggle.addEventListener('click',function(e){e.stopPropagation();if(box.classList
 var press=null;
 box.addEventListener('pointerdown',function(e){
  var row=e.target.closest('.layerrow');
- if(!row||!row.dataset.kind||e.target.closest('.eye'))return;
+ if(!row||!row.dataset.kind||e.target.closest('.eye')||e.target.closest('.del'))return;
  press={row:row,y:e.clientY,pid:e.pointerId,active:false,moved:false};
 });
 box.addEventListener('pointermove',function(e){
@@ -1616,6 +1972,11 @@ document.addEventListener('pointerdown',function(e){
  var el=$(id);if(el)el.addEventListener('click',function(){closeLayers();closeSheet()});
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeLayers();closeSheet()}});
+window.lipLayersUI={render:renderLayersPanel,open:openLayers,close:closeLayers,select:function(key){
+ if(!key)return;
+ if(window.lipPaintAPI&&window.lipPaintAPI.isPaintKey(key)){selectedKind=key;renderLayersPanel();return}
+ selectLayer(key);
+}};
 })();
 </script><!-- Photo-only viewport rendering: sample the original at the current zoom, never scale a screen-sized photo bitmap. -->
 <style>.stage.suri-photo-detail-ready > #photo{opacity:0!important}</style>
