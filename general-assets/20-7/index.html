@@ -1704,7 +1704,7 @@ function suriBrowHairWeight(pixels,mask,w,h,B){
 }
 function suriSpreadSkin(pixels,hair,L,B,w,h){
  const n=w*h,src=new Uint8Array(n),R=new Float32Array(n),G=new Float32Array(n),Bl=new Float32Array(n);
- for(let i=0;i<n;i++){const k=i*4;R[i]=pixels[k];G[i]=pixels[k+1];Bl[i]=pixels[k+2];src[i]=(hair[i]===0&&L[i]>B[i]-10)?1:0}
+ for(let i=0;i<n;i++){const k=i*4;R[i]=pixels[k];G[i]=pixels[k+1];Bl[i]=pixels[k+2];src[i]=(hair[i]===0&&L[i]>B[i]-10&&pixels[k]-pixels[k+2]>=20)?1:0}
  let sr=0,sg=0,sb=0,c=0;
  for(let i=0;i<n;i++)if(src[i]){sr+=R[i];sg+=G[i];sb+=Bl[i];c++}
  if(!c)return null;
@@ -2035,7 +2035,7 @@ window.suriLamaInpaint=async function(crop,mask,progress,options={}){
    for(var yy=0;yy<ch;yy++)for(var xx=0;xx<cw;xx++)if(md[((by+yy)*W+bx+xx)*4+3]>20)hard[yy*cw+xx]=1;
    aiPhase='AI 모델 준비 중';
    /* v20.16 ── 마스크 확장 폭: 브러시 반경의 20%(2~8px), 이어지는 털은 최대 16px까지 */
-   var brushR=(+size.value)/2*(dpr||1),growPx=Math.max(2,Math.min(8,Math.round(brushR*.2))),growHairPx=Math.max(growPx+2,Math.min(16,Math.round(brushR*.55)));
+   var brushR=(+size.value)/2*(dpr||1),growPx=Math.max(2,Math.min(8,Math.round(brushR*.2))),growHairPx=Math.max(growPx+2,Math.min(10,Math.round(brushR*.4)));
    var fcAI=await window.suriLamaInpaint(crop,hard,function(msg){aiPhase=String(msg||'').indexOf('모델 준비 완료')>=0?'AI 피부 복원 처리 중':String(msg||'').replace(/완료/g,'처리됨');},{softSkin:true,grow:growPx,growHair:growHairPx});
    result.getContext('2d').drawImage(fcAI,bx/dpr,by/dpr,cw/dpr,ch/dpr);recordRepair();
    clearMask();clearInterval(aiTimer);st.dataset.running='0';st.classList.remove('suri-ai-busy');st.textContent='100% · 눈썹 제거 완료';
