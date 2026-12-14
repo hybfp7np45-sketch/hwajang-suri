@@ -14,7 +14,7 @@ function installEditReplay(photo, paint) {
   const quality=document.createElement('select');
   quality.setAttribute('aria-label','영상 저장 크기');
   quality.innerHTML='<option value="full">영상 크기 · 고화질</option><option value="compact">작은 파일 · 최대 1280px</option>';
-  quality.style.cssText='font:inherit;font-size:10.5px;padding:3px;border:1px solid #cadee9;border-radius:7px;background:white;color:#295772';
+  quality.style.cssText='display:block;width:100%;margin-bottom:5px;font:inherit;font-size:10.5px;padding:3px;border:1px solid #cadee9;border-radius:7px;background:white;color:#295772';
   status.after(quality);
   let frames = [], bytes = 0, interval = 125, last = 0, awakeUntil = 0;
   const clock=createReplayClock();
