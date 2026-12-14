@@ -16,6 +16,7 @@ if(Q.get('palette')==='1'){try{localStorage.setItem('suri.L1.myPalette.v1',JSON.
 if(Q.get('coach')==='1'){try{localStorage.removeItem('suri.L1.lipCoach.v3')}catch(e){}}
 else {try{localStorage.setItem('suri.L1.lipCoach.v3','done')}catch(e){}}
 try{localStorage.setItem('assifit_lang','ko')}catch(e){}
+if(Q.get('shift')==='1'){document.getElementById('wrap').style.marginTop='-240px'}
 
 function mount(dir,id){
   var base=HOST+dir+'/';
