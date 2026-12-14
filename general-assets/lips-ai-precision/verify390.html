@@ -5,22 +5,98 @@
 <div id="wrap"></div>
 <script>
 var HOST='https://hybfp7np45-sketch.github.io/hwajang-suri/general-assets/';
+var Q=new URLSearchParams(location.search);
+var PALETTE=[
+ {id:'perma:Bazooka',brand:'perma',name:'Bazooka (바주카)',hex:'#C0473F'},
+ {id:'perma:Tres Pink',brand:'perma',name:'Tres Pink (트레스 핑크)',hex:'#CF5254'},
+ {id:'perma:Passion Red',brand:'perma',name:'Passion Red (패션 레드)',hex:'#B2282D'},
+ {id:'perma:Mauve',brand:'perma',name:'Mauve (모브)',hex:'#A74A39'}
+];
+if(Q.get('palette')==='1'){try{localStorage.setItem('suri.L1.myPalette.v1',JSON.stringify(PALETTE))}catch(e){}}
+if(Q.get('coach')==='1'){try{localStorage.removeItem('suri.L1.lipCoach.v3')}catch(e){}}
+else {try{localStorage.setItem('suri.L1.lipCoach.v3','done')}catch(e){}}
+try{localStorage.setItem('assifit_lang','ko')}catch(e){}
+
 function mount(dir,id){
   var base=HOST+dir+'/';
   return fetch(base+'index.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
-    var hook='<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message||"")+" @"+String(e.filename||"")+":"+e.lineno)});var __ce=console.error;console.error=function(){window.__errs.push([].slice.call(arguments).join(" "));__ce.apply(console,arguments)};<'+'/script>';
+    var hook='<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message||"")+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno)});window.addEventListener("unhandledrejection",function(e){window.__errs.push("rejection: "+String(e.reason&&e.reason.message||e.reason))});var __ce=console.error;console.error=function(){window.__errs.push([].slice.call(arguments).join(" "));__ce.apply(console,arguments)};<'+'/script>';
     html=html.replace('<head>','<head><base href="'+base+'">'+hook);
     var f=document.createElement('iframe');f.id=id;f.name=id;
     document.getElementById('wrap').appendChild(f);
     var d=f.contentDocument;d.open();d.write(html);d.close();
-    return {id:id,frames:f.contentWindow};
+    return f;
   });
 }
+
+/* 시험용 사진 + 입술 좌표: 실제 AI 인식 대신 같은 모양의 좌표를 넣는다 */
+function setupPhoto(win){
+  var doc=win.document;
+  var c=doc.createElement('canvas');c.width=600;c.height=750;
+  var x=c.getContext('2d');
+  var g=x.createLinearGradient(0,0,0,750);g.addColorStop(0,'#efd3c2');g.addColorStop(1,'#d9ad97');
+  x.fillStyle=g;x.fillRect(0,0,600,750);
+  x.fillStyle='rgba(120,70,50,.10)';x.beginPath();x.ellipse(300,360,190,250,0,0,7);x.fill();
+  x.fillStyle='rgba(120,70,50,.06)';x.beginPath();x.ellipse(300,470,70,26,0,0,7);x.fill();
+  var url=c.toDataURL('image/jpeg',0.92);
+  var P=doc.getElementById('photo');
+  return new Promise(function(res){
+    var done=false;
+    P.onload=function(){if(!done){done=true;res(true)}};
+    P.src=url;
+    setTimeout(function(){if(!done){done=true;res(false)}},4000);
+  });
+}
+
+function setPoints(win){
+  return win.eval('(function(){'+
+   'var P=document.getElementById("photo");'+
+   'P.style.display="block";'+
+   'document.getElementById("empty").hidden=true;'+
+   'document.getElementById("photoLabel").hidden=true;'+
+   'document.getElementById("lipRetry").hidden=true;'+
+   'document.getElementById("lipCompare").hidden=false;'+
+   'var template=[[0,0],[.07,-.12],[.16,-.23],[.26,-.32],[.39,-.39],[.5,-.30],[.61,-.39],[.74,-.32],[.84,-.23],[.93,-.12],[1,0],[.94,.15],[.84,.29],[.73,.40],[.61,.46],[.5,.48],[.39,.46],[.27,.40],[.16,.29],[.06,.15]];'+
+   'var a={x:.28,y:.44},dx=.44,dy=.02;'+
+   'var points=Array.from({length:478},function(){return {x:.5,y:.5,z:0}});'+
+   'var make=function(u,v){return {x:a.x+(dx*u-dy*v),y:a.y+(dy*u+dx*v),z:0}};'+
+   'LIP_OUTER.forEach(function(id,i){points[id]=make(template[i][0],template[i][1])});'+
+   'LIP_INNER.forEach(function(id,i){var t=Math.PI+i*Math.PI*2/LIP_INNER.length;points[id]=make(.5+.49*Math.cos(t),.035*Math.sin(t))});'+
+   'lipState.points=points;lipState.originalPoints=points.map(function(p){return Object.assign({},p)});'+
+   'lipState.token++;'+
+   'paintLips();'+
+   'return "ok";'+
+  '})()');
+}
+
+/* 읽기 전용 상태 보고 */
+window.__read=function(id,expr){
+  var f=document.getElementById(id);if(!f)return 'no frame';
+  try{return f.contentWindow.eval(expr)}catch(e){return 'ERR '+e.message}
+};
+window.__errors=function(id){
+  var f=document.getElementById(id);if(!f)return 'no frame';
+  return f.contentWindow.__errs||[];
+};
+
 window.__verifyMount=(async function(){
-  var out=[];
-  out.push(await mount('lips-ai-precision','light'));
-  out.push(await mount('lips-ai-precision-dark','dark'));
-  window.__frames={light:document.getElementById('light').contentWindow,dark:document.getElementById('dark').contentWindow};
+  await mount('lips-ai-precision','light');
+  await mount('lips-ai-precision-dark','dark');
+  if(Q.get('photo')==='1'){
+    for(var id of ['light','dark']){
+      var win=document.getElementById(id).contentWindow;
+      await setupPhoto(win);
+      await new Promise(function(r){setTimeout(r,300)});
+      setPoints(win);
+    }
+  }
+  if(Q.get('coach')==='1'){
+    var lw=document.getElementById('light').contentWindow;
+    setTimeout(function(){try{lw.document.getElementById('openPalette').click()}catch(e){}},1100);
+    setTimeout(function(){try{var pb=lw.document.getElementById('paletteBuilder');if(pb)pb.hidden=true}catch(e){}},1700);
+    setTimeout(function(){setupPhoto(lw).then(function(){setTimeout(function(){setPoints(lw)},400)})},2100);
+  }
+  window.__mounted=true;
   return 'mounted';
 })();
 </script>
