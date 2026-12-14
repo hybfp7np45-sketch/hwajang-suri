@@ -1446,7 +1446,10 @@ function openSheet(kind){sheetKind=kind;renderSheet();sheet.hidden=false;closeLa
 function closeSheet(){if(sheet.hidden)return;sheet.hidden=true}
 var tabPress=null,longFired=false;
 var tabsWrap=document.querySelector('.tabs');
-if(tabsWrap)tabsWrap.addEventListener('click',function(e){if(longFired){longFired=false;e.stopPropagation();e.preventDefault()}},true);
+if(tabsWrap)tabsWrap.addEventListener('click',function(e){
+ if(longFired){longFired=false;e.stopPropagation();e.preventDefault();return}
+ closeSheet();
+},true);
 document.querySelectorAll('.tab').forEach(function(tab){
  tab.addEventListener('pointerdown',function(e){
   if(e.pointerType==='mouse'&&e.button!==0)return;
