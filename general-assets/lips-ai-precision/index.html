@@ -150,6 +150,7 @@ header{order:0;flex-shrink:0}
 /* Match the two lip tools and keep brush controls above the mouth. */
 .boundary-tools #boundaryToggle,.boundary-tools #lipEraseToggle,.boundary-tools #lipLayerToggle{box-sizing:border-box;width:auto;height:26px;padding:0 9px;border:1px solid #efd2de;border-radius:13px;background:#fff2f7;color:#cb83a1;font-size:11px;font-weight:700;line-height:24px;white-space:nowrap}
 .boundary-tools #lipLayerToggle{flex:0 0 auto}
+.tab{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .boundary-tools #lipLayerToggle[aria-pressed=true]{background:#fbe2ed;border-color:#de9cb8}
 .app.boundary-edit #lipLayerToggle{display:none!important}
 /* Lip layer window: the brow layer window (20-7) items and moves, on the lip layers. */
@@ -1467,6 +1468,7 @@ document.querySelectorAll('.tab').forEach(function(tab){
  tab.addEventListener('pointermove',function(e){
   if(tabPress&&tabPress.timer&&Math.hypot(e.clientX-tabPress.x,e.clientY-tabPress.y)>9)stop();
  });
+ tab.addEventListener('contextmenu',function(e){e.preventDefault()});
 });
 document.addEventListener('pointerdown',function(e){
  var t=e.target;
