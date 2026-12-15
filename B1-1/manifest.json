@@ -1,0 +1,26 @@
+{
+  "name": "어시핏",
+  "short_name": "assifit",
+  "description": "반영구 눈썹·입술 시뮬레이션과 상담·예약 기록",
+  "lang": "ko",
+  "start_url": "/hwajang-suri/B1-1/index.html",
+  "scope": "/hwajang-suri/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf6fc",
+  "theme_color": "#4caedc",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

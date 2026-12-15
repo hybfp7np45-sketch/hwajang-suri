@@ -1657,7 +1657,7 @@ async function saveComposite(){
  }catch(e){alert('사진 저장을 완료하지 못했어요. 다시 시도해 주세요.')}
 }
 $('#save').onclick=saveComposite;renderLayers();
-const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.17 · dark-1</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
+const colorbar=$('#colorbar'),colorpicker=$('#colorpicker'),colors=$('#colors');function savedColors(){try{return JSON.parse(localStorage.getItem('hwajang-brow-colors')||'[]')}catch(e){return[]}}function renderColors(){[...colors.querySelectorAll('.swatch')].forEach(x=>x.remove());savedColors().forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.c=c;colors.appendChild(b)})}function setBrowColor(c){globalUndoSnapshotV185();if(!selected||selected.dataset.name.includes('엠보'))return;selected.dataset.color=c;apply(selected)}function openOpacityPanel(e){if(e){e.preventDefault();e.stopPropagation()}if(!selected)return;layers.classList.remove('show');colorbar.classList.add('show');const iv=$('#intensity');iv.value=selected.dataset.intensity||100;$('#intensityVal').textContent=iv.value+'%'}const colorBtn=$('#colorbtn');const intensity=$('#intensity');intensity.oninput=e=>{if(!selected)return;globalUndoSnapshotV185();for(const brow of browAppearanceTargets(selected)){brow.dataset.intensity=e.target.value;apply(brow)}$('#intensityVal').textContent=e.target.value+'%'};colors.onclick=e=>{const b=e.target.closest('.swatch');if(b)setBrowColor(b.dataset.c)};$('#savecolor').onclick=()=>{const c=colorpicker.value,a=savedColors();if(!a.includes(c)){a.unshift(c);localStorage.setItem('hwajang-brow-colors',JSON.stringify(a.slice(0,10)));renderColors()}};renderColors();</script><div id="build-badge-v5" aria-hidden="true" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 3px);z-index:52;padding:0;text-align:center;font:8.5px/1 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:.3px;color:#9db4c1;opacity:.42;pointer-events:none;touch-action:manipulation;background:transparent">v20.18 · dark-1</div><div class="camview" id="camview"><video id="camvideo" autoplay playsinline muted></video><div class="grid" id="grid"></div><button class="camclose" id="camclose">닫기</button><button class="gridbtn" id="gridbtn">Guide ON</button><button class="flipcam" id="flipcam" aria-label="카메라 전환">↻</button><div class="camctl"><button class="shot" id="shot" aria-label="촬영"></button></div><canvas id="camcanvas" hidden></canvas></div><script>let stream=null,facing='environment',camZoom=1,camPinch=null,currentDeviceId=null;
 const cv=$('#camview'),video=$('#camvideo'),grid=$('#grid');
 let cameraSession=0,cameraBusy=false;
 const knownCameras={user:null,environment:null};
@@ -2750,9 +2750,30 @@ window.suriGetFaceLandmarks=prepare;
 photo.addEventListener('load',prepare);
 window.suriBrowPlacement=async function(src,name,personalDesign,requestedSide){
  const expected=photo.currentSrc||photo.src;
- let timer;
- const [,asset]=await Promise.all([Promise.race([prepare(),new Promise(r=>{timer=setTimeout(r,12000)})]),getAsset(src)]);
- clearTimeout(timer);
+ let asset=null;
+ /* 얼굴 인식이 0.3초 넘게 걸리면 화면을 막지 않는 안내를 띄운다(앱이 멈춘 것처럼 보이지 않게). */
+ const slowTimer=setTimeout(()=>{
+  if(!document.body||document.getElementById('placementProgress'))return;
+  const note=document.createElement('div');
+  note.id='placementProgress';note.setAttribute('role','status');
+  note.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#fff;color:#28556c;padding:8px 12px;border-radius:10px;font-size:13px;z-index:100003;pointer-events:none;box-shadow:0 4px 14px rgba(40,85,108,.16)';
+  note.textContent='눈썹 위치를 찾고 있어요...';
+  document.body.append(note);
+ },300);
+ const clearProgress=()=>{clearTimeout(slowTimer);document.getElementById('placementProgress')?.remove();};
+ try{
+  /* prepare()·getAsset()이 실패해도 던지지 않고 넘어간다: 기다림은 3.5초에서 끊고,
+     위치를 못 찾으면 기본 위치로 눈썹을 놓아 준다(눈썹 추가가 영영 막히지 않게). */
+  const [prepared,loaded]=await Promise.all([
+   Promise.race([Promise.resolve().then(()=>prepare()).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),3500))]).catch(()=>null),
+   getAsset(src).catch(()=>null)
+  ]);
+  asset=loaded;
+  void prepared;
+ }catch(error){
+  asset=null;
+ }
+ clearProgress();
  if(!asset||!targets||source!==expected||expected!==(photo.currentSrc||photo.src))return null;
  const pw=parseFloat(photo.style.width),ph=parseFloat(photo.style.height);
  if(!pw||!ph)return null;
