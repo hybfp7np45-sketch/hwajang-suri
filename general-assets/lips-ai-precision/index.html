@@ -201,7 +201,15 @@ button{touch-action:manipulation}
 #colors{touch-action:pan-x;overflow-y:hidden;overscroll-behavior:none;overflow-anchor:none}
 #colors .swatch{touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style><style>
-[hidden]{display:none!important}.palette-tools{display:flex;justify-content:center;gap:12px;padding:12px}.palette-tools button,.pal button:not(.swatch){border:0;border-radius:12px;padding:12px;background:#fcebf2;color:#85566c}.pal{position:fixed;z-index:50;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);background:white;border-radius:22px 22px 0 0;padding:15px 15px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -5px 30px #0003;max-height:72dvh;display:flex;flex-direction:column;gap:12px}.pal header{height:auto;background:white;padding:0;gap:8px}.pal header strong{flex:1}.pal-list{overflow:auto;min-height:80px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px;padding:8px}.pal .swatch{width:100%;font-size:10px;overflow-wrap:anywhere}.pal-picked{display:flex;overflow:auto;gap:12px;padding:8px;min-height:100px;border-top:1px solid #eee}.pal-picked .swatch{min-width:75px;width:75px}.pal select,.pal input:not([type=color]){padding:10px;border:1px solid #e4cdd6;border-radius:9px;width:100%;font:inherit}.pal-row{display:flex;gap:8px;align-items:center}.pal input[type=color]{height:46px;width:90px}.pal small{color:#947080}#customMaker{z-index:51;max-height:45dvh}#paletteBuilder{height:70dvh}#makerPhoto{max-width:100%;max-height:90px;object-fit:contain;cursor:crosshair}body.sampling .stage{outline:3px solid #d080a0;outline-offset:-3px}#photoGrid{z-index:2}.pal-status{font-size:12px;color:#9b4769}
+[hidden]{display:none!important}.palette-tools{display:flex;justify-content:center;gap:12px;padding:12px}.palette-tools button,.pal button:not(.swatch){border:0;border-radius:12px;padding:12px;background:#fcebf2;color:#85566c}.pal{position:fixed;z-index:50;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);background:white;border-radius:22px 22px 0 0;padding:15px 15px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -5px 30px #0003;max-height:72dvh;display:flex;flex-direction:column;gap:12px}.pal header{height:auto;background:white;padding:0;gap:8px}.pal header strong{flex:1}.pal-list{overflow:auto;min-height:80px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 8px;padding:8px}.pal .swatch{width:100%;font-size:10px;overflow-wrap:anywhere}.pal-picked{display:flex;overflow:auto;gap:12px;padding:8px;min-height:100px;border-top:1px solid #eee}.pal-picked .swatch{min-width:75px;width:75px}.pal select,.pal input:not([type=color]){padding:10px;border:1px solid #e4cdd6;border-radius:9px;width:100%;font:inherit}.pal-row{display:flex;gap:8px;align-items:center}.pal input[type=color]{height:46px;width:90px}.pal small{color:#947080}#customMaker{z-index:51;max-height:76dvh;overflow-y:auto}#paletteBuilder{height:70dvh}#makerPhoto{display:none!important}#customMaker #addCustomColor{position:sticky;bottom:0;z-index:2;flex:0 0 auto;box-shadow:0 -12px 20px rgba(120,70,90,.16)}body.color-chart-mode #lipOverlay,body.color-chart-mode #lipBoundary,body.color-chart-mode .lip-retry,body.color-chart-mode .lip-compare,body.color-chart-mode #boundaryTools{display:none!important}body.color-chart-mode .stage{box-shadow:inset 0 0 0 2px rgba(213,120,155,.55)}
+.pm-menu{position:fixed;z-index:60;width:242px;border-radius:16px;padding:9px;display:flex;flex-direction:column;gap:7px;background:#fff;border:1px solid #efd9e3;box-shadow:0 20px 46px rgba(90,45,65,.24)}
+.pm-menu .pm-title{font-size:12px;font-weight:700;letter-spacing:.04em;color:#a8879a;padding:2px 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-menu button{border:0;border-radius:11px;padding:13px 14px;font:inherit;font-size:15px;font-weight:700;text-align:left;background:#fdf0f6;color:#7d4f62}
+.pm-menu button.danger{color:#b03a5b;background:#fde3ee}
+.pm-menu input{border:1px solid #e4cdd6;background:#fff;color:#5c3a48;border-radius:10px;padding:11px;font:inherit;font-size:15px;width:100%}
+.pm-menu .pm-row{display:flex;gap:7px}
+.pm-menu .pm-row button{flex:1;text-align:center;padding:11px 8px}
+body.sampling .stage{outline:3px solid #d080a0;outline-offset:-3px}#photoGrid{z-index:2}.pal-status{font-size:12px;color:#9b4769}
 </style><style id="palette-layout-v2">
 .palette-tools{order:10;flex:0 0 48px;position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);width:100%;height:48px;background:#fff;border-top:1px solid #f4edef;display:flex;align-items:center;justify-content:space-between;gap:0;padding:0 26px 12px;z-index:6}
 .palette-tools button{height:26px;padding:0 9px;border:1px solid #efd2de;border-radius:13px;background:#fff2f7;color:#cb83a1;font-size:11px;font-weight:700;line-height:24px;white-space:nowrap}
@@ -1307,18 +1315,23 @@ function drawCatalog(){
  }
  catalog.scrollTop=scroll;
  $('picked').replaceChildren();
- draft.forEach((x,i)=>{const button=makeColorButton(x.name,x.hex);button.onclick=()=>{draft.splice(i,1);drawCatalog()};$('picked').append(button)});
+ draft.forEach((x,i)=>{const button=makeColorButton(x.name,x.hex);button.dataset.pickedIndex=String(i);
+  let lp=null,long=false;
+  button.addEventListener('pointerdown',()=>{long=false;clearTimeout(lp);lp=setTimeout(()=>{long=true;openPickedMenu(i,button)},450)});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>button.addEventListener(n,()=>clearTimeout(lp)));
+  button.onclick=()=>{if(long){long=false;return}draft.splice(i,1);drawCatalog()};
+  $('picked').append(button)});
 }
-$('openPalette').onclick=()=>{draft=myColors.map(x=>({...x}));$('paletteBuilder').hidden=false;$('paletteStatus').textContent='';drawCatalog()};$('brandFilter').onchange=drawCatalog;$('closePalette').onclick=()=>{$('paletteBuilder').hidden=true};
+$('openPalette').onclick=()=>{draft=myColors.map(x=>({...x}));$('paletteBuilder').hidden=false;$('paletteStatus').textContent='';drawCatalog()};$('brandFilter').onchange=drawCatalog;$('closePalette').onclick=()=>{exitColorChart();$('paletteBuilder').hidden=true};
 $('applyPalette').onclick=()=>{try{localStorage.setItem(paletteKey,JSON.stringify(draft))}catch(e){$('paletteStatus').textContent='저장 공간을 확인해 주세요. 팔레트를 저장하지 못했어요.';return}myColors=draft.map(x=>({...x}));syncMyPalette();$('paletteBuilder').hidden=true};
 function stopSampling(){sampling=false;document.body.classList.remove('sampling');$('sampleColor').setAttribute('aria-pressed','false')}
-function closeMaker(){stopSampling();$('customMaker').hidden=true;$('paletteBuilder').hidden=false;drawCatalog()}
+function closeMaker(){stopSampling();exitColorChart();$('customMaker').hidden=true;$('paletteBuilder').hidden=false;drawCatalog()}
 $('openMaker').onclick=()=>{$('paletteBuilder').hidden=true;$('customMaker').hidden=false};$('closeMaker').onclick=closeMaker;
 function setCustomColor(hex){$('customColor').value=hex;$('customHex').value=hex}
 $('customColor').oninput=e=>setCustomColor(e.target.value);$('customHex').onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))setCustomColor(e.target.value);else e.target.value=$('customColor').value};
 $('addCustomColor').onclick=()=>{const name=$('customName').value.trim()||'내 컬러 '+(draft.filter(x=>x.brand==='custom').length+1);draft.push({id:'custom:'+Date.now()+':'+Math.random(),brand:'custom',name,hex:$('customColor').value});$('customName').value='';closeMaker()};
-$('loadColorPhoto').onclick=()=>$('colorPhotoFile').click();$('colorPhotoFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(makerURL)URL.revokeObjectURL(makerURL);makerURL=URL.createObjectURL(f);const img=$('makerPhoto');img.onload=()=>{img.hidden=false};img.onerror=()=>{$('makerHint').textContent='사진을 불러오지 못했어요. JPG 또는 PNG로 다시 시도해 주세요.'};img.src=makerURL;e.target.value=''};
-$('sampleColor').onclick=()=>{sampling=!sampling;document.body.classList.toggle('sampling',sampling);$('sampleColor').setAttribute('aria-pressed',String(sampling));$('makerHint').textContent=sampling?'사진 또는 불러온 색에서 원하는 부분을 찍어 주세요.':'색을 직접 고르거나 사진에서 원하는 부분을 찍어 주세요.'};
+$('loadColorPhoto').onclick=()=>$('colorPhotoFile').click();$('colorPhotoFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{enterColorChart(String(reader.result))};reader.onerror=()=>{$('makerHint').textContent='사진을 불러오지 못했어요. JPG 또는 PNG로 다시 시도해 주세요.'};reader.readAsDataURL(f);e.target.value=''};
+$('sampleColor').onclick=()=>{sampling=!sampling;document.body.classList.toggle('sampling',sampling);$('sampleColor').setAttribute('aria-pressed',String(sampling));$('makerHint').textContent=sampling?'위 사진에서 원하는 색을 콕 찍어 주세요.':'색을 직접 고르거나 [사진 불러오기]로 컬러차트를 띄워 찍어 주세요.'};
 function pixelAt(img,e,transformed=false){const r=img.getBoundingClientRect(),scale=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale,x=(e.clientX-r.left-(r.width-w)/2)/scale,y=(e.clientY-r.top-(r.height-h)/2)/scale;if(x<0||y<0||x>=img.naturalWidth||y>=img.naturalHeight)return;const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');ctx.drawImage(img,Math.floor(x),Math.floor(y),1,1,0,0,1,1);const v=ctx.getImageData(0,0,1,1).data;setCustomColor('#'+[...v].slice(0,3).map(n=>n.toString(16).padStart(2,'0')).join(''));stopSampling();$('makerHint').textContent='찍은 색을 가져왔어요. 이름을 정하고 추가해 주세요.'}
 $('makerPhoto').onclick=e=>{if(sampling)pixelAt(e.currentTarget,e)};
 const sampleStage=document.querySelector('.stage');sampleStage.addEventListener('pointerdown',e=>{if(!sampling||$('customMaker').hidden)return;e.stopImmediatePropagation();e.preventDefault();if(P.naturalWidth)pixelAt(P,e)},true);
@@ -1352,6 +1365,65 @@ $('photoGridToggle').onclick=()=>{const on=$('photoGrid').classList.toggle('on')
  $('blendSaveName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitBlendToPalette()}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('lipBlendDialog').hidden=true});
  </script>
+<script>
+/* ===== GV11: 컬러차트 메인 캔버스 미리보기 + 내 팔레트 이름 변경/삭제 메뉴 ===== */
+let colorChartState=null;
+function enterColorChart(src){
+ if(!src)return;
+ if(!colorChartState)colorChartState={src:P.getAttribute('src')||'',hadPhoto:!!P.naturalWidth,display:P.style.display};
+ document.body.classList.add('color-chart-mode');
+ P.onload=null;P.onerror=null;
+ P.style.display='block';$('empty').hidden=true;
+ P.src=src;
+ try{resetView()}catch(e){}
+ try{lipStatus('컬러차트 사진을 불러왔어요 · [스포이드]를 켜고 원하는 색을 찍어 주세요.')}catch(e){}
+ $('makerHint').textContent='위 컬러차트에서 [스포이드]로 원하는 색을 찍어 주세요.';
+}
+function exitColorChart(){
+ if(!colorChartState)return;
+ const s=colorChartState;colorChartState=null;
+ document.body.classList.remove('color-chart-mode');
+ if(s.hadPhoto&&s.src){
+  P.onload=()=>{P.onload=null;try{paintLips()}catch(e){}try{drawBoundary()}catch(e){}};
+  P.src=s.src;
+  if(P.complete&&P.naturalWidth){try{P.onload()}catch(e){}}
+ }else{
+  P.removeAttribute('src');P.style.display='none';$('empty').hidden=false;
+ }
+}
+let pickedMenu=null;
+function closePickedMenu(){if(pickedMenu){pickedMenu.remove();pickedMenu=null}}
+function openPickedMenu(i,anchor){
+ closePickedMenu();
+ const x=draft[i];if(!x)return;
+ const m=document.createElement('div');m.className='pm-menu';
+ const title=document.createElement('div');title.className='pm-title';title.textContent=x.name;
+ const rename=document.createElement('button');rename.type='button';rename.textContent='이름 변경';
+ const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='삭제';
+ m.append(title,rename,del);
+ const r=anchor.getBoundingClientRect();
+ m.style.left=Math.max(10,Math.min(window.innerWidth-252,r.left+r.width/2-121))+'px';
+ m.style.top=Math.max(10,r.top-132)+'px';
+ document.body.append(m);pickedMenu=m;
+ rename.onclick=()=>{
+  m.replaceChildren();
+  const tt=document.createElement('div');tt.className='pm-title';tt.textContent='이름 변경';
+  const inp=document.createElement('input');inp.type='text';inp.maxLength=24;inp.value=x.name;
+  const row=document.createElement('div');row.className='pm-row';
+  const ok=document.createElement('button');ok.type='button';ok.textContent='저장';
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='취소';
+  row.append(ok,cancel);m.append(tt,inp,row);
+  inp.focus();inp.select();
+  ok.onclick=()=>{const v=inp.value.trim();if(v)x.name=v;closePickedMenu();drawCatalog();
+   $('paletteStatus').textContent='이름을 바꿨어요 · [적용 완료]를 눌러 저장해요.'};
+  cancel.onclick=closePickedMenu;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}});
+ };
+ del.onclick=()=>{draft.splice(i,1);closePickedMenu();drawCatalog();
+  $('paletteStatus').textContent='내 팔레트에서 뺐어요 · [적용 완료]를 눌러 저장해요.'};
+}
+document.addEventListener('pointerdown',e=>{if(pickedMenu&&!pickedMenu.contains(e.target))closePickedMenu()},true);
+</script>
 <script id="lip-layer-eraser">
 const lipErase={on:false,mode:'erase',group:'톤업',masks:{},history:[],paintKey:null,paintHistory:[],pointers:new Map(),stroke:null,last:null,pinch:null,lensFrame:0,lensPoint:null};
 const lipMaskSize=1024;
