@@ -221,6 +221,62 @@
     } }
 ]);
 
+/* 직접 페인팅 v2: 입술 안만/전체 영역 토글 · 레이어 이어 칠하기 · 아래 레이어와 병합 */
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^직접 페인팅 (\d+) · (.+)으로 입술 위를 문질러 칠해 주세요\.$/, fn: function (m, l) {
+      if (l === 'ja') return '直接ペイント ' + m[1] + ' · ' + m[2] + 'で唇の上を塗ってください。';
+      if (l === 'zh') return '直接涂抹 ' + m[1] + ' · 用' + m[2] + '在唇上涂抹。';
+      return 'Direct paint ' + m[1] + ' · paint over the lip with ' + m[2] + '.';
+    } },
+  { re: /^(직접 페인팅 \d+) 레이어를 골랐어요 · 브러시로 이 레이어에 이어서 칠해요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' レイヤーを選びました・ブラシでこのレイヤーに続けて塗れます。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' 图层已选中 · 可用画笔在此图层继续涂抹。';
+      return m[1].replace(/직접 페인팅 (\d+)/, 'Direct paint $1') + ' layer selected · keep painting on it with the brush.';
+    } },
+  { re: /^(직접 페인팅 \d+) 레이어에 이어서 칠해요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' レイヤーに続けて塗ります。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' 图层继续涂抹。';
+      return 'Painting on ' + m[1].replace(/직접 페인팅 (\d+)/, 'direct paint $1') + ' layer.';
+    } },
+  { re: /^(직접 페인팅 \d+) 레이어로 병합했어요 · 아래 레이어에 획을 모았어요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' レイヤーに結合しました・下のレイヤーにストロークをまとめました。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' 图层已合并 · 笔画已汇总到下层。';
+      return 'Merged into ' + m[1].replace(/직접 페인팅 (\d+)/, 'direct paint $1') + ' layer · strokes moved down.';
+    } },
+  { re: /^(직접 페인팅 \d+) 레이어를 지워요 · 브러시 크기·가장자리·투명도가 그대로 적용돼요\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1].replace(/직접 페인팅 (\d+)/, '直接ペイント $1') + ' レイヤーを消します・ブラシの大きさ・境界・透明度がそのまま適用されます。';
+      if (l === 'zh') return m[1].replace(/직접 페인팅 (\d+)/, '直接涂抹 $1') + ' 图层擦除 · 笔刷大小、边缘、透明度会照此应用。';
+      return 'Erasing ' + m[1].replace(/직접 페인팅 (\d+)/, 'direct paint $1') + ' layer · brush size, edge and opacity apply.';
+    } }
+]);
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '칠하는 범위': { en: 'Paint area', ja: '塗る範囲', zh: '涂抹范围' },
+  '입술 안만': { en: 'Lip only', ja: '唇のみ', zh: '仅唇部' },
+  '전체 영역': { en: 'Whole area', ja: '全体エリア', zh: '整个区域' },
+  '입술 안만 · 지금 입술 경계 안쪽에만 칠해요.': { en: 'Lip only · paint inside the current lip line.', ja: '唇のみ・今の唇の境界の内側だけに塗ります。', zh: '仅唇部 · 只在当前唇线内侧涂抹。' },
+  '전체 영역 · 입술 밖까지 칠할 수 있어요.': { en: 'Whole area · you can paint outside the lip line.', ja: '全体エリア・唇の外まで塗れます。', zh: '整个区域 · 可涂抹到唇部以外。' },
+  '＋ 새 페인팅 레이어': { en: '＋ New paint layer', ja: '＋ 新しいペイントレイヤー', zh: '＋ 新建涂抹图层' },
+  '아래 레이어와 병합': { en: 'Merge with layer below', ja: '下のレイヤーと結合', zh: '与下层合并' },
+  '기본 입술 톤': { en: 'Default lip tone', ja: '基本の唇トーン', zh: '默认唇色' },
+  '레이어를 먼저 선택해 주세요': { en: 'Select a layer first', ja: '先にレイヤーを選択してください', zh: '请先选择图层' },
+  '입술 영역 지우기는 레이어를 먼저 선택해 주세요 · 위에서 컬러나 페인팅 레이어를 골라 주세요.': {
+    en: 'Erase lip area needs a layer · pick a color or paint layer above first.',
+    ja: '唇エリアを消すにはレイヤーが必要です・上からカラーかペイントレイヤーを選んでください。',
+    zh: '擦除唇部区域需要图层 · 请先在上方选择颜色或涂抹图层。'
+  },
+  '컬러 레이어는 병합할 수 없어요 · 페인팅 레이어끼리만 병합돼요.': {
+    en: 'Color layers cannot be merged · only paint layers merge together.',
+    ja: 'カラーレイヤーは結合できません・ペイントレイヤー同士だけ結合できます。',
+    zh: '颜色图层无法合并 · 只有涂抹图层之间可以合并。'
+  },
+  '바로 아래가 컬러 레이어예요 · 페인팅 레이어끼리만 병합돼요.': {
+    en: 'The layer right below is a color layer · only paint layers merge together.',
+    ja: 'すぐ下がカラーレイヤーです・ペイントレイヤー同士だけ結合できます。',
+    zh: '正下方是颜色图层 · 只有涂抹图层之间可以合并。'
+  },
+  '아래에 병합할 레이어가 없어요.': { en: 'No layer below to merge with.', ja: '結合できる下のレイヤーがありません。', zh: '下面没有可合并的图层。' },
+  '레이어를 찾을 수 없어요.': { en: 'Layer not found.', ja: 'レイヤーが見つかりません。', zh: '找不到图层。' }
+});
 /* 직접 페인팅: 브러시 버튼 + 하단 페인팅 패널 + 독립 페인팅 레이어 */
 (window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   '직접 페인팅': { en: 'Direct paint', ja: '直接ペイント', zh: '直接涂抹' },
