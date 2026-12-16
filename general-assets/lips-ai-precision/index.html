@@ -106,7 +106,7 @@ header{order:0;flex-shrink:0}
 #lipCompare{font-size:9px;padding:4px 7px;line-height:1.25;border-width:1px;right:8px;bottom:8px}
 #color-panel .colors{padding-top:11px}
 .blend-empty{border:1.5px solid #dea0b8;color:#bd7896;font-size:10px;background:white!important}
-.palette-dragging{opacity:.6;transform:scale(1.05)}.palette-drop-target .chip{outline:2px dashed #cc7c9e;outline-offset:2px}
+.swatch.drag-ready{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform:scale(1.06);z-index:4;position:relative;border-radius:14px;outline:2px solid #F06292;outline-offset:2px;box-shadow:0 0 0 3px rgba(240,98,146,.28),0 8px 18px rgba(240,98,146,.30)}.swatch.drag-ready .chip{outline:2px solid #F06292!important;outline-offset:1px}.swatch.drag-ready.palette-dragging{opacity:.92}#picked .swatch,#blendPalette .swatch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .lip-blend-dialog{position:fixed;inset:0;z-index:65;width:min(100%,560px);margin:auto;background:#fffbfd;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));gap:10px;color:#795566}
 .lip-blend-dialog header{background:transparent;height:42px;padding:0;border-bottom:1px solid #f0e0e8;flex-shrink:0}
 .lip-blend-dialog button:not(.swatch):not(.blend-result){background:#f9eaf1;border:1px solid #ebcfdd;border-radius:16px;padding:7px 13px;color:#a76885;font-size:12px}
@@ -343,14 +343,14 @@ function render(){
  b.onclick=openLipBlend;colors.append(b);
  $('lipPaintBtn').closest('.lip-strength').hidden=!list.length&&!slot;
  list.forEach(([name,color],i)=>{
-  const button=makeColorButton(name,color,i===selected[group]);button.dataset.paletteIndex=i;button.dataset.hex=color;button.dataset.name=name;
+  const button=makeColorButton(name,color,i===selected[group]);button.dataset.paletteIndex=i;button.dataset.paletteId=myColors[i]?.id||'';button.dataset.hex=color;button.dataset.name=name;
   const mix=mixRecipeText(myColors[i]);if(mix)button.title=name+' · '+mix;
   button.onclick=()=>{if(suppressPaletteClick)return;pushLipUndo();selected[group]=i;
    applyLipColorSelection(group,color,name);
    colors.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
    button.setAttribute('aria-pressed','true');paintLips();syncMixInfo()};
-  installPaletteReorder(button,i);colors.append(button);
- });colors.scrollLeft=left;
+  colors.append(button);
+ });initPaletteReorder(colors);colors.scrollLeft=left;
  syncMixInfo();
 }
 function syncMixInfo(){
@@ -415,12 +415,14 @@ function drawLipBlend(){
  if(!$('blendSaveEditor').hidden&&!$('blendSaveName').value)$('blendSaveName').value=nextMixName();
  myColors.forEach(x=>{
   const active=blendDraft.some(c=>c.id===x.id),b=makeColorButton(x.name,x.hex,active);
-  b.onclick=()=>{const i=blendDraft.findIndex(c=>c.id===x.id);if(i>=0){blendDraft.splice(i,1);dropEditor=null}
+  b.dataset.paletteId=x.id;
+  b.onclick=()=>{if(suppressPaletteClick||paletteDragJustEnded)return;const i=blendDraft.findIndex(c=>c.id===x.id);if(i>=0){blendDraft.splice(i,1);dropEditor=null}
    else if(blendDraft.length<4){blendDraft.push({...x,drops:1});dropEditor=null}
    else{$('blendMessage').textContent='최대 4가지 컬러까지 선택할 수 있어요';return}
    $('blendMessage').textContent='';drawLipBlend();
   };palette.append(b);
  });
+ initPaletteReorder(palette);
  if(!myColors.length)palette.textContent='먼저 내 팔레트에 컬러를 담아 주세요.';
  const editor=$('blendDropEditor');editor.hidden=dropEditor===null||!blendDraft[dropEditor];
  if(!editor.hidden){$('blendDropName').textContent=blendDraft[dropEditor].name;$('blendDropCount').value=blendDraft[dropEditor].drops}
@@ -434,40 +436,136 @@ function saveBlendResult(){
  pushLipUndo();blendSlots[blendGroup]={hex,ingredients:blendDraft.map(x=>({...x}))};
  selected[blendGroup]=-1;applyLipColorSelection(blendGroup,hex,'블랜딩');$('lipBlendDialog').hidden=true;render();paintLips();
 }
-function installPaletteReorder(button,index){
- let state=null,timer=null;
- const clear=()=>{clearTimeout(timer);button.classList.remove('palette-dragging');document.querySelectorAll('.palette-drop-target').forEach(x=>x.classList.remove('palette-drop-target'))};
- // Native horizontal scrolling owns a short swipe. A stationary long press owns reordering.
- button.addEventListener('touchmove',e=>{if(state?.active&&e.cancelable)e.preventDefault()},{passive:false});
- button.oncontextmenu=e=>e.preventDefault();
- button.addEventListener('pointerdown',e=>{
-  if(e.button!==0)return;
-  state={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,active:false,moved:false,target:index};if(e.pointerType==='mouse')button.setPointerCapture(e.pointerId);
-  timer=setTimeout(()=>{if(!state||state.moved)return;state.active=true;suppressPaletteClick=true;button.classList.add('palette-dragging');navigator.vibrate?.(20)},430);
+let paletteDrag=null,paletteDragJustEnded=false;
+function initPaletteReorder(container){
+ if(!container||container.dataset.reorderBound)return;container.dataset.reorderBound='1';
+ container.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const btn=e.target.closest('.swatch');if(!btn||!container.contains(btn)||!btn.dataset.paletteId)return;
+  if(paletteDrag)return;
+  paletteDragJustEnded=false;
+  const d={pointerId:e.pointerId,btn,container,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,ready:false,dragging:false,cancelled:false,timer:null,autoRAF:0,startOrder:[]};
+  d.timer=setTimeout(()=>beginPaletteDrag(d),400);
+  paletteDrag=d;
  });
- button.addEventListener('pointermove',e=>{
-  if(!state||state.id!==e.pointerId)return;
-  const dx=e.clientX-state.lastX;state.lastX=e.clientX;
-  if(!state.active){
-   if(Math.hypot(e.clientX-state.x,e.clientY-state.y)>7){state.moved=true;suppressPaletteClick=true;clearTimeout(timer);if(e.pointerType==='mouse')$('colors').scrollLeft-=dx}return;
-  }
-  e.preventDefault();const bounds=$('colors').getBoundingClientRect();if(e.clientX<bounds.left+30)$('colors').scrollLeft-=12;else if(e.clientX>bounds.right-30)$('colors').scrollLeft+=12;
-  let nearest=null,distance=Infinity;
-  $('colors').querySelectorAll('[data-palette-index]').forEach(node=>{const r=node.getBoundingClientRect(),d=Math.abs(e.clientX-r.left-r.width/2);node.classList.remove('palette-drop-target');if(d<distance){distance=d;nearest=node}});
-  if(nearest){state.target=Number(nearest.dataset.paletteIndex);nearest.classList.add('palette-drop-target')}
- });
- const finish=e=>{
-  if(!state||state.id!==e.pointerId)return;
-  const prior=state;state=null;clear();
-  if(e.type==='pointerup'&&prior.active&&prior.target!==index){
-   const chosen=Object.fromEntries(Object.keys(selected).map(k=>[k,selected[k]===-1?null:myColors[selected[k]]?.id])),item=myColors.splice(index,1)[0];myColors.splice(prior.target,0,item);
-   try{localStorage.setItem(paletteKey,JSON.stringify(myColors))}catch(err){}
-   syncMyPalette();for(const k of Object.keys(chosen)){if(chosen[k])selected[k]=myColors.findIndex(x=>x.id===chosen[k]);else if(blendSlots[k])selected[k]=-1}render();
-  }
-  if(prior.active||prior.moved)setTimeout(()=>{suppressPaletteClick=false},0);
- };
- for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,finish);
+ container.addEventListener('touchmove',e=>{
+  if(paletteDrag&&paletteDrag.ready&&paletteDrag.container===container&&e.cancelable)e.preventDefault();
+ },{passive:false});
+ container.addEventListener('contextmenu',e=>{if(e.target.closest('.swatch'))e.preventDefault()});
+ container.addEventListener('click',e=>{
+  if(paletteDragJustEnded){paletteDragJustEnded=false;e.preventDefault();e.stopImmediatePropagation()}
+ },true);
 }
+function beginPaletteDrag(d){
+ if(paletteDrag!==d||d.cancelled)return;
+ d.timer=null;if(d.ready)return;d.ready=true;
+ d.startOrder=[...d.container.querySelectorAll('.swatch[data-palette-id]')].map(x=>x.dataset.paletteId);
+ d.btn.classList.add('drag-ready');
+ try{d.btn.setPointerCapture?.(d.pointerId)}catch(e){}
+ try{navigator.vibrate?.(20)}catch(e){}
+}
+function cleanupPaletteDrag(d){
+ if(!d)return;
+ if(d.timer)clearTimeout(d.timer);if(d.autoRAF)cancelAnimationFrame(d.autoRAF);
+ d.btn.classList.remove('drag-ready','palette-dragging');
+ try{if(d.btn.hasPointerCapture?.(d.pointerId))d.btn.releasePointerCapture(d.pointerId)}catch(e){}
+ if(paletteDrag===d)paletteDrag=null;
+}
+function reorderPaletteCard(d,x,y){
+ const all=[...d.container.querySelectorAll('.swatch[data-palette-id]')];
+ if(all.length<2)return;
+ const horizontal=d.container.scrollWidth>d.container.clientWidth+2;
+ const forward=horizontal?x>=d.startX:(y>d.startY+6||(Math.abs(y-d.startY)<=6&&x>=d.startX));
+ let before=null;
+ for(const c of all){
+  if(c===d.btn)continue;
+  const r=c.getBoundingClientRect(),cx=r.left+r.width/2;
+  const beforeThis=horizontal?(forward?x<cx:x<=cx):(y<r.top||(y<=r.bottom&&(forward?x<cx:x<=cx)));
+  if(beforeThis){before=c;break}
+ }
+ if(before){if(d.btn.nextElementSibling!==before)d.container.insertBefore(d.btn,before);return}
+ const lastOther=[...all].reverse().find(c=>c!==d.btn);
+ if(lastOther&&d.btn.previousElementSibling!==lastOther)d.container.insertBefore(d.btn,lastOther.nextElementSibling);
+}
+function paletteAutoScrollStep(){
+ const d=paletteDrag;if(!d||!d.dragging){if(d)d.autoRAF=0;return}
+ const c=d.container,r=c.getBoundingClientRect();
+ if(c.scrollWidth>c.clientWidth+2&&c.scrollHeight<=c.clientHeight+2){
+  const edge=Math.min(44,r.width*.18);let delta=0;
+  if(d.lastX<r.left+edge)delta=-10;else if(d.lastX>r.right-edge)delta=10;
+  if(delta){const prior=c.scrollLeft;c.scrollLeft+=delta;if(c.scrollLeft!==prior)reorderPaletteCard(d,d.lastX,d.lastY)}
+ }else{
+  const edge=Math.min(44,r.height*.2);let delta=0;
+  if(d.lastY<r.top+edge)delta=-8;else if(d.lastY>r.bottom-edge)delta=8;
+  if(delta){const prior=c.scrollTop;c.scrollTop+=delta;if(c.scrollTop!==prior)reorderPaletteCard(d,d.lastX,d.lastY)}
+ }
+ d.autoRAF=requestAnimationFrame(paletteAutoScrollStep);
+}
+function paletteChosenIds(){const m={};for(const k of Object.keys(selected))m[k]=selected[k]==null||selected[k]===-1?null:(myColors[selected[k]]?.id||null);return m}
+function paletteRemapSelected(chosen){for(const k of Object.keys(chosen)){if(chosen[k]){const i=myColors.findIndex(x=>x.id===chosen[k]);if(i>=0)selected[k]=i;else if(blendSlots[k])selected[k]=-1}else if(selected[k]===-1&&blendSlots[k])selected[k]=-1}}
+function finishPaletteReorder(d){
+ const container=d.container;
+ const ids=[...container.querySelectorAll('.swatch[data-palette-id]')].map(x=>x.dataset.paletteId);
+ if(!d.startOrder.length||ids.join('|')===d.startOrder.join('|'))return;
+ const chosen=paletteChosenIds();
+ if(container.id==='picked'){
+  const by=new Map(draft.map(x=>[x.id,x])),next=ids.map(id=>by.get(id)).filter(Boolean);
+  if(next.length!==draft.length)return;
+  draft=next;
+  try{localStorage.setItem(paletteKey,JSON.stringify(draft))}catch(e){}
+  myColors=draft.map(x=>({...x}));
+  paletteRemapSelected(chosen);syncMyPalette();
+  $('paletteStatus').textContent='순서를 바꿨어요 · 바로 저장했어요.';
+  drawCatalog();
+  return;
+ }
+ const by=new Map(myColors.map(x=>[x.id,x]));
+ myColors=ids.filter(id=>by.has(id)).map(id=>by.get(id));
+ paletteRemapSelected(chosen);
+ try{localStorage.setItem(paletteKey,JSON.stringify(myColors))}catch(e){}
+ syncMyPalette();
+ if(container.id==='blendPalette'&&!$('lipBlendDialog').hidden)drawLipBlend();
+}
+document.addEventListener('pointermove',e=>{
+ const d=paletteDrag;if(!d||e.pointerId!==d.pointerId)return;
+ if(!d.ready){
+  if(d.cancelled)return;
+  const dx=e.clientX-d.lastX;d.lastX=e.clientX;
+  if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>8){
+   d.cancelled=true;clearTimeout(d.timer);
+   if(e.pointerType==='mouse'&&d.container.scrollWidth>d.container.clientWidth+2)d.container.scrollLeft-=dx;
+  }
+  return;
+ }
+ if(e.cancelable)e.preventDefault();
+ const dx=e.clientX-d.startX,dy=e.clientY-d.startY;
+ if(!d.dragging){
+  if(Math.hypot(dx,dy)>=6){
+   d.dragging=true;d.btn.classList.add('palette-dragging');
+   d.lastX=e.clientX;d.lastY=e.clientY;
+   reorderPaletteCard(d,e.clientX,e.clientY);
+   d.autoRAF=requestAnimationFrame(paletteAutoScrollStep);
+  }
+  return;
+ }
+ d.lastX=e.clientX;d.lastY=e.clientY;
+ reorderPaletteCard(d,e.clientX,e.clientY);
+},{passive:false});
+function endPaletteDrag(e,cancelled){
+ const d=paletteDrag;if(!d||e.pointerId!==d.pointerId)return;
+ const wasReady=d.ready,wasDragging=d.dragging,btn=d.btn,container=d.container;
+ if(wasReady){paletteDragJustEnded=true;suppressPaletteClick=true}
+ if(wasDragging)finishPaletteReorder(d);
+ cleanupPaletteDrag(d);
+ if(wasReady&&!wasDragging&&!cancelled&&container.id==='picked'){
+  const idx=draft.findIndex(x=>x.id===btn.dataset.paletteId);
+  if(idx>=0)openPickedMenu(idx,btn);
+ }
+ if(wasReady||d.cancelled){setTimeout(()=>{paletteDragJustEnded=false;suppressPaletteClick=false},0)}
+}
+document.addEventListener('pointerup',e=>endPaletteDrag(e,false));
+document.addEventListener('pointercancel',e=>endPaletteDrag(e,true));
+window.addEventListener('blur',()=>{const d=paletteDrag;if(!d)return;if(d.dragging)finishPaletteReorder(d);paletteDragJustEnded=false;cleanupPaletteDrag(d)});
 function makeColorButton(name,color,active=false){const b=document.createElement('button');b.className='swatch';b.setAttribute('aria-pressed',String(active));const c=document.createElement('span');c.className='chip';c.style.setProperty('--c',color);const n=document.createElement('span');const parts=name.match(/^(.*?)\s*\((.*?)\)$/)||name.match(/^([\x00-\x7F]+?)([가-힣].*)$/);if(parts){const en=document.createElement('span'),ko=document.createElement('span');en.textContent=parts[1];ko.textContent=parts[2];n.append(en,ko)}else n.textContent=name;b.append(c,n);return b}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{group=t.dataset.group;panelOpen=true;$('color-panel').hidden=false;render();$('colors').scrollLeft=0});render();
 const P=$('photo');
@@ -1315,12 +1413,10 @@ function drawCatalog(){
  }
  catalog.scrollTop=scroll;
  $('picked').replaceChildren();
- draft.forEach((x,i)=>{const button=makeColorButton(x.name,x.hex);button.dataset.pickedIndex=String(i);
-  let lp=null,long=false;
-  button.addEventListener('pointerdown',()=>{long=false;clearTimeout(lp);lp=setTimeout(()=>{long=true;openPickedMenu(i,button)},450)});
-  ['pointerup','pointercancel','pointerleave'].forEach(n=>button.addEventListener(n,()=>clearTimeout(lp)));
-  button.onclick=()=>{if(long){long=false;return}draft.splice(i,1);drawCatalog()};
+ draft.forEach((x,i)=>{const button=makeColorButton(x.name,x.hex);button.dataset.pickedIndex=String(i);button.dataset.paletteId=x.id;
+  button.onclick=()=>{if(suppressPaletteClick||paletteDragJustEnded)return;draft.splice(i,1);drawCatalog()};
   $('picked').append(button)});
+ initPaletteReorder($('picked'));
 }
 $('openPalette').onclick=()=>{draft=myColors.map(x=>({...x}));$('paletteBuilder').hidden=false;$('paletteStatus').textContent='';drawCatalog()};$('brandFilter').onchange=drawCatalog;$('closePalette').onclick=()=>{exitColorChart();$('paletteBuilder').hidden=true};
 $('applyPalette').onclick=()=>{try{localStorage.setItem(paletteKey,JSON.stringify(draft))}catch(e){$('paletteStatus').textContent='저장 공간을 확인해 주세요. 팔레트를 저장하지 못했어요.';return}myColors=draft.map(x=>({...x}));syncMyPalette();$('paletteBuilder').hidden=true};
