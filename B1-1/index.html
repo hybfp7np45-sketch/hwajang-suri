@@ -288,8 +288,39 @@ function persist(value,key=KEY){try{localStorage.setItem(key,JSON.stringify(valu
 const header=document.querySelector('main.app>header');
 if(!header)return;
 const launch=document.getElementById('myReservationsCard')||document.createElement('button');
-const shell=document.createElement('section');shell.className='booking-shell';shell.hidden=true;shell.setAttribute('aria-label','예약 관리');shell.innerHTML=`<div class="booking-app"><div class="booking-top"><strong>화장수리 <span style="font-size:13px;font-weight:500;color:#88a0af">내예약</span></strong><button id="bkHome" type="button">홈으로</button></div><nav class="booking-nav" aria-label="예약 관리 메뉴" role="tablist">${[['schedule','스케줄'],['message','문자'],['customer','고객'],['passes','회원권'],['sales','매출'],['settings','환경설정']].map(([k,v])=>`<button type="button" id="bkTab-${k}" role="tab" aria-selected="${k==='schedule'}" aria-controls="bkPanel-${k}" data-tab="${k}">${icon(k)}${v}</button>`).join('')}</nav><section class="booking-panel" id="bkPanel-schedule" role="tabpanel" aria-labelledby="bkTab-schedule"><div class="booking-toolbar"><div><h1>오늘의 예약</h1><p id="bkSummary"></p></div><button class="bk-primary" id="bkAdd" type="button">＋ 예약등록</button></div><div class="bk-datebar"><button id="bkPrev" type="button" aria-label="이전 날짜">‹</button><input id="bkDate" type="date" aria-label="예약 날짜"><span id="bkWeekday" aria-live="polite" style="font-size:13px;font-weight:700;white-space:nowrap;color:#486679"></span><button id="bkNext" type="button" aria-label="다음 날짜">›</button></div><div class="bk-filters"><select id="bkStaffFilter" aria-label="담당자 필터"></select><select id="bkStatusFilter" aria-label="예약 상태 필터"><option value="active">진행 예약</option><option value="all">모든 상태</option><option value="confirmed">예약확정</option><option value="completed">시술완료</option><option value="cancelled">취소</option><option value="noshow">노쇼</option></select></div><div class="bk-legend"><span><i></i>예약확정</span><span><i class="done"></i>시술완료</span><span><i class="cancel"></i>취소·노쇼</span></div><div class="bk-grid-wrap" id="bkGrid" tabindex="0" aria-label="한 시간 간격 예약 시간표"></div><p class="bk-empty-tip" id="bkGridHelp">빈 시간을 눌러 예약을 등록하세요. 예약을 누르면 수정할 수 있어요.</p><p class="bk-storage" style="margin:12px 14px">예약은 현재 기기의 브라우저에 저장돼요. 기기 간 동기화와 자동 발송은 아직 연결되지 않았어요.</p></section><section class="booking-panel" id="bkPanel-message" role="tabpanel" aria-labelledby="bkTab-message" hidden></section><section class="booking-panel" id="bkPanel-customer" role="tabpanel" aria-labelledby="bkTab-customer" hidden></section><section class="booking-panel" id="bkPanel-passes" role="tabpanel" aria-labelledby="bkTab-passes" hidden></section><section class="booking-panel" id="bkPanel-sales" role="tabpanel" aria-labelledby="bkTab-sales" hidden></section><section class="booking-panel" id="bkPanel-settings" role="tabpanel" aria-labelledby="bkTab-settings" hidden></section></div>`;
+const shell=document.createElement('section');shell.className='booking-shell';shell.hidden=true;shell.setAttribute('aria-label','예약 관리');shell.innerHTML=`<div class="booking-app"><div class="booking-top"><strong>화장수리 <span class="bk-top-sub">내예약</span></strong><span class="bk-top-actions"><button id="bkThemeToggle" class="bk-theme-toggle" type="button" aria-label="내 예약 테마 바꾸기">다크</button><button id="bkHome" type="button">홈으로</button></span></div><nav class="booking-nav" aria-label="예약 관리 메뉴" role="tablist">${[['schedule','스케줄'],['message','문자'],['customer','고객'],['passes','회원권'],['sales','매출'],['settings','환경설정']].map(([k,v])=>`<button type="button" id="bkTab-${k}" role="tab" aria-selected="${k==='schedule'}" aria-controls="bkPanel-${k}" data-tab="${k}">${icon(k)}${v}</button>`).join('')}</nav><section class="booking-panel" id="bkPanel-schedule" role="tabpanel" aria-labelledby="bkTab-schedule"><div class="booking-toolbar"><div><h1>오늘의 예약</h1><p id="bkSummary"></p></div><button class="bk-primary" id="bkAdd" type="button">＋ 예약등록</button></div><div class="bk-datebar"><button id="bkPrev" type="button" aria-label="이전 날짜">‹</button><input id="bkDate" type="date" aria-label="예약 날짜"><span id="bkWeekday" aria-live="polite" style="font-size:13px;font-weight:700;white-space:nowrap;color:#486679"></span><button id="bkNext" type="button" aria-label="다음 날짜">›</button></div><div class="bk-filters"><select id="bkStaffFilter" aria-label="담당자 필터"></select><select id="bkStatusFilter" aria-label="예약 상태 필터"><option value="active">진행 예약</option><option value="all">모든 상태</option><option value="confirmed">예약확정</option><option value="completed">시술완료</option><option value="cancelled">취소</option><option value="noshow">노쇼</option></select></div><div class="bk-legend"><span><i></i>예약확정</span><span><i class="done"></i>시술완료</span><span><i class="cancel"></i>취소·노쇼</span></div><div class="bk-grid-wrap" id="bkGrid" tabindex="0" aria-label="한 시간 간격 예약 시간표"></div><p class="bk-empty-tip" id="bkGridHelp">빈 시간을 눌러 예약을 등록하세요. 예약을 누르면 수정할 수 있어요.</p><p class="bk-storage" style="margin:12px 14px">예약은 현재 기기의 브라우저에 저장돼요. 기기 간 동기화와 자동 발송은 아직 연결되지 않았어요.</p></section><section class="booking-panel" id="bkPanel-message" role="tabpanel" aria-labelledby="bkTab-message" hidden></section><section class="booking-panel" id="bkPanel-customer" role="tabpanel" aria-labelledby="bkTab-customer" hidden></section><section class="booking-panel" id="bkPanel-passes" role="tabpanel" aria-labelledby="bkTab-passes" hidden></section><section class="booking-panel" id="bkPanel-sales" role="tabpanel" aria-labelledby="bkTab-sales" hidden></section><section class="booking-panel" id="bkPanel-settings" role="tabpanel" aria-labelledby="bkTab-settings" hidden></section></div>`;
 document.body.append(shell);
+
+/* 내 예약 전용 테마 — 앱 전체 테마(assifit_theme)와 별개로 저장 */
+const BOOKING_THEME_KEY='assifit_booking_theme';
+const BK_ICON_SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const BK_ICON_MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';
+const appPageTheme=()=>/\/dark-1(\/|$)/.test(location.pathname)?'dark':'light';
+const readBookingTheme=()=>{try{const v=localStorage.getItem(BOOKING_THEME_KEY);return v==='dark'||v==='light'?v:null;}catch(e){return null;}};
+const currentBookingTheme=()=>readBookingTheme()||appPageTheme();
+function syncBookingThemeUI(){
+ const t=currentBookingTheme();
+ document.documentElement.setAttribute('data-bk-theme',t);
+ shell.setAttribute('data-bk-theme',t);
+ const btn=$('bkThemeToggle');
+ if(btn){btn.innerHTML=(t==='dark'?BK_ICON_MOON:BK_ICON_SUN)+'<span>'+(t==='dark'?'다크':'라이트')+'</span>';btn.setAttribute('aria-pressed',String(t==='dark'));btn.setAttribute('aria-label','내 예약 테마: '+(t==='dark'?'다크 그레이':'라이트')+' (누르면 '+(t==='dark'?'라이트':'다크 그레이')+'로 바꿔요)');}
+}
+function setBookingTheme(theme,announce){
+ if(theme!=='light'&&theme!=='dark')return;
+ try{localStorage.setItem(BOOKING_THEME_KEY,theme);}catch(e){toast('저장 공간 또는 브라우저 설정 때문에 저장하지 못했어요.');}
+ syncBookingThemeUI();
+ if(active==='settings'&&settingsPage==='theme')renderSettings();
+ if(announce)toast(theme==='dark'?'내 예약을 다크 그레이로 바꿨어요.':'내 예약을 라이트로 바꿨어요.');
+}
+function followAppTheme(announce){
+ try{localStorage.removeItem(BOOKING_THEME_KEY);}catch(e){}
+ syncBookingThemeUI();
+ if(active==='settings'&&settingsPage==='theme')renderSettings();
+ if(announce)toast('내 예약이 앱 테마('+(appPageTheme()==='dark'?'다크':'라이트')+')를 따라가요.');
+}
+syncBookingThemeUI();
+const bkThemeToggleBtn=$('bkThemeToggle');if(bkThemeToggleBtn)bkThemeToggleBtn.onclick=()=>setBookingTheme(currentBookingTheme()==='dark'?'light':'dark',true);
+
 const dialog=document.createElement('dialog');dialog.className='bk-dialog';dialog.id='bkDialog';dialog.setAttribute('aria-labelledby','bkDialogTitle');dialog.innerHTML=`<header><span id="bkDialogTitle">예약등록</span><button type="button" id="bkClose" aria-label="예약창 닫기">×</button></header><form id="bkForm" class="bk-form"><input type="hidden" id="bkId"><label>고객 이름 *<input id="bkName" required maxlength="60" autocomplete="off" placeholder="이름을 입력하세요"></label><label>연락처<input id="bkPhone" type="tel" maxlength="20" placeholder="010-0000-0000" autocomplete="off"></label><label>시술명 (선택)<select id="bkService"><option value="">시술을 선택하세요</option></select><small id="bkServiceHelp"></small></label><div class="bk-pair bk-date-time"><label>날짜 *<span class="bk-date-field"><input id="bkFormDate" type="date" required><span id="bkFormDateText" aria-hidden="true"></span></span></label><label>시작 시간 *<input id="bkTime" type="time" required step="300"></label></div><div class="bk-pair"><label>소요 시간<select id="bkDuration"><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option><option value="150">2시간 30분</option><option value="180">3시간</option><option value="240">4시간</option></select></label><label>담당자<select id="bkStaff"></select></label></div><label>예약 상태<select id="bkStatus"><option value="confirmed">예약확정</option><option value="completed">시술완료</option><option value="cancelled">취소</option><option value="noshow">노쇼</option></select></label><label>메모<textarea id="bkMemo" maxlength="2000" placeholder="상담 내용이나 확인할 사항을 적어주세요."></textarea></label><label class="bk-check"><input type="checkbox" id="bkPaid">예약금 받음</label><label id="bkAmountLabel" hidden>받은 예약금 (원) <button type="button" class="bk-secondary" id="bkEditDeposit">수정</button><span class="bk-deposit-field"><input id="bkAmount" type="text" inputmode="numeric" aria-describedby="bkAmountWords" placeholder="금액을 입력하세요"><span id="bkAmountWords" aria-live="polite"></span></span></label><p style="font-size:11px;color:#8aa0af"></p><p class="bk-notice" id="bkFormNotice" role="alert"></p><label class="bk-check" id="bkOverlapLabel" hidden><input id="bkOverlap" type="checkbox">같은 시간 예약을 확인했고 함께 등록할게요.</label><div class="bk-actions"><button type="button" id="bkDelete" class="bk-danger" hidden>삭제</button><button type="submit" class="bk-primary">저장하기</button></div></form>`;document.body.append(dialog);
 const confirmDialog=document.createElement('dialog');confirmDialog.className='bk-dialog';confirmDialog.innerHTML='<header><span>예약 삭제</span></header><div class="bk-form"><p>이 예약을 삭제할까요? 취소 이력을 남기려면 예약 상태를 ‘취소’로 바꾸세요.</p><div class="bk-actions"><button type="button" class="bk-secondary" id="bkDeleteCancel">돌아가기</button><button type="button" class="bk-danger" id="bkDeleteConfirm">삭제하기</button></div></div>';document.body.append(confirmDialog);
 let toastTimer;function toast(t){document.querySelector('.bk-toast')?.remove();clearTimeout(toastTimer);const e=document.createElement('div');e.className='bk-toast';e.setAttribute('role','status');e.textContent=t;document.body.append(e);toastTimer=setTimeout(()=>e.remove(),3500);}
@@ -696,6 +727,7 @@ function renderCustomers(q=''){
 }
 let settingsPage='';
 const SETTINGS_PAGES=[
+ ['theme','화면 테마','내 예약만 라이트·다크 따로 고르기'],
  ['time','시간표 · 시술 설정','예약 시간표 범위와 시술 항목, 예약금'],
  ['home','홈 예약 표시 · 정기 휴무일','홈의 내일의 첫 예약이 건너뛸 휴무 요일'],
  ['passes','회원권 상품 관리','판매할 금액권·횟수권 상품'],
@@ -734,6 +766,14 @@ function renderSettings(){
   bindSettingsBack(panel);
   $('bkOpenSettingsList').onclick=()=>openSettingsDrawer();
   openSettingsDrawer();
+  return;
+ }
+ if(settingsPage==='theme'){
+  const appT=appPageTheme(),savedT=readBookingTheme(),t=currentBookingTheme();
+  panel.innerHTML='<div class="bk-panel-content">'+settingsHeader('화면 테마')+'<p>내 예약 화면만 따로 라이트·다크를 고를 수 있어요. 앱 전체 테마와 별개로 이 기기에 저장돼요.</p><div class="bk-card"><h2>내 예약 테마</h2><div class="bk-theme-picker" role="group" aria-label="내 예약 테마 선택"><button type="button" data-bk-theme-pick="light" aria-pressed="'+(t==='light')+'">'+BK_ICON_SUN+'<strong>라이트</strong><small>밝은 하늘색 화면</small>'+(t==='light'?'<span class="bk-theme-now">사용 중</span>':'')+'</button><button type="button" data-bk-theme-pick="dark" aria-pressed="'+(t==='dark')+'">'+BK_ICON_MOON+'<strong>다크 그레이</strong><small>눈이 편한 차콜 화면</small>'+(t==='dark'?'<span class="bk-theme-now">사용 중</span>':'')+'</button></div><p class="bk-settings-note">지금 앱 전체 테마는 '+(appT==='dark'?'다크':'라이트')+'예요. '+(savedT?'내 예약은 따로 '+(savedT==='dark'?'다크 그레이':'라이트')+'로 저장돼 있어요.':'아직 따로 고르지 않아 앱 테마를 따라가요.')+'</p>'+(savedT?'<button type="button" class="bk-secondary" id="bkThemeFollowApp">앱 테마 따라가기</button>':'')+'</div><p class="bk-storage">앱의 다크/라이트를 바꿔도 내 예약에서 고른 테마는 그대로 유지돼요.</p></div>';
+  bindSettingsBack(panel);
+  panel.querySelectorAll('[data-bk-theme-pick]').forEach(b=>b.onclick=()=>setBookingTheme(b.dataset.bkThemePick,true));
+  const followAppBtn=$('bkThemeFollowApp');if(followAppBtn)followAppBtn.onclick=()=>followAppTheme(true);
   return;
  }
  if(settingsPage==='home'){
@@ -1061,6 +1101,201 @@ setInterval(renderHomeReservation,15000);
 window.addEventListener('focus',renderHomeReservation);
 })();
 </script><!-- Premium messaging and Firebase modules are loaded only by edition-loader.js -->
+<style>
+/* ===== 내 예약 전용 테마 (라이트·다크 독립 설정) =====
+   html[data-bk-theme="light|dark"] — 앱 전체 테마와 별개로 저장되는 내 예약 화면 테마.
+   다크 그레이: 바탕 #181A1F · 표면 #23262D · 선 #343842 · 글자 #E5E7EB / 보조 #9CA3AF */
+.booking-top .bk-top-actions{display:flex;align-items:center;gap:6px}
+.booking-top .bk-top-sub{font-size:13px;font-weight:500;color:#88a0af}
+.booking-top button.bk-theme-toggle{display:inline-flex;align-items:center;gap:4px;border:1px solid #d9e7ef;background:#fff;color:#365e75;border-radius:999px;font-weight:600}
+.booking-top button.bk-theme-toggle svg{width:13px;height:13px;flex:none}
+.bk-theme-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.bk-theme-picker button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 12px;border-radius:12px;border:1.5px solid #dce8ef;background:#fff;color:#365e75;text-align:left;font-family:inherit;cursor:pointer;position:relative}
+.bk-theme-picker button svg{width:20px;height:20px;margin-bottom:2px}
+.bk-theme-picker button strong{font-size:14px}
+.bk-theme-picker button small{font-size:11px;color:#78909f;line-height:1.5}
+.bk-theme-picker button[aria-pressed=true]{border-color:#328fb9;background:#f1faff;color:#1d5f80;box-shadow:inset 0 0 0 1px #328fb9}
+.bk-theme-picker .bk-theme-now{position:absolute;right:10px;top:10px;font-size:10px;font-weight:700;color:#328fb9}
+
+/* 라이트를 고른 경우: 앱이 다크(dark-1)여도 내 예약은 밝게 보이도록 네이티브 컨트롤·바탕을 밝게 고정 */
+html[data-bk-theme="light"] .booking-shell,html[data-bk-theme="light"] .bk-dialog,html[data-bk-theme="light"] .bk-drawer{color-scheme:light}
+html[data-bk-theme="light"]:has(.booking-shell:not([hidden])){background:#edf6fb!important}
+html[data-bk-theme="light"] body:has(.booking-shell:not([hidden])){background:#edf6fb!important}
+html[data-bk-theme="light"] .bk-dialog{background:#fff!important;color:#29475c!important}
+html[data-bk-theme="light"] .bk-dialog::backdrop{background:#17364e70!important}
+
+/* ---------- 다크 그레이 모드 ---------- */
+html[data-bk-theme="dark"]:has(.booking-shell:not([hidden])){background:#181A1F!important}
+html[data-bk-theme="dark"] body:has(.booking-shell:not([hidden])){background:#181A1F!important}
+html[data-bk-theme="dark"] .booking-shell{background:#181A1F!important;color:#E5E7EB!important;color-scheme:dark}
+html[data-bk-theme="dark"] .booking-app{background:#181A1F!important}
+html[data-bk-theme="dark"] .booking-top{border-bottom-color:#2C3038!important}
+html[data-bk-theme="dark"] .booking-top strong{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .booking-top .bk-top-sub{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .booking-top button{background:#23262D!important;color:#D6DBE3!important;border:1px solid #343842!important}
+html[data-bk-theme="dark"] .booking-top button.bk-theme-toggle{background:#2A2E36!important;border-color:#3D424D!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .booking-nav{background:#1C1E24!important;border-bottom-color:#2C3038!important}
+html[data-bk-theme="dark"] .booking-nav button{background:#1C1E24!important;color:#8F97A5!important}
+html[data-bk-theme="dark"] .booking-nav button[aria-selected=true]{background:#23262D!important;color:#F1F3F6!important;border-color:#E57B9F!important}
+html[data-bk-theme="dark"] .booking-toolbar h1{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .booking-toolbar p{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-primary{background:#E57B9F!important;color:#1A1116!important;border:0!important;font-weight:700!important}
+html[data-bk-theme="dark"] .bk-secondary{background:#2A2E36!important;color:#E5E7EB!important;border:1px solid #3D424D!important}
+html[data-bk-theme="dark"] .bk-danger{background:#2A2E36!important;color:#F2A6B4!important;border:1px solid #5A3742!important}
+html[data-bk-theme="dark"] .bk-datebar input{background:#23262D!important;color:#E5E7EB!important;box-shadow:inset 0 0 0 1px #343842!important}
+html[data-bk-theme="dark"] .bk-datebar button{background:#23262D!important;border-color:#343842!important;color:#CDD3DC!important}
+html[data-bk-theme="dark"] .bk-filters select,html[data-bk-theme="dark"] .bk-search{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-search::placeholder{color:#7C8492!important}
+html[data-bk-theme="dark"] .bk-legend{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-legend i{background:#7FB0D8!important}
+html[data-bk-theme="dark"] .bk-legend .done{background:#8AC4AC!important}
+html[data-bk-theme="dark"] .bk-legend .cancel{background:#8E96A2!important}
+html[data-bk-theme="dark"] .bk-size-controls{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-size-options select{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-grid-wrap{border-color:#2E323A!important;background:#1C1E24!important}
+html[data-bk-theme="dark"] .bk-grid-head{background:#23262D!important;border-bottom-color:#343842!important;color:#AAB2BF!important}
+html[data-bk-theme="dark"] .bk-grid-head>span{border-right-color:#343842!important}
+html[data-bk-theme="dark"] .bk-hour{border-bottom-color:#2A2E36!important}
+html[data-bk-theme="dark"] .bk-hour>span{color:#9CA3AF!important;background:#1F2229!important;border-right-color:#2A2E36!important}
+html[data-bk-theme="dark"] .bk-lane{border-right-color:#2A2E36!important}
+html[data-bk-theme="dark"] .bk-slot{color:#5A6270!important;background:transparent!important}
+html[data-bk-theme="dark"] .bk-slot:hover,html[data-bk-theme="dark"] .bk-slot:focus-visible{background:#22262E!important}
+html[data-bk-theme="dark"] .bk-event{background:#263442!important;border-color:#35506A!important;border-left-color:#5E9BC1!important;color:#D7E5F0!important;box-shadow:none!important}
+html[data-bk-theme="dark"] .bk-event.completed{background:#22322A!important;border-color:#32503F!important;border-left-color:#6BA98A!important;color:#C3DFD1!important}
+html[data-bk-theme="dark"] .bk-event.cancelled,html[data-bk-theme="dark"] .bk-event.noshow{background:#2B2E35!important;border-color:#3B4049!important;border-left-color:#79818D!important;color:#A5ACB7!important}
+html[data-bk-theme="dark"] .bk-now,html[data-bk-theme="dark"] .bk-now:before{background:#E58FA8!important}
+html[data-bk-theme="dark"] .bk-elapsed{background:rgba(255,255,255,.055)!important}
+html[data-bk-theme="dark"] .bk-canvas .bk-ten{border-bottom-color:#2E323A!important;color:#9CA3AF!important}
+html[data-bk-theme="dark"] #bkGrid .planOff{background:#3B351F!important;color:#E7D8A3!important}
+html[data-bk-theme="dark"] #bkGrid .planClass{background:#283824!important;color:#BCD49C!important}
+html[data-bk-theme="dark"] #bkGrid .planPersonal{background:#3A2630!important;color:#E6B0C8!important}
+html[data-bk-theme="dark"] .bk-empty-tip{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-record-badge{background:#3F3524!important;color:#E7CB8C!important}
+html[data-bk-theme="dark"] .bk-record-badge.done{background:#263B31!important;color:#A8D7C0!important}
+html[data-bk-theme="dark"] .bk-record-status{color:#D7BA85!important}
+html[data-bk-theme="dark"] .bk-panel-content h1{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-panel-content>p{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-card{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-card h2{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-card p{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-card input[type=checkbox]{accent-color:#E57B9F!important}
+html[data-bk-theme="dark"] .bk-card input[type=time],html[data-bk-theme="dark"] .bk-card input[type=text],html[data-bk-theme="dark"] .bk-card input[type=number]{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-setting-row select{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-customer{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-customer strong{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-customer small{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-customer p[style*="color:#8aa0af"]{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-customer span[style*="color:#467b9a"]{color:#EFA0BE!important}
+html[data-bk-theme="dark"] .bk-money,html[data-bk-theme="dark"] .bk-stat-row strong{color:#EFA0BE!important}
+html[data-bk-theme="dark"] .bk-stat-row small{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-storage{background:#20232A!important;color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-blank{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-empty-inline{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-customer-fields b{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-visit-filter{background:#20232A!important;border-color:#343842!important}
+html[data-bk-theme="dark"] .bk-visit-filter label{color:#B7BEC9!important}
+html[data-bk-theme="dark"] .bk-visit-filter select,html[data-bk-theme="dark"] .bk-visit-filter input{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-visit-help,html[data-bk-theme="dark"] #bkVisitApplied{color:#8F97A5!important}
+html[data-bk-theme="dark"] #bkVisitError{color:#F1A2AE!important}
+html[data-bk-theme="dark"] .pass-label select,html[data-bk-theme="dark"] .pass-form input,html[data-bk-theme="dark"] .pass-form select{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-customer-mode{background:#1B1E24!important}
+html[data-bk-theme="dark"] .bk-customer-mode button{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-customer-mode button[aria-pressed=true]{background:#30343E!important;color:#F3B7CD!important;box-shadow:none!important}
+html[data-bk-theme="dark"] .bk-existing-result{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-existing-result small{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-selected-customer{background:#22303C!important;border-color:#365069!important;color:#DCE8F2!important}
+html[data-bk-theme="dark"] .bk-selected-customer small{color:#9DB1C2!important}
+html[data-bk-theme="dark"] .bk-paste-tip{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-paste-warning{background:#3A3222!important;border-color:#5A4A2A!important;color:#E3CF9E!important}
+html[data-bk-theme="dark"] .bk-form-section{border-bottom-color:#343842!important;color:#C0C7D2!important}
+html[data-bk-theme="dark"] .bk-staff-row button{background:#23262D!important;border-color:#5A3742!important;color:#F2A6B4!important}
+html[data-bk-theme="dark"] .bk-staff-count,html[data-bk-theme="dark"] .bk-period-label,html[data-bk-theme="dark"] .bk-customer-identity{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-unresolved{color:#E0B56C!important}
+html[data-bk-theme="dark"] .bk-treatment-link{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-treatment-link p{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-treatment-context{background:#1E2229!important;color:#D6DBE3!important}
+html[data-bk-theme="dark"] .bk-dismiss-record{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-month-weekday{background:#23262D!important;color:#A0A8B4!important;border-bottom-color:#343842!important}
+html[data-bk-theme="dark"] .bk-month-cell{background:#1C1E24!important;border-color:#2E323A!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-month-cell.muted{background:#1A1C21!important;color:#5F6774!important}
+html[data-bk-theme="dark"] .bk-month-day.is-today{background:#E57B9F!important;color:#1A1116!important}
+html[data-bk-theme="dark"] .bk-month-cell.selected{background:#262B34!important}
+html[data-bk-theme="dark"] .bk-month-event{background:#263442!important;border-left-color:#5E9BC1!important;color:#D6E3EF!important}
+html[data-bk-theme="dark"] .bk-month-event.completed{background:#22322A!important;border-left-color:#6BA98A!important}
+html[data-bk-theme="dark"] .bk-month-more{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-month-details h2{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .booking-shell #bkWeekday{color:#E5E7EB!important}
+html[data-bk-theme="dark"] #bkCustomerSort{background:#23262D!important;border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .booking-shell [style*="color:#78909f"],html[data-bk-theme="dark"] .booking-shell [style*="color:#7890"]{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .booking-shell [style*="color:#b1646b"]{color:#F1A2AE!important}
+html[data-bk-theme="dark"] .booking-shell [style*="color:#88a0af"],html[data-bk-theme="dark"] .booking-shell [style*="color:#8aa0af"]{color:#8F97A5!important}
+
+/* 다이얼로그 · 입력 폼 */
+html[data-bk-theme="dark"] .bk-dialog{background:#23262D!important;color:#E5E7EB!important;border:1px solid #343842!important;box-shadow:0 15px 60px rgba(0,0,0,.55)!important;color-scheme:dark}
+html[data-bk-theme="dark"] .bk-dialog::backdrop{background:rgba(8,9,12,.68)!important}
+html[data-bk-theme="dark"] .bk-dialog header{border-bottom-color:#343842!important;color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-dialog header button{background:#2E333C!important;color:#A5ADB9!important}
+html[data-bk-theme="dark"] .bk-form label{color:#A6AEBB!important}
+html[data-bk-theme="dark"] .bk-form input,html[data-bk-theme="dark"] .bk-form select,html[data-bk-theme="dark"] .bk-form textarea{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-form input::placeholder,html[data-bk-theme="dark"] .bk-form textarea::placeholder{color:#6F7785!important}
+html[data-bk-theme="dark"] .bk-form input[type=checkbox]{accent-color:#E57B9F!important}
+html[data-bk-theme="dark"] .bk-form .bk-notice{color:#F1A2AE!important}
+html[data-bk-theme="dark"] .bk-detail-list dt{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-detail-list dd{color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-form .bk-date-field,html[data-bk-theme="dark"] #bkForm .bk-date-field{background:#1C1F25!important;border-color:#3A3F49!important}
+html[data-bk-theme="dark"] #bkFormDateText{color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-date-field:focus-within,html[data-bk-theme="dark"] .bk-deposit-field:focus-within,html[data-bk-theme="dark"] .bk-service-money:focus-within{outline-color:#9A7086!important}
+html[data-bk-theme="dark"] .bk-info-section{border-color:#343842!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-info-section legend{color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-service-trigger,html[data-bk-theme="dark"] .bk-service-choices button,html[data-bk-theme="dark"] .bk-category-tabs button{background:#23262D!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-category-tabs button[aria-pressed=true]{background:#3B2831!important;border-color:#7E4A60!important;color:#F5B6CC!important}
+html[data-bk-theme="dark"] .bk-deposit-field{background:#1C1F25!important;border-color:#3A3F49!important}
+html[data-bk-theme="dark"] #bkAmountWords,html[data-bk-theme="dark"] #bkDefaultDepositWords,html[data-bk-theme="dark"] .bk-price-word{color:#9CA3AF!important}
+html[data-bk-theme="dark"] #bkDefaultDeposit,html[data-bk-theme="dark"] .bk-service-money input,html[data-bk-theme="dark"] #bkAmount{color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-service-money{background:#1C1F25!important;border-color:#3A3F49!important}
+html[data-bk-theme="dark"] .bk-toast{background:#3A4050!important;color:#F3F4F6!important}
+
+/* 설정 서랍 · 설정 화면 */
+html[data-bk-theme="dark"] .bk-drawer{background:rgba(8,10,14,.66)!important}
+html[data-bk-theme="dark"] .bk-drawer .bk-drawer-panel{background:#20232A!important;color:#E5E7EB!important;box-shadow:8px 0 30px rgba(0,0,0,.5)!important}
+html[data-bk-theme="dark"] .bk-drawer-head{border-bottom-color:#343842!important}
+html[data-bk-theme="dark"] .bk-drawer-head span{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-drawer-head button{background:#2C313A!important;color:#A5ADB9!important}
+html[data-bk-theme="dark"] .bk-drawer-list button{color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-drawer-list button:active{background:#262B33!important}
+html[data-bk-theme="dark"] .bk-drawer-list strong{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-drawer-list small{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-drawer-arrow{color:#6F7785!important}
+html[data-bk-theme="dark"] .bk-drawer-note{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-settings-head h1{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .bk-settings-back{color:#EFA0BE!important}
+html[data-bk-theme="dark"] .bk-settings-note{color:#8F97A5!important}
+html[data-bk-theme="dark"] .bk-card .hh-days label{background:#1C1F25!important;border-color:#3A3F49!important;color:#D6DBE3!important}
+html[data-bk-theme="dark"] .bk-card .hh-days input{accent-color:#E57B9F!important}
+html[data-bk-theme="dark"] .bk-theme-picker button{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .bk-theme-picker button small{color:#9CA3AF!important}
+html[data-bk-theme="dark"] .bk-theme-picker button[aria-pressed=true]{background:#33252C!important;border-color:#E57B9F!important;color:#F5B6CC!important;box-shadow:inset 0 0 0 1px #E57B9F!important}
+html[data-bk-theme="dark"] .bk-theme-picker .bk-theme-now{color:#F5B6CC!important}
+
+/* 문자 · 알림톡 탭 (스크립트가 붙이는 msg-* 스타일) */
+html[data-bk-theme="dark"] .msg-banner{background:#1F2A33!important;border-color:#334855!important;color:#C2D2DE!important}
+html[data-bk-theme="dark"] .msg-banner strong{color:#E9EDF2!important}
+html[data-bk-theme="dark"] .msg-nav button{background:#23262D!important;border-color:#3A3F49!important;color:#9CA3AF!important}
+html[data-bk-theme="dark"] .msg-nav button[aria-selected=true]{background:#3B2831!important;color:#F5B6CC!important;border-color:#7E4A60!important}
+html[data-bk-theme="dark"] .msg-stat{background:#20232A!important;color:#9CA3AF!important}
+html[data-bk-theme="dark"] .msg-stat b{color:#F1F3F6!important}
+html[data-bk-theme="dark"] .msg-form label{color:#D6DBE3!important}
+html[data-bk-theme="dark"] .msg-form input:not([type=checkbox]),html[data-bk-theme="dark"] .msg-form select,html[data-bk-theme="dark"] .msg-form textarea{background:#1C1F25!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+html[data-bk-theme="dark"] .msg-preview{background:#1E2229!important;color:#D7DCE3!important}
+html[data-bk-theme="dark"] .msg-muted{color:#8F97A5!important}
+html[data-bk-theme="dark"] .msg-recipient{border-bottom-color:#2E323A!important}
+html[data-bk-theme="dark"] .msg-recipient small{color:#8F97A5!important}
+html[data-bk-theme="dark"] .msg-chip{background:#2B3440!important;color:#B8C9D8!important}
+html[data-bk-theme="dark"] .msg-chip.warn{background:#3C3322!important;color:#E3C58F!important}
+html[data-bk-theme="dark"] .msg-item{border-bottom-color:#2E323A!important}
+html[data-bk-theme="dark"] .msg-empty{color:#8F97A5!important}
+html[data-bk-theme="dark"] .msg-test-button{background:#23262D!important;border-color:#3A3F49!important;color:#E5E7EB!important}
+</style>
 <style>
 #asfAuth{position:fixed;inset:0;z-index:99999;background:rgba(244,248,250,.98);display:grid;place-items:center;padding:22px}
 #asfAuth[hidden]{display:none}
