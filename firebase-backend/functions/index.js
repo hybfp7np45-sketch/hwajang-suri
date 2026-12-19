@@ -486,9 +486,14 @@ exports.resetAssifitPurchaseDevice = onCall({ region: 'asia-northeast3' }, async
   return { ok: true };
 });
 exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, async (request) => {
-  await requirePurchaseAdmin(request);
+  const who = await requirePurchaseAdmin(request);
   const code = normalizePurchaseCode(request.data?.code);
   if (!code) throw new HttpsError('invalid-argument', '구매 코드가 필요합니다.');
+  const db = admin.firestore();
+  const codeRef = db.collection(PURCHASE_COLLECTION).doc(code);
+  const codeSnap = await codeRef.get();
+  if (!codeSnap.exists) throw new HttpsError('not-found', '구매 코드를 찾을 수 없습니다.');
+  const existing = codeSnap.data() || {};
   const recipientName = String(request.data?.recipientName || '').trim().slice(0, 100);
   const memo = String(request.data?.memo || '').trim().slice(0, 500);
   const patch = { recipientName, memo, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
@@ -496,18 +501,103 @@ exports.updateAssifitPurchaseCodeNote = onCall({ region: 'asia-northeast3' }, as
   if (request.data?.customReferralCode !== undefined) {
     const customReferralCode = String(request.data.customReferralCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
     if (customReferralCode) {
-      const owned = await admin.firestore().collection('assifitReferralCodes').doc(customReferralCode).get();
+      const owned = await db.collection('assifitReferralCodes').doc(customReferralCode).get();
       const owner = owned.exists ? (owned.data() || {}).uid : null;
-      const giftSnap = await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).get();
-      const redeemedBy = giftSnap.exists ? (giftSnap.data() || {}).redeemedByUid : null;
+      const redeemedBy = existing.redeemedByUid || null;
       if (owned.exists && owner && redeemedBy && owner !== redeemedBy) {
         throw new HttpsError('already-exists', '이미 다른 계정이 쓰는 초대코드입니다.');
       }
     }
     patch.customReferralCode = customReferralCode || null;
   }
-  await admin.firestore().collection(PURCHASE_COLLECTION).doc(code).update(patch);
-  return { ok: true };
+
+  /* 등급·이용 기간 변경(선택) — 코드 문서와, 이미 이 코드를 등록한 사용자 계정을 함께 맞춘다. */
+  const hasTier = request.data?.tier !== undefined && request.data?.tier !== null && String(request.data.tier).trim() !== '';
+  const hasMonths = request.data?.months !== undefined && request.data?.months !== null && String(request.data.months).trim() !== '';
+  let nextTier = null;
+  let nextMonths = null;
+  if (hasTier || hasMonths) {
+    if (hasTier) {
+      const tierRaw = String(request.data.tier).trim().toLowerCase();
+      if (!TIERS.includes(tierRaw)) throw new HttpsError('invalid-argument', '등급을 베이직·스탠다드·프리미엄·맥스 중에서 골라 주세요.');
+      nextTier = normalizeTier(tierRaw);
+    } else {
+      nextTier = normalizeTier(existing.tier);
+    }
+    if (tierIsMonthly(nextTier)) {
+      let monthsRaw;
+      if (hasMonths) {
+        monthsRaw = String(request.data.months).trim().toLowerCase();
+      } else {
+        const previous = String(existing.months || '').trim().toLowerCase();
+        monthsRaw = (previous === 'lifetime' || PERIOD_MONTHS[previous]) ? previous : '1';
+      }
+      if (monthsRaw !== 'lifetime' && !PERIOD_MONTHS[monthsRaw]) {
+        throw new HttpsError('invalid-argument', '이용 기간을 1개월·3개월·6개월·12개월·평생 중에서 골라 주세요.');
+      }
+      nextMonths = monthsRaw;
+    } else {
+      nextMonths = '';
+    }
+    if (hasTier) patch.tier = nextTier;
+    patch.months = nextMonths;
+  }
+
+  const batch = db.batch();
+  const updatedAccounts = [];
+  if (hasTier || (hasMonths && tierIsMonthly(nextTier))) {
+    const uidSet = new Set();
+    if (existing.redeemedByUid) uidSet.add(String(existing.redeemedByUid));
+    try {
+      const linkedSnaps = await Promise.all([
+        db.collection(BASIC_ENTITLEMENT_COLLECTION).where('giftCode', '==', code).limit(20).get(),
+        db.collection(BASIC_ENTITLEMENT_COLLECTION).where('purchaseCode', '==', code).limit(20).get(),
+      ]);
+      linkedSnaps.forEach(snap => snap.docs.forEach(doc => uidSet.add(doc.id)));
+    } catch (error) {
+      console.error('linked account lookup failed', error);
+    }
+    const linkedUids = [...uidSet].filter(Boolean);
+    if (linkedUids.length) {
+      const entSnaps = await Promise.all(linkedUids.map(uid => db.collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).get()));
+      const monthly = tierIsMonthly(nextTier);
+      const lifetime = !monthly || nextMonths === 'lifetime';
+      const months = monthly && !lifetime ? PERIOD_MONTHS[nextMonths] : null;
+      entSnaps.forEach(snap => {
+        const current = snap.exists ? (snap.data() || {}) : {};
+        const sameTier = snap.exists && entitlementTier(current) === nextTier;
+        const currentStart = entitlementStartMillis(current);
+        const currentExpire = entitlementExpireMillis(current);
+        const started = sameTier && currentStart ? new Date(currentStart) : new Date();
+        const base = sameTier && currentExpire ? Math.max(Date.now(), currentExpire) : Date.now();
+        const expires = lifetime ? null : addMonthsFrom(new Date(base), months || 1);
+        const next = {
+          active: true,
+          uid: snap.id,
+          tier: nextTier,
+          lifetime,
+          startedAt: admin.firestore.Timestamp.fromDate(started),
+          expiresAt: expires ? admin.firestore.Timestamp.fromDate(expires) : null,
+          tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          tierUpdatedBy: who,
+          giftMonths: lifetime ? 'lifetime' : String(months || ''),
+        };
+        if (!snap.exists) {
+          next.source = 'gift';
+          next.giftCode = code;
+        }
+        batch.set(snap.ref, next, { merge: true });
+        updatedAccounts.push(snap.id);
+      });
+      if (existing.redeemedByUid) {
+        patch.redeemedTier = nextTier;
+        patch.redeemedMonths = monthly ? (lifetime ? 'lifetime' : String(months || '')) : '';
+      }
+    }
+  }
+  batch.update(codeRef, patch);
+  await batch.commit();
+  return { ok: true, tier: patch.tier ?? existing.tier ?? null, months: patch.months ?? existing.months ?? null, updatedAccounts };
 });
 exports.deleteAssifitPurchaseCode = onCall({ region: 'asia-northeast3' }, async (request) => {
   await requirePurchaseAdmin(request);

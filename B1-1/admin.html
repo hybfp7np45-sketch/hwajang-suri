@@ -43,6 +43,9 @@ $('isVip').onchange=()=>{$('vipWrap').hidden=!$('isVip').checked;};
 const MONTHLY=['standard','premium','max'];
 const PERIOD_LABEL={'1':'1개월','3':'3개월','6':'6개월','12':'12개월','lifetime':'평생'};
 const TIER_LABEL={basic:'베이직',standard:'스탠다드',premium:'프리미엄',max:'맥스'};
+const TIER_KEYS=['basic','standard','premium','max'],PERIOD_KEYS=['1','3','6','12','lifetime'];
+const tierOptionsHtml=cur=>TIER_KEYS.map(t=>'<option value="'+t+'"'+(t===cur?' selected':'')+'>'+TIER_LABEL[t]+'</option>').join('');
+const periodOptionsHtml=cur=>PERIOD_KEYS.map(m=>'<option value="'+m+'"'+(m===String(cur)?' selected':'')+'>'+PERIOD_LABEL[m]+'</option>').join('');
 $('tier').onchange=()=>{$('periodWrap').hidden=!MONTHLY.includes($('tier').value);};
 
 /* ---------- 구매 코드 ---------- */
@@ -59,7 +62,7 @@ function referralSummaryText(x){
   if(x.customReferralCode)parts.push('초대코드 '+x.customReferralCode);
   return parts.join(' · ');
 }
-async function refresh(){try{const r=await fn().httpsCallable('listAssifitPurchaseCodes')({});const items=r.data.items||[];$('panelMsg').textContent='';$('items').innerHTML=items.map(x=>{const code=esc(x.code);const deviceCount=Number(x.deviceCount??(x.deviceHash?1:0));const maxDevices=Number(x.maxDevices||2);const status=deviceCount?'사용 중':'미사용';const note=esc([x.recipientName,x.memo].filter(Boolean).join(' · '));const meta=[referralSummaryText(x)].filter(Boolean).join('');const tierLabel=TIER_LABEL[x.tier||'basic']||'베이직';const period=MONTHLY.includes(x.tier||'basic')?(' · '+(x.months==='lifetime'?'평생':(x.months||'1')+'개월')):' · 기간 없음';return '<div class="code"><div class="codeMain"><div>'+code+' · '+tierLabel+period+' · '+status+' · 기기 '+deviceCount+'/'+maxDevices+' · 변경 '+(x.changesUsed||0)+'/'+(x.maxDeviceChanges||0)+'</div>'+(meta?'<div class="codeMeta">'+esc(meta)+'</div>':'')+'<div class="codeMeta">비고</div><input class="codeInput" data-note type="text" maxlength="500" placeholder="예: 화장수리 / 홍길동 / 지인 선물" value="'+note+'"><label class="check"><input type="checkbox" data-vip '+(x.isVipReferral?'checked':'')+'> VIP 원장님 (15% 현금 정산)</label><input class="codeInput" data-ref maxlength="12" placeholder="전용 초대코드 (예: SURI)" autocapitalize="characters" value="'+esc(x.customReferralCode||'')+'"></div><div class="codeActions"><button data-save="'+code+'">저장</button><button data-delete="'+code+'" class="danger">삭제</button><button data-reset="'+code+'" class="danger">잠금 초기화</button><button data-add="'+code+'">변경+1</button></div></div>'}).join('')||'<p>생성된 코드가 없습니다.</p>';}catch(e){$('panelMsg').textContent=e.message||'목록을 불러오지 못했습니다.'}}
+async function refresh(){try{const r=await fn().httpsCallable('listAssifitPurchaseCodes')({});const items=r.data.items||[];$('panelMsg').textContent='';$('items').innerHTML=items.map(x=>{const code=esc(x.code);const deviceCount=Number(x.deviceCount??(x.deviceHash?1:0));const maxDevices=Number(x.maxDevices||2);const status=(deviceCount||x.active===false||x.redeemedByUid)?'사용 중':'미사용';const note=esc([x.recipientName,x.memo].filter(Boolean).join(' · '));const meta=[referralSummaryText(x)].filter(Boolean).join('');const curTier=x.tier||'basic';const curMonths=String(x.months||'1');const monthly=MONTHLY.includes(curTier);const tierLabel=TIER_LABEL[curTier]||'베이직';const period=monthly?(' · '+(curMonths==='lifetime'?'평생':curMonths+'개월')):' · 기간 없음';return '<div class="code"><div class="codeMain"><div>'+code+' · '+tierLabel+period+' · '+status+' · 기기 '+deviceCount+'/'+maxDevices+' · 변경 '+(x.changesUsed||0)+'/'+(x.maxDeviceChanges||0)+'</div><div class="row codeMeta"><label>등급<select data-tier>'+tierOptionsHtml(curTier)+'</select></label><label data-months-wrap'+(monthly?'':' hidden')+'>이용 기간<select data-months>'+periodOptionsHtml(curMonths)+'</select></label></div>'+(meta?'<div class="codeMeta">'+esc(meta)+'</div>':'')+'<div class="codeMeta">비고</div><input class="codeInput" data-note type="text" maxlength="500" placeholder="예: 화장수리 / 홍길동 / 지인 선물" value="'+note+'"><label class="check"><input type="checkbox" data-vip '+(x.isVipReferral?'checked':'')+'> VIP 원장님 (15% 현금 정산)</label><input class="codeInput" data-ref maxlength="12" placeholder="전용 초대코드 (예: SURI)" autocapitalize="characters" value="'+esc(x.customReferralCode||'')+'"></div><div class="codeActions"><button data-save="'+code+'">저장</button><button data-delete="'+code+'" class="danger">삭제</button><button data-reset="'+code+'" class="danger">잠금 초기화</button><button data-add="'+code+'">변경+1</button></div></div>'}).join('')||'<p>생성된 코드가 없습니다.</p>';}catch(e){$('panelMsg').textContent=e.message||'목록을 불러오지 못했습니다.'}}
 auth.onAuthStateChanged(u=>{if(!u){show(false);return}if((u.email||'').toLowerCase()!==admin){$('loginMsg').textContent='관리자 계정만 사용할 수 있습니다.';auth.signOut();return}show(true);refresh()});
 $('loginBtn').onclick=async()=>{
   $('loginMsg').textContent='로그인 확인 중…';
@@ -129,6 +132,12 @@ $('settlePayAll').onclick=async()=>{
   catch(e){$('settleMsg').textContent=e.message||'상태를 바꾸지 못했습니다.';}
 };
 
+document.addEventListener('change',e=>{
+  const tierSel=e.target.closest?e.target.closest('[data-tier]'):null;
+  if(!tierSel||!tierSel.closest('.code'))return;
+  const wrap=tierSel.closest('.code').querySelector('[data-months-wrap]');
+  if(wrap)wrap.hidden=!MONTHLY.includes(tierSel.value);
+});
 document.addEventListener('click',async e=>{
   const inq=e.target.dataset.inq;
   if(inq){try{await fn().httpsCallable('updateAssifitInquiryStatus')({id:inq,status:e.target.dataset.to});$('inqMsg').textContent=e.target.dataset.to==='resolved'?'완료로 바꿨습니다.':'새 문의로 되돌렸습니다.';await loadInquiries()}catch(err){$('inqMsg').textContent=err.message||'상태를 바꾸지 못했습니다.'}return}
@@ -149,11 +158,14 @@ document.addEventListener('click',async e=>{
       const note=row.querySelector('[data-note]').value.trim();
       const vipBox=row.querySelector('[data-vip]');
       const refInput=row.querySelector('[data-ref]');
+      const tierSel=row.querySelector('[data-tier]');
+      const monthsSel=row.querySelector('[data-months]');
       const payload={code:save,recipientName:'',memo:note};
       if(vipBox)payload.isVipReferral=vipBox.checked;
       if(refInput)payload.customReferralCode=String(refInput.value||'').trim().toUpperCase();
+      if(tierSel){payload.tier=tierSel.value;payload.months=MONTHLY.includes(tierSel.value)&&monthsSel?monthsSel.value:'';}
       await fn().httpsCallable('updateAssifitPurchaseCodeNote')(payload);
-      $('panelMsg').textContent='저장했습니다.';await refresh();
+      await refresh();$('panelMsg').textContent='저장했습니다.';
     }catch(err){$('panelMsg').textContent=err.message||'저장에 실패했습니다.'}
     return;
   }
