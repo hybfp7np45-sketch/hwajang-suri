@@ -2006,3 +2006,5 @@
   { re: /^예약 (\d+)건 · 시술완료 (\d+)건\d*$/, fn: function (m, l) { return l === 'ja' ? '予約 ' + m[1] + '件・施術完了 ' + m[2] + '件' : (l === 'zh' ? '预约 ' + m[1] + ' 条 · 施术完成 ' + m[2] + ' 条' : m[1] + ' bookings · ' + m[2] + ' completed'); } },
   { re: /^(\d+) · 시술완료 (\d+)회$/, fn: function (m, l) { return l === 'ja' ? m[1] + '・施術完了 ' + m[2] + '回' : (l === 'zh' ? m[1] + ' · 施术完成 ' + m[2] + ' 次' : m[1] + ' · ' + m[2] + ' completed'); } }
 ]);
+
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"[#매장명] 예약 안내 #{이름}님, #{날짜} #{시간} #{시술} 예약이 있습니다. 변경이 필요하시면 매장으로 연락해 주세요.": {"en": "[#{shop}] Booking notice — #{name}, you have an appointment on #{date} #{time} for #{service}. Please contact the studio if you need to change it.", "ja": "[#{店名}] 予約案内 #{名前}様、#{日付} #{時間} #{施術} の予約があります。変更が必要な場合は店舗までご連絡ください。", "zh": "[#{店名}] 预约通知 #{姓名}，您有 #{日期} #{时间} #{施术} 的预约。如需变更请联系店铺。"}});
