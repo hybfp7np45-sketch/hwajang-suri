@@ -10,6 +10,8 @@ const POPBILL_LINK_ID = defineSecret('POPBILL_LINK_ID');
 const POPBILL_SECRET_KEY = defineSecret('POPBILL_SECRET_KEY');
 const POPBILL_CORP_NUM = defineSecret('POPBILL_CORP_NUM');
 const POPBILL_SENDER = defineSecret('POPBILL_SENDER');
+// Secret Manager 값 끝에 줄바꿈·공백이 붙어 있으면 HTTP 헤더에서 ERR_INVALID_CHAR 로 실패하므로 항상 잘라서 쓴다.
+const popbillSecret = (secret) => String(secret.value() || '').trim();
 
 exports.sendAssifitSms = onCall(
   { region: 'asia-northeast3', secrets: [POPBILL_LINK_ID, POPBILL_SECRET_KEY, POPBILL_CORP_NUM, POPBILL_SENDER] },
@@ -27,7 +29,7 @@ exports.sendAssifitSms = onCall(
     }
 
     PopBill.config({
-      LinkID: POPBILL_LINK_ID.value(), SecretKey: POPBILL_SECRET_KEY.value(),
+      LinkID: popbillSecret(POPBILL_LINK_ID), SecretKey: popbillSecret(POPBILL_SECRET_KEY),
       IsTest: true, IPRestrictOnOff: false, UseStaticIP: false, UseLocalTimeYN: true
     });
     const messageService = PopBill.MessageService();
@@ -46,7 +48,7 @@ exports.sendAssifitSms = onCall(
     try {
       const result = await new Promise((resolve, reject) => {
         messageService.sendXMS(
-          POPBILL_CORP_NUM.value(), POPBILL_SENDER.value(), normalized, '', String(subject).slice(0, 32),
+          popbillSecret(POPBILL_CORP_NUM), popbillSecret(POPBILL_SENDER), normalized, '', String(subject).slice(0, 32),
           String(message), reserveDT, false, '화장수리', stableRequestNum, '',
           (receiptNum) => resolve({ receiptNum }), (error) => reject(error)
         );
@@ -74,7 +76,7 @@ const messagingOptions = {
 
 function setupPopbill() {
   PopBill.config({
-    LinkID: POPBILL_LINK_ID.value(), SecretKey: POPBILL_SECRET_KEY.value(),
+    LinkID: popbillSecret(POPBILL_LINK_ID), SecretKey: popbillSecret(POPBILL_SECRET_KEY),
     IsTest: true, IPRestrictOnOff: false, UseStaticIP: false, UseLocalTimeYN: true,
   });
 }
@@ -124,7 +126,7 @@ async function dispatchPopbill(payload, requestNum) {
   if (payload.channel === 'ATA') {
     const service = PopBill.KakaoService();
     return new Promise((resolve, reject) => service.sendATS_one(
-      POPBILL_CORP_NUM.value(), payload.templateCode, POPBILL_SENDER.value(), payload.message,
+      popbillSecret(POPBILL_CORP_NUM), payload.templateCode, popbillSecret(POPBILL_SENDER), payload.message,
       payload.subject, payload.message, payload.fallbackSms ? 'C' : '', payload.reserveDT,
       payload.receiver, payload.receiverName, requestNum, null, '', '',
       (receiptNum) => resolve({ receiptNum }), (error) => reject(error),
@@ -132,7 +134,7 @@ async function dispatchPopbill(payload, requestNum) {
   }
   const service = PopBill.MessageService();
   return new Promise((resolve, reject) => service.sendXMS(
-    POPBILL_CORP_NUM.value(), POPBILL_SENDER.value(), payload.receiver, payload.receiverName,
+    popbillSecret(POPBILL_CORP_NUM), popbillSecret(POPBILL_SENDER), payload.receiver, payload.receiverName,
     payload.subject, payload.message, payload.reserveDT, false, '화장수리', requestNum, '',
     (receiptNum) => resolve({ receiptNum }), (error) => reject(error),
   ));
@@ -142,7 +144,7 @@ async function cancelPopbill(channel, requestNum) {
   setupPopbill();
   const service = channel === 'ATA' ? PopBill.KakaoService() : PopBill.MessageService();
   return new Promise((resolve, reject) => service.cancelReserveRN(
-    POPBILL_CORP_NUM.value(), requestNum, '',
+    popbillSecret(POPBILL_CORP_NUM), requestNum, '',
     (result) => resolve(result || { cancelled: true }), (error) => reject(error),
   ));
 }
