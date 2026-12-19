@@ -248,7 +248,14 @@ const TIER_LABELS = { basic: '베이직', standard: '스탠다드', premium: '�
 const TIER_RANK = { basic: 1, standard: 2, premium: 3, max: 4 };
 const MONTHLY_TIERS = ['standard', 'premium', 'max'];
 const PERIOD_MONTHS = { '1': 1, '3': 3, '6': 6, '12': 12 };
-const DEFAULT_PLAN_PRICES = { standard: 0, premium: 9900, max: 0 };
+const DEFAULT_PLAN_PRICES = { standard: 4900, premium: 9900, max: 19900 };
+/* 지금 판매 중인 월 구독: 스탠다드(월 4,900원)만 오픈. 프리미엄·맥스는 사진 서버 저장 기능 준비 후 오픈 예정. */
+const PLAN_OPEN_FOR_SALE = { standard: true, premium: false, max: false };
+const PLAN_NOTES = {
+  standard: '내 예약·설정 서랍 포함 · 사진은 기기 저장',
+  premium: '사진 서버 저장 10GB · 오픈 예정',
+  max: '사진 서버 저장 30GB · 오픈 예정',
+};
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function normalizeTier(value) {
@@ -828,9 +835,9 @@ const PORTONE_STORE_ID = 'store-74b98e43-a785-49e4-b70d-6942c0a3645f';
 const PORTONE_CHANNEL_KEY = 'channel-key-c960f7f0-d91f-4ef5-860c-8dba89e1f9a3';
 
 const ASSIFIT_PRICE_LIST = 250000;        // 정가
-const ASSIFIT_PRICE_OPEN = 212500;        // 오픈 15% 할인가(기본 판매가)
-const ASSIFIT_REFERRAL_DISCOUNT = 21250;  // 초대코드 추가 10% (212,500 × 10%)
-const ASSIFIT_PRICE_REFERRAL = 191250;    // 초대코드 적용가
+const ASSIFIT_PRICE_OPEN = 110000;        // 오픈 1개월 한정 특가(정가 대비 56% 할인, 기본 판매가)
+const ASSIFIT_REFERRAL_DISCOUNT = 11000;  // 초대코드 추가 10% (110,000 × 10%)
+const ASSIFIT_PRICE_REFERRAL = 99000;     // 초대코드 적용가
 const ASSIFIT_VIP_RATE = 0.15;            // VIP 원장님 현금 커미션
 const ASSIFIT_STANDARD_RATE = 0.05;       // 일반 구매자 적립금
 const ASSIFIT_SETTLE_DELAY_MS = 7 * 24 * 60 * 60 * 1000; // 미사용 7일 대기
@@ -1421,29 +1428,37 @@ exports.markAssifitReferralPaid = onCall({ region: 'asia-northeast3' }, async re
  * ------------------------------------------------------------------ */
 async function readPlanPrices() {
   const prices = { ...DEFAULT_PLAN_PRICES };
+  const extras = {};
   try {
     const snap = await admin.firestore().collection(PLAN_COLLECTION).get();
     snap.forEach(doc => {
       const tier = normalizeTier(doc.id);
       if (!tierIsMonthly(tier)) return;
       const data = doc.data() || {};
+      extras[tier] = data;
       const price = Number(data.price);
       if (Number.isFinite(price) && price >= 0) prices[tier] = price;
     });
   } catch (error) {
     console.error('plan price read failed', error);
   }
-  return prices;
+  return { prices, extras };
 }
 
 exports.getAssifitPlans = onCall({ region: 'asia-northeast3' }, async () => {
-  const prices = await readPlanPrices();
-  const plans = ['standard', 'premium', 'max'].map(tier => ({
-    tier,
-    label: TIER_LABELS[tier],
-    price: prices[tier],
-    available: Number(prices[tier]) > 0,
-  }));
+  const { prices, extras } = await readPlanPrices();
+  const plans = ['standard', 'premium', 'max'].map(tier => {
+    const openForSale = PLAN_OPEN_FOR_SALE[tier] === true;
+    const price = Number(prices[tier] || 0);
+    return {
+      tier,
+      label: TIER_LABELS[tier],
+      price,
+      available: openForSale && price > 0,
+      comingSoon: !openForSale,
+      note: PLAN_NOTES[tier] || String((extras[tier] || {}).storageLimitLabel || ''),
+    };
+  });
   return { ok: true, plans, currency: 'KRW', months: 1 };
 });
 
@@ -1612,7 +1627,10 @@ exports.prepareAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets:
   const uid = requireBasicAccount(request);
   const tier = normalizeTier(request.data?.tier);
   if (!tierIsMonthly(tier)) throw new HttpsError('invalid-argument', '월 구독 등급을 골라 주세요.');
-  const prices = await readPlanPrices();
+  if (PLAN_OPEN_FOR_SALE[tier] !== true) {
+    throw new HttpsError('failed-precondition', TIER_LABELS[tier] + ' 월 구독은 오픈 예정입니다. 지금은 스탠다드 월 구독을 이용해 주세요.');
+  }
+  const { prices } = await readPlanPrices();
   const amount = Number(prices[tier] || 0);
   if (!amount) throw new HttpsError('failed-precondition', TIER_LABELS[tier] + ' 월 구독 가격이 아직 정해지지 않았습니다. 문의해 주세요.');
   const mine = await readBasicEntitlement(uid);

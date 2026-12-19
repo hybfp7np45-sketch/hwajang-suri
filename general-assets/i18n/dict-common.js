@@ -20,7 +20,7 @@
   '다른 계정으로 로그인': { en: 'Use another account', ja: '別のアカウントでログイン', zh: '使用其他账号登录' },
   '베이직 이용권이 아직 없습니다.': { en: 'You do not have a Basic license yet.', ja: 'ベーシック利用権がまだありません。', zh: '还没有基础版使用券。' },
   '어시핏 베이직 이용권': { en: 'ASSIFIT Basic license', ja: 'ASSIFIT ベーシック利用権', zh: 'ASSIFIT 基础版使用券' },
-  '오픈 15% 할인': { en: '15% launch discount', ja: 'オープン15%OFF', zh: '开业 15% 优惠' },
+  '오픈 1개월 한정 56% 할인': { en: '56% off — first month only', ja: 'オープン1か月限定 56%OFF', zh: '开业1个月限时 56% 优惠' },
   '적용': { en: 'Apply', ja: '適用', zh: '应用' },
   '등록': { en: 'Register', ja: '登録', zh: '登记' },
   '결제가 끝나면 바로 이용권이 켜지고, 같은 계정으로 2대까지 쓸 수 있어요.': {
@@ -103,8 +103,8 @@
   '초대코드를 발급했어요.': { en: 'Your invite code is ready.', ja: '招待コードを発行しました。', zh: '已生成邀请码。' },
   '초대코드를 발급하지 못했습니다.': { en: 'Could not issue an invite code.', ja: '招待コードを発行できませんでした。', zh: '无法生成邀请码。' },
   '초대하시는 분께 내 추천코드를 알려 주세요.': { en: 'Share your invite code with the person you invite.', ja: '招待する方にご自身の招待コードをお伝えください。', zh: '请把您的推荐码告诉受邀人。' },
-  '초대받으시는 분도 10% 추가 할인(21,250원)되고,': { en: 'They get an extra 10% off (KRW 21,250), and', ja: '招待された方も10%追加割引（21,250ウォン）になり、', zh: '受邀人也可再享10%优惠（21,250韩元），' },
-  '원장님은 5% 적립되어 월 구독료로 사용하실 수 있습니다.': { en: 'you earn 5% credit that you can use for your monthly subscription.', ja: '院長には5%が積立され、月額購読料にご利用いただけます。', zh: '院长可获得5%积分，可用于月订阅费。' },
+  '초대받으시는 분은 오픈 특가에서 10% 추가 할인(11,000원)되어 99,000원에 구매하며,': { en: 'They get an extra 10% off the launch price (KRW 11,000), paying KRW 99,000, and', ja: '招待された方はオープン特価から10%追加割引（11,000ウォン）となり99,000ウォンで購入でき、', zh: '受邀人可在开业特价基础上再享10%优惠（11,000韩元），以99,000韩元购买，' },
+  '원장님은 결제 금액의 5%가 적립되어 월 구독료로 사용하실 수 있습니다. (오픈 1개월 특가 기간에도 적용 · 99,000원 결제 시 4,950원 적립)': { en: 'you earn 5% of the payment as credit for your monthly subscription. (Also during the 1-month launch offer — KRW 4,950 credit on a KRW 99,000 purchase)', ja: '院長には決済金額の5%が積立され、月額購読料にご利用いただけます。（オープン1か月限定特価期間中も適用・99,000ウォン決済時に4,950ウォン積立）', zh: '院长可获得结算金额的5%积分，用于月订阅费。（开业1个月限时特价期间同样适用 · 支付99,000韩元时积存4,950韩元）' },
   '원장님께는 결제 금액의 15%가 현금으로 정산됩니다.': { en: 'you receive 15% of the payment as a cash payout.', ja: '院長には決済金額の15%が現金で精算されます。', zh: '院长可获得结算金额15%的现金。' },
   '복사': { en: 'Copy', ja: 'コピー', zh: '复制' },
   '복사됨': { en: 'Copied', ja: 'コピー済み', zh: '已复制' },
@@ -123,6 +123,19 @@
   '계좌를 저장하지 못했습니다.': { en: 'Could not save the account.', ja: '口座を保存できませんでした。', zh: '账户保存失败。' },
   '초대 내역': { en: 'Invitation history', ja: '招待履歴', zh: '邀请记录' },
   '아직 초대한 원장님이 없습니다.': { en: 'No one has been invited yet.', ja: 'まだ招待した院長はいません。', zh: '还没有邀请记录。' },
+
+  /* 월 구독 이용권 시트 */
+  '월 구독 이용권': { en: 'Monthly plans', ja: '月額プラン', zh: '月订阅方案' },
+  '현재 등급': { en: 'Current plan', ja: '現在のプラン', zh: '当前方案' },
+  '낮은 등급': { en: 'Lower tier', ja: '下位プラン', zh: '较低方案' },
+  '올리기': { en: 'Upgrade', ja: 'アップグレード', zh: '升级' },
+  '다시 시작': { en: 'Restart', ja: '再開', zh: '重新开始' },
+  '준비 중': { en: 'Coming soon', ja: '準備中', zh: '准备中' },
+  '오픈 예정': { en: 'Coming soon', ja: '公開予定', zh: '即将开放' },
+  '가격 준비 중': { en: 'Price coming soon', ja: '価格準備中', zh: '价格待定' },
+  '내 예약·설정 서랍 포함 · 사진은 기기 저장': { en: 'Includes My bookings and the settings drawer · photos stay on this device', ja: '「予約」・設定ドロワー付き・写真は端末に保存', zh: '含“我的预约”与设置抽屉 · 照片仅保存在本设备' },
+  '사진 서버 저장 10GB · 오픈 예정': { en: '10GB cloud photo storage · coming soon', ja: '写真サーバー保存 10GB・公開予定', zh: '云端照片存储 10GB · 即将开放' },
+  '사진 서버 저장 30GB · 오픈 예정': { en: '30GB cloud photo storage · coming soon', ja: '写真サーバー保存 30GB・公開予定', zh: '云端照片存储 30GB · 即将开放' },
 
   /* 화면 공통 버튼 (홈·눈썹·입술 공통) */
   '홈으로 돌아가기': { en: 'Back to home', ja: 'ホームに戻る', zh: '返回首页' },
@@ -227,6 +240,8 @@
 /* 숫자·조합 문구는 규칙으로 처리 */
 (window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
   { re: /^([\d,]+)원$/, fn: function (m, l) { return m[1] + (l === 'ja' ? 'ウォン' : (l === 'zh' ? ' 韩元' : ' KRW')); } },
+  { re: /^([\d,]+)원 \/ 월$/, fn: function (m, l) { return m[1] + (l === 'ja' ? 'ウォン / 月' : (l === 'zh' ? ' 韩元 / 月' : ' KRW / mo')); } },
+  { re: /^([\d,]+)원 \/ 월 · 오픈 예정$/, fn: function (m, l) { return m[1] + (l === 'ja' ? 'ウォン / 月・公開予定' : (l === 'zh' ? ' 韩元 / 月 · 即将开放' : ' KRW / mo · coming soon')); } },
   { re: /^([\d,]+)원 할인$/, fn: function (m, l) { return l === 'ja' ? m[1] + 'ウォン割引' : l === 'zh' ? '优惠 ' + m[1] + ' 韩元' : m[1] + ' KRW off'; } },
   { re: /^결제하기 \(([\d,]+)원\)$/, fn: function (m, l) { return l === 'ja' ? '決済する（' + m[1] + 'ウォン）' : l === 'zh' ? '支付（' + m[1] + ' 韩元）' : 'Pay (' + m[1] + ' KRW)'; } },
   { re: /^(\d+)개 문서$/, fn: function (m, l) { return l === 'ja' ? m[1] + '件の書類' : l === 'zh' ? m[1] + ' 份文件' : m[1] + (m[1] === '1' ? ' document' : ' documents'); } },
