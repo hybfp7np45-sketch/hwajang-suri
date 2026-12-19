@@ -1948,10 +1948,18 @@
 (window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
   { re: /^레이어 (\d+) · (.+)$/, fn: function (m, l) {
       if (m[2] === '기존 눈썹 (상단 화살표로 이동)') return null;
-      var inner = (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(m[2]) : m[2];
-      if (l === 'ja') return 'レイヤー ' + m[1] + ' · ' + inner;
-      if (l === 'zh') return '图层 ' + m[1] + ' · ' + inner;
-      return 'Layer ' + m[1] + ' · ' + inner;
+      var T = function (x) { return (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(x) : x; };
+      var out = m[2].split(' · ').map(function (x) {
+        var tx = T(x); if (tx !== x) return tx;
+        var mm = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(x);
+        if (mm) { var a = mm[1].trim(), b = mm[2].trim();
+          if (/[\uac00-\ud7a3]/.test(a) && !/[\uac00-\ud7a3]/.test(b)) return b;
+          if (!/[\uac00-\ud7a3]/.test(a) && /[\uac00-\ud7a3]/.test(b)) return a; }
+        return x;
+      }).join(' · ');
+      if (l === 'ja') return 'レイヤー ' + m[1] + ' · ' + out;
+      if (l === 'zh') return '图层 ' + m[1] + ' · ' + out;
+      return 'Layer ' + m[1] + ' · ' + out;
     } },
   { re: /^(앞머리 가운데|앞머리 끝|앞머리 위|앞머리 아래|앞머리|산 위|산 아래|꼬리 위|꼬리 아래|꼬리|상단|아래) 조절$/, fn: function (m, l) {
       var base = (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(m[1]) : m[1];
