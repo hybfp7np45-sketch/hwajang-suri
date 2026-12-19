@@ -37,7 +37,7 @@ function syncConsultButton(){
 }
 btn.style.cssText='position:static;z-index:auto;flex:0 0 auto;margin-left:auto;border:0;background:'+saveTone.bg+';color:'+saveTone.fg+';border-radius:'+saveTone.radius+';height:'+saveTone.h+';min-height:'+saveTone.h+';padding:0 12px;box-sizing:border-box;font-size:11px;font-weight:700;line-height:1;white-space:nowrap;margin:0 0 0 auto;cursor:pointer;touch-action:manipulation;box-shadow:'+saveTone.shadow;
 syncConsultButton();
-btn.onclick=()=>{if(!readyToMove){save();readyToMove=true;syncConsultButton();}else{location.href='/hwajang-suri/H3/chart.html';}};
+btn.onclick=()=>{if(!readyToMove){save();readyToMove=true;syncConsultButton();}else{location.href='/hwajang-suri/H3/chart.html?type='+kind;}};
 if(header&&saveButton){saveButton.style.marginLeft='0';header.insertBefore(btn,saveButton)}else document.body.append(btn);
 window.assifitConsultHistory={record,save,summary};
 })();
