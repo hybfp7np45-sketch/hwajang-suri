@@ -73,7 +73,7 @@
   '입술 상담차트': { en: 'Lip consultation chart', ja: 'リップカウンセリングチャート', zh: '唇部咨询图表' },
   '아이라인 상담차트': { en: 'Eyeliner consultation chart', ja: 'アイラインカウンセリングチャート', zh: '眼线咨询图表' },
   '해외 동의서 · 기록지 (US · JP · CN)': { en: 'Global consent & chart (US · JP · CN)', ja: '海外同意書・記録書（US・JP・CN）', zh: '海外同意书·记录表（US · JP · CN）' },
-  '주(州)법 · 医師法 · 医疗美容': { en: 'State law · 医師法 · medical aesthetics', ja: '州法・医師法・医療美容', zh: '州法·医师法·医疗美容' }
+  '주(州)법 · 医師法 · 医疗美容': { en: 'State law · Medical practice act · medical aesthetics', ja: '州法・医師法・医療美容', zh: '州法·医师法·医疗美容' }
 });
 
 /* 홈 예약 요약의 날짜 조합 문구 */
@@ -98,3 +98,6 @@
       return 'No reservations for ' + inner + '.';
     } }
 ]);
+
+/* H3·H8 구 홈 화면 보강 */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"화장수리 홈": {"en": "Hwajang Suri home", "ja": "ファジャンスリ ホーム", "zh": "花水里首页"}, "어시핏 · H8 홈": {"en": "ASSIFIT · H8 Home", "ja": "ASSIFIT・H8 ホーム", "zh": "ASSIFIT · H8 首页"}, "가장 어울리는": {"en": "Meet the", "ja": "あなたに一番似合う", "zh": "最适合您的"}, "디자인과 컬러": {"en": "design and color", "ja": "デザインとカラー", "zh": "设计与颜色"}, "를": {"en": "that suit you best,", "ja": "を", "zh": "请"}, "미리 만나보세요.": {"en": "preview before your visit.", "ja": "事前に体験してみてください。", "zh": "提前预览。"}, "간단한 시뮬레이션으로": {"en": "With a simple simulation", "ja": "簡単なシミュレーションで", "zh": "通过简单的模拟"}, "더 특별한 나를 경험하세요.": {"en": "experience a more special you.", "ja": "もっと特別な自分を体験してください。", "zh": "体验更特别的自己。"}, "미리 보기": {"en": "Preview", "ja": "プレビュー", "zh": "预览"}, "동의서 · 상담차트": {"en": "Consent & consultation charts", "ja": "同意書・カウンセリングチャート", "zh": "同意书·咨询图表"}});

@@ -131,11 +131,9 @@
     while (child) {
       var next = child.nextSibling;
       if (child.nodeType === 3) handleText(child);
-      else if (child.nodeType === 1) {
-        if (!SKIP_TAGS[child.tagName] && !(child.hasAttribute && child.hasAttribute('data-i18n-skip'))) {
-          handleAttrs(child);
-          if (child.firstChild) walkChildren(child);
-        }
+      else if (child.nodeType === 1 && child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE' && child.tagName !== 'NOSCRIPT' && !(child.hasAttribute && child.hasAttribute('data-i18n-skip'))) {
+        handleAttrs(child);
+        if (!SKIP_TAGS[child.tagName] && child.firstChild) walkChildren(child);
       }
       child = next;
     }
@@ -145,9 +143,9 @@
     while (child) {
       var next = child.nextSibling;
       if (child.nodeType === 3) handleText(child);
-      else if (child.nodeType === 1 && !SKIP_TAGS[child.tagName] && !(child.hasAttribute && child.hasAttribute('data-i18n-skip'))) {
+      else if (child.nodeType === 1 && child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE' && child.tagName !== 'NOSCRIPT' && !(child.hasAttribute && child.hasAttribute('data-i18n-skip'))) {
         handleAttrs(child);
-        if (child.firstChild) walkChildren(child);
+        if (!SKIP_TAGS[child.tagName] && child.firstChild) walkChildren(child);
       }
       child = next;
     }

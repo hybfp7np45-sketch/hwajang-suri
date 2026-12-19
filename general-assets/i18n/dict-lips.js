@@ -343,3 +343,17 @@
   '되돌리기': { en: 'Undo', ja: '元に戻す', zh: '撤销' },
   '확대·이동을 처음 상태로': { en: 'Reset zoom and pan', ja: '拡大・移動を初期状態に', zh: '重置缩放和移动' }
 });
+
+/* ── 2026-12-20 전수 점검: 색상명(한글 병기) · 내 컬러 · 상태 안내 규칙 ── */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '내 컬러': { en: 'My color', ja: 'マイカラー', zh: '我的颜色' }
+});
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^([A-Za-z0-9][^\n()]*?)\s*\(([가-힣][^)]*)\)$/, fn: function (m, l) { return m[1].trim(); } },
+  { re: /^내 컬러 (\d+)$/, fn: function (m, l) { return l === 'ja' ? 'マイカラー ' + m[1] : (l === 'zh' ? '我的颜色 ' + m[1] : 'My color ' + m[1]); } },
+  { re: /^‘(.+)’ 조색을 내 팔레트에 저장했어요\. 팔레트에서 누르면 바로 적용되고, 배합은 색상 칸 아래에 표시돼요\.$/, fn: function (m, l) {
+      if (l === 'ja') return '「' + m[1] + '」の調色をマイパレットに保存しました。パレットで押すとすぐ適用され、配合は色の下に表示されます。';
+      if (l === 'zh') return '“' + m[1] + '”调色已保存到我的调色板。在调色板点击即可应用，配方显示在颜色下方。';
+      return '‘' + m[1] + '’ mix saved to my palette. Tap it in the palette to apply it, and the formula shows under the color.';
+    } }
+]);

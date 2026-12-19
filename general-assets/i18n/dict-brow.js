@@ -122,3 +122,30 @@
   '닫기': { en: 'Close', ja: '閉じる', zh: '关闭' },
   '알 수 없음': { en: 'Unknown', ja: '不明', zh: '未知' }
 });
+
+/* ── 2026-12-20 전수 점검: 모양·기법 조합 · 레이어 · 팔레트 이름 규칙 ── */
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^(기본형|일자형|세미아치|아치형|각진아치|결눈썹|화장눈썹|남자 결눈썹|남자 화장눈썹) · (.+)$/, fn: function (m, l) {
+      var shape = {
+        en: { '기본형': 'Basic', '일자형': 'Straight', '세미아치': 'Semi-arch', '아치형': 'Arch', '각진아치': 'Angular arch', '결눈썹': 'Strand brow', '화장눈썹': 'Makeup brow', '남자 결눈썹': "Men's strand brow", '남자 화장눈썹': "Men's makeup brow" },
+        ja: { '기본형': 'ベーシック', '일자형': 'ストレート', '세미아치': 'セミアーチ', '아치형': 'アーチ', '각진아치': '角ばったアーチ', '결눈썹': '毛流れ眉', '화장눈썹': 'メイク眉', '남자 결눈썹': '男性の毛流れ眉', '남자 화장눈썹': '男性のメイク眉' },
+        zh: { '기본형': '标准型', '일자형': '一字型', '세미아치': '小弧形', '아치형': '弧形', '각진아치': '折角弧', '결눈썹': '毛流眉', '화장눈썹': '妆感眉', '남자 결눈썹': '男士毛流眉', '남자 화장눈썹': '男士妆感眉' }
+      };
+      var tx = window.assifitI18n && window.assifitI18n.t ? window.assifitI18n.t(m[2]) : m[2];
+      var sh = (shape[l] || shape.en)[m[1]] || m[1];
+      return sh + ' · ' + tx;
+    } },
+  { re: /^레이어 (\d+) · 기존 눈썹 \(상단 화살표로 이동\)$/, fn: function (m, l) {
+      if (l === 'ja') return 'レイヤー ' + m[1] + ' · 既存の眉（上の矢印で移動）';
+      if (l === 'zh') return '图层 ' + m[1] + ' · 原有眉毛（用上方箭头移动）';
+      return 'Layer ' + m[1] + ' · Existing brow (move with arrows above)';
+    } },
+  { re: /^선을 (왼쪽|오른쪽|위|아래)(?:으로|로) 조금 옮기기$/, fn: function (m, l) {
+      var dir = { '왼쪽': ['left', '左', '左'], '오른쪽': ['right', '右', '右'], '위': ['up', '上', '上'], '아래': ['down', '下', '下'] }[m[1]];
+      if (l === 'ja') return '線を' + dir[1] + 'へ少し動かす';
+      if (l === 'zh') return '将参考线向' + dir[2] + '微移';
+      return 'Move line ' + dir[0] + ' a little';
+    } },
+  { re: /^내 색 (\d+)$/, fn: function (m, l) { return l === 'ja' ? 'マイカラー ' + m[1] : (l === 'zh' ? '我的颜色 ' + m[1] : 'My color ' + m[1]); } },
+  { re: /^내 색 (\d+) 이름$/, fn: function (m, l) { return l === 'ja' ? 'マイカラー ' + m[1] + ' 名前' : (l === 'zh' ? '我的颜色 ' + m[1] + ' 名称' : 'My color ' + m[1] + ' name'); } }
+]);
