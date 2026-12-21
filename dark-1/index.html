@@ -1887,4 +1887,60 @@ html[data-bk-theme="dark"] .ata-check input{accent-color:#E57B9F!important}
   setInterval(render,60000);
 })();
 </script>
+<script id="asfBrandReload">
+/* 상단 브랜드 글씨(assifit/ASSIFIT)·내 예약 상단 '화장수리 내예약'을 누르면 페이지를 새로고침합니다. */
+(function(){
+  'use strict';
+  var TITLE='새로고침';
+  var SEL='main.app > header > span:first-child, .booking-top > strong';
+  var STYLE_ID='asfBrandReloadStyle';
+  function addStyle(){
+    if(document.getElementById(STYLE_ID)) return;
+    var st=document.createElement('style');
+    st.id=STYLE_ID;
+    st.textContent=SEL+'{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+  function reload(){
+    try{ window.location.reload(); }
+    catch(e){ try{ window.location.href=window.location.href; }catch(_){} }
+  }
+  function decorate(el){
+    if(!el||el.getAttribute('data-asf-reload')==='1') return;
+    el.setAttribute('data-asf-reload','1');
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('title',TITLE);
+    el.setAttribute('aria-label',TITLE);
+  }
+  function scan(){
+    addStyle();
+    var list=document.querySelectorAll(SEL);
+    for(var i=0;i<list.length;i++) decorate(list[i]);
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    if(!el||!el.closest) return;
+    if(el.closest('button,a,input,select,textarea')) return;
+    var t=el.closest(SEL);
+    if(!t) return;
+    e.preventDefault();
+    reload();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar') return;
+    var el=e.target;
+    if(!el||!el.closest) return;
+    var t=el.closest(SEL);
+    if(!t) return;
+    e.preventDefault();
+    reload();
+  });
+  scan();
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',scan);
+  try{
+    new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
+})();
+</script>
 </body></html>

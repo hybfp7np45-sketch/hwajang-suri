@@ -1256,4 +1256,60 @@ window.addEventListener('focus',renderHomeReservation);
 <input id="asfPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" minlength="6" required>
 <p id="asfAuthMsg"></p><div class="row"><button type="submit">로그인</button><button type="button" class="secondary" id="asfJoin">처음 등록</button></div>
 </form></div><button id="asfCloud" type="button">로그인</button>
-<script src="/hwajang-suri/H8/server-sync-v2.js?v=server7"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-home.js?v=lang10"></script><script src="/hwajang-suri/general-assets/i18n/dict-booking.js?v=4"></script></body></html>
+<script src="/hwajang-suri/H8/server-sync-v2.js?v=server7"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-home.js?v=lang10"></script><script src="/hwajang-suri/general-assets/i18n/dict-booking.js?v=4"></script><script id="asfBrandReload">
+/* 상단 브랜드 글씨(assifit/ASSIFIT)·내 예약 상단 '화장수리 내예약'을 누르면 페이지를 새로고침합니다. */
+(function(){
+  'use strict';
+  var TITLE='새로고침';
+  var SEL='main.app > header > span:first-child, .booking-top > strong';
+  var STYLE_ID='asfBrandReloadStyle';
+  function addStyle(){
+    if(document.getElementById(STYLE_ID)) return;
+    var st=document.createElement('style');
+    st.id=STYLE_ID;
+    st.textContent=SEL+'{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+  function reload(){
+    try{ window.location.reload(); }
+    catch(e){ try{ window.location.href=window.location.href; }catch(_){} }
+  }
+  function decorate(el){
+    if(!el||el.getAttribute('data-asf-reload')==='1') return;
+    el.setAttribute('data-asf-reload','1');
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('title',TITLE);
+    el.setAttribute('aria-label',TITLE);
+  }
+  function scan(){
+    addStyle();
+    var list=document.querySelectorAll(SEL);
+    for(var i=0;i<list.length;i++) decorate(list[i]);
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    if(!el||!el.closest) return;
+    if(el.closest('button,a,input,select,textarea')) return;
+    var t=el.closest(SEL);
+    if(!t) return;
+    e.preventDefault();
+    reload();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar') return;
+    var el=e.target;
+    if(!el||!el.closest) return;
+    var t=el.closest(SEL);
+    if(!t) return;
+    e.preventDefault();
+    reload();
+  });
+  scan();
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',scan);
+  try{
+    new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
+})();
+</script>
+</body></html>
