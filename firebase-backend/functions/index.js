@@ -2,7 +2,6 @@ const crypto = require('crypto');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
-const PopBill = require('popbill');
 
 admin.initializeApp();
 
@@ -10,11 +9,16 @@ const POPBILL_LINK_ID = defineSecret('POPBILL_LINK_ID');
 const POPBILL_SECRET_KEY = defineSecret('POPBILL_SECRET_KEY');
 const POPBILL_CORP_NUM = defineSecret('POPBILL_CORP_NUM');
 const POPBILL_SENDER = defineSecret('POPBILL_SENDER');
+// 팝빌 중계 프록시(iwinv 국내 고정 IP 서버). 팝빌이 해외로 판정하는 Cloud Functions 공유 IP 대신
+// 국내 IP(49.247.133.117)에서 팝빌 API를 호출하도록 경로를 바꾼다.
+const RELAY_BASE_URL = defineSecret('RELAY_BASE_URL');
+const RELAY_AUTH_TOKEN = defineSecret('RELAY_AUTH_TOKEN');
+const POPBILL_SECRETS = [POPBILL_LINK_ID, POPBILL_SECRET_KEY, POPBILL_CORP_NUM, POPBILL_SENDER, RELAY_BASE_URL, RELAY_AUTH_TOKEN];
 // Secret Manager 값 끝에 줄바꿈·공백이 붙어 있으면 HTTP 헤더에서 ERR_INVALID_CHAR 로 실패하므로 항상 잘라서 쓴다.
 const popbillSecret = (secret) => String(secret.value() || '').trim();
 
 exports.sendAssifitSms = onCall(
-  { region: 'asia-northeast3', secrets: [POPBILL_LINK_ID, POPBILL_SECRET_KEY, POPBILL_CORP_NUM, POPBILL_SENDER] },
+  { region: 'asia-northeast3', secrets: POPBILL_SECRETS },
   async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
     const { receiver, message, reserveAt, subject = '화장수리 안내', requestNum } = request.data || {};
@@ -28,11 +32,6 @@ exports.sendAssifitSms = onCall(
       throw new HttpsError('invalid-argument', '요청번호 형식이 올바르지 않습니다.');
     }
 
-    PopBill.config({
-      LinkID: popbillSecret(POPBILL_LINK_ID), SecretKey: popbillSecret(POPBILL_SECRET_KEY),
-      IsTest: true, IPRestrictOnOff: false, UseStaticIP: false, UseLocalTimeYN: true
-    });
-    const messageService = PopBill.MessageService();
     const normalized = String(receiver).replace(/-/g, '');
     let reserveDT = '';
     if (reserveAt) {
@@ -46,13 +45,10 @@ exports.sendAssifitSms = onCall(
     }
     const stableRequestNum = requestNum ? String(requestNum) : `assifit_${request.auth.uid.slice(0, 8)}_${Date.now()}`;
     try {
-      const result = await new Promise((resolve, reject) => {
-        messageService.sendXMS(
-          popbillSecret(POPBILL_CORP_NUM), popbillSecret(POPBILL_SENDER), normalized, '', String(subject).slice(0, 32),
-          String(message), reserveDT, false, '화장수리', stableRequestNum, '',
-          (receiptNum) => resolve({ receiptNum }), (error) => reject(error)
-        );
-      });
+      const result = await dispatchPopbill({
+        channel: 'LMS', receiver: normalized, receiverName: '', subject: String(subject).slice(0, 32),
+        message: String(message), templateCode: '', fallbackSms: false, reserveDT,
+      }, stableRequestNum);
       await admin.firestore().collection('messageLogs').doc(stableRequestNum).set({
         uid: request.auth.uid, type: 'xms', receiver: normalized, reserveDT: reserveDT || null,
         status: 'accepted', result, createdAt: admin.firestore.FieldValue.serverTimestamp()
@@ -71,14 +67,40 @@ exports.sendAssifitSms = onCall(
 
 const messagingOptions = {
   region: 'asia-northeast3',
-  secrets: [POPBILL_LINK_ID, POPBILL_SECRET_KEY, POPBILL_CORP_NUM, POPBILL_SENDER],
+  secrets: POPBILL_SECRETS,
 };
 
-function setupPopbill() {
-  PopBill.config({
-    LinkID: popbillSecret(POPBILL_LINK_ID), SecretKey: popbillSecret(POPBILL_SECRET_KEY),
-    IsTest: true, IPRestrictOnOff: false, UseStaticIP: false, UseLocalTimeYN: true,
-  });
+// 국내 고정 IP 중계 프록시(iwinv) 호출. 팝빌 자격증명은 요청 본문에 담아 TLS로만 전달하며
+// 중계 서버는 받은 값으로 그 요청만 처리하고 저장하지 않는다.
+async function callRelay(path, body) {
+  const base = popbillSecret(RELAY_BASE_URL).replace(/\/+$/, '');
+  if (!base) throw Object.assign(new Error('팝빌 중계 서버 주소가 설정되지 않았습니다.'), { code: 'RELAY_NOT_CONFIGURED' });
+  let response;
+  try {
+    response = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-relay-token': popbillSecret(RELAY_AUTH_TOKEN) },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    throw Object.assign(new Error('팝빌 중계 서버에 연결하지 못했습니다.'), { code: 'RELAY_NETWORK_ERROR' });
+  }
+  let data = null;
+  try { data = await response.json(); } catch (error) { data = null; }
+  if (!response.ok || !data || data.ok !== true) {
+    const error = new Error((data && data.error && data.error.message) || `팝빌 중계 서버 오류 (HTTP ${response.status})`);
+    error.code = (data && data.error && data.error.code) || `RELAY_HTTP_${response.status}`;
+    throw error;
+  }
+  return data.result;
+}
+
+function relayCredentials() {
+  return {
+    linkId: popbillSecret(POPBILL_LINK_ID), secretKey: popbillSecret(POPBILL_SECRET_KEY), isTest: true,
+    corpNum: popbillSecret(POPBILL_CORP_NUM), sender: popbillSecret(POPBILL_SENDER),
+  };
 }
 
 function cleanPhone(value) {
@@ -122,31 +144,21 @@ function normalizePayload(data = {}) {
 }
 
 async function dispatchPopbill(payload, requestNum) {
-  setupPopbill();
-  if (payload.channel === 'ATA') {
-    const service = PopBill.KakaoService();
-    return new Promise((resolve, reject) => service.sendATS_one(
-      popbillSecret(POPBILL_CORP_NUM), payload.templateCode, popbillSecret(POPBILL_SENDER), payload.message,
-      payload.subject, payload.message, payload.fallbackSms ? 'C' : '', payload.reserveDT,
-      payload.receiver, payload.receiverName, requestNum, null, '', '',
-      (receiptNum) => resolve({ receiptNum }), (error) => reject(error),
-    ));
-  }
-  const service = PopBill.MessageService();
-  return new Promise((resolve, reject) => service.sendXMS(
-    popbillSecret(POPBILL_CORP_NUM), popbillSecret(POPBILL_SENDER), payload.receiver, payload.receiverName,
-    payload.subject, payload.message, payload.reserveDT, false, '화장수리', requestNum, '',
-    (receiptNum) => resolve({ receiptNum }), (error) => reject(error),
-  ));
+  // 문자(SMS/LMS)·알림톡(ATA) 모두 iwinv 국내 고정 IP 중계 서버를 거쳐 팝빌로 접수한다.
+  return callRelay('/v1/send', {
+    ...relayCredentials(),
+    channel: payload.channel, receiver: payload.receiver, receiverName: payload.receiverName,
+    subject: payload.subject, message: payload.message, templateCode: payload.templateCode,
+    fallbackSms: payload.fallbackSms !== false, reserveDT: payload.reserveDT || '',
+    requestNum, senderName: '화장수리',
+  });
 }
 
 async function cancelPopbill(channel, requestNum) {
-  setupPopbill();
-  const service = channel === 'ATA' ? PopBill.KakaoService() : PopBill.MessageService();
-  return new Promise((resolve, reject) => service.cancelReserveRN(
-    popbillSecret(POPBILL_CORP_NUM), requestNum, '',
-    (result) => resolve(result || { cancelled: true }), (error) => reject(error),
-  ));
+  return callRelay('/v1/cancel', {
+    ...relayCredentials(),
+    channel, requestNum,
+  });
 }
 
 async function saveMessageLog(requestNum, values) {
