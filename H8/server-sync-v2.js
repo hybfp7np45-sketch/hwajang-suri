@@ -16,6 +16,11 @@
  *    localStorage 5MB 한도를 예약·고객 데이터에 온전히 확보한다.
  *  - restore는 저장 전 보조 캐시를 정리하고, QuotaExceededError 등 오류를 console.warn으로 자세히 남긴다.
  *  - 저장 시 설정·예약·변경분 고객·meta/current를 한 배치로 묶어 Firestore 왕복을 줄인다(1초 이내 저장).
+ *
+ * 2026-12-21 fast-path 누락 방어:
+ *  - marker·index가 일치해도 로컬 고객/예약 수가 서버 meta.counts보다 적으면(과거 iOS 5MB 한도 복구 실패 등)
+ *    fast-path로 건너뛰지 않고 스냅샷 비교·전체 복구 경로로 진행한다.
+ *  - 병합 복구(restore)가 실패(throw)하면 marker·index를 지워 다음 로그인에서 fast-path로 건너뛰지 않게 한다.
  */
 (function(){
   'use strict';
@@ -124,6 +129,14 @@
     }
     return {customers,bookings,records,consents,palettes,appState,settings,counts:{customers:customers.length,bookings:bookings.length,records:records.length,consents:consents.length,palettes:palettes.length,appState:appState.length}};
   }
+  /* 로그인 fast-path 진입 전에 로컬 고객·예약 개수만 가볍게 확인한다(전체 collect는 하지 않음). */
+  function localDataCounts(){
+    let booking=null;
+    try{const raw=localStorage.getItem('suri.booking.data.v2');booking=raw?safeJson(raw):null;}catch(_){}
+    const customers=booking&&Array.isArray(booking.customers)?booking.customers.length:0;
+    const bookings=booking&&Array.isArray(booking.reservations)?booking.reservations.length:0;
+    return {customers,bookings};
+  }
 
   let root=null, loading=true, syncTimer=0, ready=false, currentUid=null, syncPromise=null, syncAgain=false;
 
@@ -169,6 +182,18 @@
       try{
         const tx=db.transaction(IDB_STORE,'readwrite');
         tx.objectStore(IDB_STORE).put(value,key);
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=()=>resolve(false);
+        tx.onabort=()=>resolve(false);
+      }catch(_){resolve(false);}
+    }));
+  }
+  function idbDelete(key){
+    return openIndexDb().then(db=>new Promise(resolve=>{
+      if(!db)return resolve(false);
+      try{
+        const tx=db.transaction(IDB_STORE,'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
         tx.oncomplete=()=>resolve(true);
         tx.onerror=()=>resolve(false);
         tx.onabort=()=>resolve(false);
@@ -227,6 +252,12 @@
     }
     try{nativeSet.call(localStorage,indexKey(uid),JSON.stringify(o));}
     catch(e){console.warn('어시핏 동기화 인덱스를 저장하지 못했습니다(용량 부족 가능)',e);}
+  }
+  /* 적용 표시(marker)와 인덱스를 지워 다음 로그인에서 fast-path 없이 전체 복구를 다시 시도하게 한다. */
+  async function clearApplied(uid){
+    try{localStorage.removeItem(markerKey(uid));}catch(_){}
+    try{await idbDelete(uid);}catch(_){}
+    try{localStorage.removeItem(indexKey(uid));}catch(_){}
   }
   /* localStorage 사용 현황(진단용). */
   function storageUsage(){
@@ -555,7 +586,21 @@
       const metaToken=syncToken(meta);
       const marker=localStorage.getItem(markerKey(user.uid));
       const existingIndex=await readIndex(user.uid);
-      if(!forceRestore&&marker===metaToken&&existingIndex){
+      let fastPath=!forceRestore&&marker===metaToken&&existingIndex;
+      if(fastPath){
+        /* marker·index가 일치해도 로컬 고객/예약 수가 서버 meta.counts보다 적으면(과거 iOS 5MB 한도 복구 실패 등)
+           fast-path로 건너뛰지 않고 서버 스냅샷과 비교해 전체 복구 경로로 진행한다. */
+        try{
+          const localCounts=localDataCounts();
+          const serverCustomers=Number(meta&&meta.counts&&meta.counts.customers||0);
+          const serverBookings=Number(meta&&meta.counts&&meta.counts.bookings||0);
+          if(localCounts.customers<serverCustomers||localCounts.bookings<serverBookings){
+            fastPath=false;
+            console.warn('어시핏 로컬 데이터가 서버보다 적어 전체 복구를 진행합니다',{local:localCounts,server:{customers:serverCustomers,bookings:serverBookings}});
+          }
+        }catch(e){fastPath=false;console.warn('어시핏 로컬 데이터 개수를 확인하지 못해 전체 복구를 진행합니다',e);}
+      }
+      if(fastPath){
         /* 이미 이 서버 상태를 이 기기에 적용한 뒤다. 전체 스냅샷을 다시 읽지 않고 남은 로컬 변경만 올린다. */
         sessionStorage.removeItem(reloadKey);
         loading=false;ready=true;
@@ -607,7 +652,13 @@
         if(JSON.stringify(meta2.counts||{})!==JSON.stringify(counts2)){
           try{await root.collection('meta').doc('current').set({counts:counts2,verifiedAt:now()},{merge:true});}catch(_){}
         }
-        await restore(s2);
+        try{
+          await restore(s2);
+        }catch(e){
+          /* 복구 실패 시 marker·index를 남기지 않아 다음 로그인에서 fast-path로 건너뛰지 않게 한다. */
+          await clearApplied(user.uid);
+          throw e;
+        }
         await writeIndex(user.uid,indexFromSnapshot(s2));
         nativeSet.call(localStorage,markerKey(user.uid),token2);
         markOwner(user.uid);

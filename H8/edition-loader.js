@@ -105,7 +105,7 @@
       'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
       'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js'
     );
-    if(!window.assifitCloud)scripts.push('/hwajang-suri/H8/server-sync-v2.js?v=server8');
+    if(!window.assifitCloud)scripts.push('/hwajang-suri/H8/server-sync-v2.js?v=server9');
     for(const src of scripts)await load(src);
   }
 
