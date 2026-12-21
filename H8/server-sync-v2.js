@@ -1,11 +1,24 @@
 /* AssiFit production server sync v2
  * Login-first restore from serverDataV2/v2.
  * Existing appState/h8 is intentionally not read.
+ *
+ * 2026-12-21 수정:
+ *  - onLogin에서 복구 후 ready=false로 고착되어 저장이 영구 차단되던 문제 수정(복구 후 1회만 새로고침).
+ *  - 로그인 시 서버 스냅샷과 로컬을 비교해, 서버에 없는 로컬 최신 데이터(예약·설정·고객 등)를 덮어쓰지 않고 먼저 올린다.
+ *  - 매 저장마다 6,526명 고객을 전부 다시 쓰지 않도록 엔티티 해시 인덱스를 두고 변경분만 배치로 저장.
+ *  - 저장 완료 후 markerKey(user.uid)를 새 토큰으로 갱신해 다음 로그인 때 불필요한 복구·새로고침이 돌지 않게 함.
  */
 (function(){
   'use strict';
   const ROOT='serverDataV2', MAX_DOC_BYTES=700*1024, CHUNK_SIZE=620*1024;
   const KEYS=['suri.booking.data.v2','suri.booking.preview.v1','suri.booking.settings.v1','suriCustomerSortV2','assifit.hh1.closedWeekdays'];
+  const SYNC_LOCAL_PREFIX='assifit.serverDataV2.';
+  const SYNC_LOCAL_KEYS=['assifit.messaging.synced.v1'];
+  const COLLECTIONS=['customers','bookings','treatmentRecords','consents','palettes','appState'];
+  const SOURCE_OF={customers:'customers',bookings:'bookings',treatmentRecords:'records',consents:'consents',palettes:'palettes',appState:'appState'};
+  /* 저장 순서: 설정(별도) → 예약/기록/동의서/팔레트/앱상태 → 고객(대용량, 마지막) */
+  const SAVE_ORDER=['bookings','treatmentRecords','consents','palettes','appState','customers'];
+  const HASH_IGNORED=['id','_schemaVersion','_migrationId','_savedAt','_chunked','_chunkCount','_bytes'];
   const NESTED='__ASSIFIT_NESTED_ARRAY_JSON__:';
   const nativeSet=Storage.prototype.setItem;
   const safeJson=v=>{try{return JSON.parse(v);}catch(_){return v;}};
@@ -29,55 +42,260 @@
     return v;
   };
   const jsonSize=v=>new Blob([JSON.stringify(v)]).size;
-  const localItems=()=>{
-    const a=[];
-    for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key)continue;const raw=localStorage.getItem(key);a.push({key,value:safeJson(raw)});}
-    return a;
+  const isSyncLocalKey=k=>String(k||'').startsWith(SYNC_LOCAL_PREFIX)||SYNC_LOCAL_KEYS.includes(k);
+
+  /* ── 변경 감지용 해시 ──────────────────────────────────────────── */
+  const stableStringify=v=>{
+    if(v===null||typeof v!=='object')return JSON.stringify(v===undefined?null:v);
+    if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
+    return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stableStringify(v[k])).join(',')+'}';
   };
+  const hashText=str=>{
+    let h1=0xdeadbeef^0x9e3779b9,h2=0x41c6ce57;
+    for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return (4294967296*(2097151&h2)+(h1>>>0)).toString(16).padStart(14,'0').slice(-12);
+  };
+  const hashValue=v=>hashText(typeof v==='string'?v:stableStringify(v));
+  const entityCore=item=>{
+    if(!item||typeof item!=='object')return item;
+    const out={};
+    for(const k of Object.keys(item))if(!HASH_IGNORED.includes(k))out[k]=item[k];
+    return out;
+  };
+  const hashEntity=item=>hashValue(entityCore(item));
+
+  /* ── 로컬 데이터 수집 ──────────────────────────────────────────── */
   async function collect(){
-    const items=localItems(), get=(k,d)=>items.find(x=>x.key===k)?.value??d;
-    const booking=get('suri.booking.data.v2',{});
-    const settings=(booking&&booking.settings&&Object.keys(booking.settings).length)?booking.settings:get('suri.booking.settings.v1',{});
+    const get=(k,d)=>{let raw=null;try{raw=localStorage.getItem(k);}catch(_){}const v=raw==null?d:safeJson(raw);return v==null?d:v;};
+    const booking=(()=>{const v=get('suri.booking.data.v2',{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{};})();
+    const settings=(booking.settings&&typeof booking.settings==='object'&&Object.keys(booking.settings).length)?booking.settings:(()=>{const v=get('suri.booking.settings.v1',{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{};})();
     let templates=[];
     try{if(window.CustomDocuments?.all)templates=await window.CustomDocuments.all();}catch(_){}
-    const customers=Array.isArray(booking?.customers)?booking.customers:[];
-    const bookings=Array.isArray(booking?.reservations)?booking.reservations:[];
-    const records=Array.isArray(booking?.treatmentRecords)?booking.treatmentRecords:[];
+    const customers=Array.isArray(booking.customers)?booking.customers:[];
+    const bookings=Array.isArray(booking.reservations)?booking.reservations:[];
+    const records=Array.isArray(booking.treatmentRecords)?booking.treatmentRecords:[];
     const consents=templates.map((x,i)=>({id:cleanId(x.id,'template_'+i),type:'documentTemplate',...x}));
-    const palettes=items.filter(x=>/(brow|lip|palette)/i.test(x.key)).map((x,i)=>({id:cleanId(x.key,'palette_'+i),sourceKey:x.key,value:x.value}));
-    const appState=items.filter(x=>!KEYS.includes(x.key)&&x.key!=='suri.booking.data.v2'&&!/(brow|lip|palette)/i.test(x.key)).map(x=>({id:cleanId(x.key),key:x.key,value:x.value}));
+    const palettes=[],appState=[];
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(!key||KEYS.includes(key)||isSyncLocalKey(key))continue;
+      let raw=null;try{raw=localStorage.getItem(key);}catch(_){continue;}
+      const value=safeJson(raw);
+      if(/(brow|lip|palette)/i.test(key))palettes.push({id:cleanId(key),sourceKey:key,value});
+      else appState.push({id:cleanId(key),key,value});
+    }
     return {customers,bookings,records,consents,palettes,appState,settings,counts:{customers:customers.length,bookings:bookings.length,records:records.length,consents:consents.length,palettes:palettes.length,appState:appState.length}};
   }
-  let root=null, loading=true, syncTimer=0, syncBusy=false, ready=false;
-  function getRoot(){const u=window.assifitCloud?.auth?.currentUser;if(!u||!window.assifitCloud?.db)throw new Error('로그인이 필요합니다.');return window.assifitCloud.db.collection('shops').doc(u.uid).collection(ROOT).doc('v2');}
-  async function writeEntity(collection,id,data,migrationId){
+
+  let root=null, loading=true, syncTimer=0, ready=false, currentUid=null, syncPromise=null, syncAgain=false;
+
+  /* ── 엔티티 해시 인덱스(기기 로컬) ────────────────────────────────
+   * 마지막으로 서버와 같았던 각 엔티티의 해시를 보관해, 저장할 때 바뀐 항목만 올린다.
+   * localStorage 한도 절약을 위해 "id:hash" 줄바꿈 목록으로 압축한다.
+   */
+  const indexKey=uid=>SYNC_LOCAL_PREFIX+'index.'+uid;
+  const markerKey=uid=>SYNC_LOCAL_PREFIX+'applied.'+uid;
+  const reloadKeyFor=uid=>SYNC_LOCAL_PREFIX+'reload.'+uid;
+  const ownerKey=SYNC_LOCAL_PREFIX+'owner';
+  const emptyIndex=()=>({v:1,settingsHash:'',entities:Object.fromEntries(COLLECTIONS.map(c=>[c,{}]))});
+  function readIndex(uid){
+    try{
+      const o=safeJson(localStorage.getItem(indexKey(uid))||'null');
+      if(!o||o.v!==1)return null;
+      const idx={v:1,settingsHash:o.settingsHash||'',entities:{}};
+      for(const c of COLLECTIONS){
+        const map={},raw=o.entities&&o.entities[c]||'';
+        for(const line of String(raw).split('\n')){
+          if(!line)continue;
+          const p=line.lastIndexOf(':');
+          if(p<1)continue;
+          map[line.slice(0,p)]=line.slice(p+1);
+        }
+        idx.entities[c]=map;
+      }
+      return idx;
+    }catch(_){return null;}
+  }
+  function writeIndex(uid,idx){
+    try{
+      const o={v:1,settingsHash:idx.settingsHash||'',entities:{}};
+      for(const c of COLLECTIONS)o.entities[c]=Object.entries(idx.entities[c]||{}).map(([id,h])=>id+':'+h).join('\n');
+      nativeSet.call(localStorage,indexKey(uid),JSON.stringify(o));
+    }catch(_){}
+  }
+  function entityIdFor(col,item){
+    if(!item||typeof item!=='object')return '';
+    if(col==='appState')return cleanId(item.id||item.key,'');
+    if(col==='palettes')return cleanId(item.id||item.sourceKey,'');
+    return cleanId(item.id,'');
+  }
+  function indexFromSnapshot(s){
+    const idx=emptyIndex();
+    for(const col of COLLECTIONS){
+      for(const item of (s[SOURCE_OF[col]]||[])){
+        const id=entityIdFor(col,item);
+        if(!id)continue;
+        idx.entities[col][id]=hashEntity(item);
+      }
+    }
+    idx.settingsHash=hashValue(s.settings||{});
+    return idx;
+  }
+  function localDiffersFromSnapshotIndex(local,idx){
+    const hasSomething=local.customers.length||local.bookings.length||local.records.length||local.consents.length||local.palettes.length||Object.keys(local.settings||{}).length;
+    if(!hasSomething)return false;
+    for(const col of COLLECTIONS){
+      if(col==='appState')continue;
+      for(const item of (local[SOURCE_OF[col]]||[])){
+        const h=hashEntity(item),id=entityIdFor(col,item)||cleanId('auto_'+h);
+        if(idx.entities[col][id]!==h)return true;
+      }
+    }
+    if(Object.keys(local.settings||{}).length&&hashValue(local.settings||{})!==idx.settingsHash)return true;
+    return false;
+  }
+  /* 이 브라우저의 예약 데이터가 어느 계정 것인지(다른 계정 로그인 시 데이터 복사 방지) */
+  function localDataOwner(uid){
+    try{const o=localStorage.getItem(ownerKey);if(o)return o;}catch(_){}
+    const known=new Set();
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i)||'';
+      if(k.startsWith(SYNC_LOCAL_PREFIX+'applied.'))known.add(k.slice((SYNC_LOCAL_PREFIX+'applied.').length));
+      else if(k.startsWith(SYNC_LOCAL_PREFIX+'index.'))known.add(k.slice((SYNC_LOCAL_PREFIX+'index.').length));
+    }
+    if(known.size===1)return [...known][0];
+    if(known.has(uid))return uid;
+    return null;
+  }
+  const markOwner=uid=>{try{nativeSet.call(localStorage,ownerKey,uid);}catch(_){}};
+
+  /* ── Firestore 쓰기 ────────────────────────────────────────────── */
+  async function writeChunkedEntity(collection,id,data,migrationId){
     const ref=root.collection(collection).doc(cleanId(id));
     const payload=stripUndefined(encodeNested({...clone(data),_schemaVersion:2,_migrationId:migrationId,_savedAt:now()}));
-    if(jsonSize(payload)<=MAX_DOC_BYTES){await ref.set(payload,{merge:true});return;}
     const text=JSON.stringify(payload), total=Math.ceil(text.length/CHUNK_SIZE);
     await ref.set({_schemaVersion:2,_migrationId:migrationId,_savedAt:now(),_chunked:true,_chunkCount:total,_bytes:text.length},{merge:true});
     for(let i=0;i<total;i++)await ref.collection('chunks').doc(String(i+1).padStart(5,'0')).set({index:i+1,data:text.slice(i*CHUNK_SIZE,(i+1)*CHUNK_SIZE),_migrationId:migrationId});
   }
-  async function saveAll(){
-    if(!ready||loading||syncBusy)return;
-    const before=await collect();
-    const hasDeviceData=before.customers.length||before.bookings.length||before.records.length||before.consents.length||before.palettes.length||before.appState.length;
-    if(!hasDeviceData)return;
-    syncBusy=true;
-    try{
-      const d=await collect(), id='sync_'+Date.now();
-      for(const x of d.customers)await writeEntity('customers',x.id||crypto.randomUUID(),{id:x.id||crypto.randomUUID(),...x},id);
-      for(const x of d.bookings)await writeEntity('bookings',x.id||crypto.randomUUID(),{id:x.id||crypto.randomUUID(),...x},id);
-      for(const x of d.records)await writeEntity('treatmentRecords',x.id||crypto.randomUUID(),{id:x.id||crypto.randomUUID(),...x},id);
-      for(const x of d.consents)await writeEntity('consents',x.id,x,id);
-      for(const x of d.palettes)await writeEntity('palettes',x.id,x,id);
-      for(const x of d.appState)await writeEntity('appState',x.id,x,id);
-      await root.collection('appState').doc('settings').set({_schemaVersion:2,value:encodeNested(d.settings),_savedAt:now()},{merge:true});
-      await root.collection('meta').doc('current').set({schemaVersion:2,counts:d.counts,updatedAt:now(),source:'automatic-sync'},{merge:true});
-    }catch(e){console.warn('어시핏 서버 자동 저장 실패',e);}
-    finally{syncBusy=false;}
+  async function uploadEntities(col,list,migrationId,markDone){
+    const ts=now(), inline=[], chunked=[], errors=[];
+    for(const x of list){
+      const payload=stripUndefined(encodeNested({...clone(x.data),_schemaVersion:2,_migrationId:migrationId,_savedAt:ts,_chunked:false}));
+      if(jsonSize(payload)<=MAX_DOC_BYTES)inline.push({id:x.id,payload,done:x});else chunked.push(x);
+    }
+    for(const x of chunked){
+      try{await writeChunkedEntity(col,x.id,x.data,migrationId);markDone(x);}catch(e){errors.push(e);}
+    }
+    let i=0;
+    while(i<inline.length){
+      const batch=db.batch(), group=[];
+      let bytes=0;
+      while(i<inline.length&&group.length<400&&bytes<1500000){
+        const it=inline[i++];
+        batch.set(root.collection(col).doc(it.id),it.payload,{merge:true});
+        bytes+=JSON.stringify(it.payload).length;
+        group.push(it);
+      }
+      try{
+        await batch.commit();
+        for(const it of group)markDone(it.done);
+      }catch(err){
+        console.warn('어시핏 배치 저장 실패, 개별 저장으로 재시도',err);
+        let cursor=0;
+        const worker=async()=>{
+          while(cursor<group.length){
+            const it=group[cursor++];
+            try{await root.collection(col).doc(it.id).set(it.payload,{merge:true});markDone(it.done);}
+            catch(e){errors.push(e);}
+          }
+        };
+        await Promise.all(Array.from({length:Math.min(6,group.length)},worker));
+      }
+    }
+    if(errors.length)throw errors[0];
   }
-  const scheduleSave=()=>{if(loading||!ready)return;clearTimeout(syncTimer);syncTimer=setTimeout(saveAll,700);};
+  function buildUploadList(col,list,idx){
+    const out=[];
+    const core=(col==='customers'||col==='bookings'||col==='treatmentRecords');
+    for(const item of list){
+      if(!item||typeof item!=='object')continue;
+      const h=hashEntity(item);
+      const id=entityIdFor(col,item)||cleanId('auto_'+h);
+      if(idx.entities[col][id]===h)continue;
+      const data=(core&&!item.id)?{...item,id}:item;
+      out.push({id,data,hash:h});
+    }
+    return out;
+  }
+  async function runSave(){
+    const uid=currentUid;
+    if(!uid||!root)return false;
+    const d=await collect();
+    const hasDeviceData=Boolean(d.customers.length||d.bookings.length||d.records.length||d.consents.length||d.palettes.length||d.appState.length||Object.keys(d.settings||{}).length);
+    if(!hasDeviceData)return false;
+    let idx=readIndex(uid);
+    if(!idx){
+      /* 기준 인덱스가 없으면 서버 현재 상태를 한 번 읽어 기준으로 삼는다(전체 재업로드 방지). */
+      try{
+        const metaSnap=await root.collection('meta').doc('current').get();
+        if(metaSnap.exists){idx=indexFromSnapshot(await snapshot(metaSnap.data()));}
+        else idx=emptyIndex();
+        writeIndex(uid,idx);
+      }catch(e){console.warn('어시핏 서버 기준 목록을 읽지 못했습니다',e);idx=emptyIndex();}
+    }
+    const migrationId='sync_'+Date.now();
+    let changed=false;
+    const markDone=col=>x=>{idx.entities[col][x.id]=x.hash;changed=true;};
+    try{
+      /* 1) 설정(자동문자발송 포함) 먼저 저장 — 작고 가장 자주 바뀐다 */
+      const settingsHash=hashValue(d.settings||{});
+      if(idx.settingsHash!==settingsHash){
+        await root.collection('appState').doc('settings').set({_schemaVersion:2,value:encodeNested(d.settings||{}),_savedAt:now()},{merge:true});
+        idx.settingsHash=settingsHash;changed=true;
+        writeIndex(uid,idx);
+      }
+      /* 2) 바뀐 엔티티만 저장: 예약 등 작은 컬렉션 → 고객(변경분만 배치) */
+      for(const col of SAVE_ORDER){
+        const list=buildUploadList(col,d[SOURCE_OF[col]]||[],idx);
+        if(!list.length)continue;
+        await uploadEntities(col,list,migrationId,markDone(col));
+        writeIndex(uid,idx);
+      }
+      if(changed){
+        const counts={};
+        for(const c of COLLECTIONS)counts[c]=Object.keys(idx.entities[c]||{}).length;
+        const updatedAt=now();
+        await root.collection('meta').doc('current').set({schemaVersion:2,counts,updatedAt,source:'automatic-sync'},{merge:true});
+        nativeSet.call(localStorage,markerKey(uid),syncToken({updatedAt,counts}));
+        markOwner(uid);
+        writeIndex(uid,idx);
+      }
+      return true;
+    }catch(e){
+      try{writeIndex(uid,idx);}catch(_){}
+      console.warn('어시핏 서버 자동 저장 실패',e);
+      return false;
+    }
+  }
+  async function saveAll(){
+    if(!ready||loading)return false;
+    if(syncPromise){syncAgain=true;return syncPromise;}
+    syncPromise=(async()=>{
+      let ok=false;
+      try{
+        do{syncAgain=false;ok=await runSave();}while(syncAgain&&ok);
+      }catch(e){console.warn('어시핏 서버 자동 저장 실패',e);ok=false;}
+      return ok;
+    })();
+    try{return await syncPromise;}
+    finally{
+      syncPromise=null;
+      if(syncAgain&&ready){syncAgain=false;scheduleSave();}
+    }
+  }
+  const scheduleSave=()=>{if(loading||!ready)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>{saveAll();},700);};
   async function readEntity(collection,id){
     const ref=root.collection(collection).doc(id), snap=await ref.get();if(!snap.exists)return null;
     const v=snap.data();if(!v._chunked)return decodeNested(v);
@@ -117,53 +335,112 @@
     const c=m?.counts||{};
     return [stampValue(m?.updatedAt),c.customers||0,c.bookings||0,c.records||0,c.consents||0,c.palettes||0,c.appState||0].join(':');
   };
-  const markerKey=uid=>'assifit.serverDataV2.applied.'+uid;
   async function restore(s){
     loading=true;
     nativeSet.call(localStorage,'suri.booking.data.v2',JSON.stringify({version:2,customers:s.customers,reservations:s.bookings,treatmentRecords:s.records,settings:s.settings||{}}));
     nativeSet.call(localStorage,'suri.booking.settings.v1',JSON.stringify(s.settings||{}));
-    for(const x of s.appState||[])if(x.key)nativeSet.call(localStorage,x.key,JSON.stringify(x.value));
+    for(const x of s.appState||[])if(x.key&&!isSyncLocalKey(x.key))nativeSet.call(localStorage,x.key,JSON.stringify(x.value));
     for(const x of s.palettes||[])if(x.sourceKey)nativeSet.call(localStorage,x.sourceKey,JSON.stringify(x.value));
     if(window.CustomDocuments?.put)for(const x of s.consents||[])await window.CustomDocuments.put(x);
   }
+  function reloadOnce(uid,token){
+    const reloadKey=reloadKeyFor(uid);
+    if(sessionStorage.getItem(reloadKey)===token)return false;
+    sessionStorage.setItem(reloadKey,token);
+    const u=new URL(location.href);
+    u.searchParams.set('sync',String(Date.now()));
+    location.replace(u.toString());
+    return true;
+  }
   async function onLogin(user){
+    currentUid=user.uid;
     root=window.assifitCloud.db.collection('shops').doc(user.uid).collection(ROOT).doc('v2');
+    const reloadKey=reloadKeyFor(user.uid);
+    loading=true;ready=false;
     try{
+      const forceRestore=new URLSearchParams(location.search).get('sync')==='force';
+      const owner=localDataOwner(user.uid);
+      const belongsToOther=Boolean(owner&&owner!==user.uid);
       const metaSnap=await root.collection('meta').doc('current').get();
-      if(metaSnap.exists){
-        const meta=metaSnap.data();
-        // The meta count can be stale after an Excel import. Read the real entity
-        // collections and use their actual sizes as the source of truth.
-        const s=await snapshot(meta);
-        const actualCounts={
-          customers:s.customers.length,bookings:s.bookings.length,records:s.records.length,
-          consents:s.consents.length,palettes:s.palettes.length,appState:s.appState.length
-        };
-        const actualMeta={...meta,counts:actualCounts};
-        const token=syncToken(actualMeta), marker=localStorage.getItem(markerKey(user.uid)), forceRestore=new URLSearchParams(location.search).get('sync')==='force';
-        const local=await collect();
-        const aligned=['customers','bookings','records','consents','palettes','appState'].every(k=>Number(actualCounts[k])===Number(local.counts[k]));
-        if(forceRestore||marker!==token||!aligned){
-          await restore(s);
-          nativeSet.call(localStorage,markerKey(user.uid),token);
-          await root.collection('meta').doc('current').set({counts:actualCounts,verifiedAt:now()},{merge:true});
-          loading=false;ready=false;
-          const reloadKey='assifit.serverDataV2.reload.'+user.uid;
-          if(sessionStorage.getItem(reloadKey)!==token){
-            sessionStorage.setItem(reloadKey,token);
-            const u=new URL(location.href);
-            u.searchParams.set('sync',String(Date.now()));
-            location.replace(u.toString());return;
-          }
-          console.warn('어시핏 서버 데이터는 복구했지만 화면 새로고침을 반복하지 않습니다.');
-          return;
-        }
-        sessionStorage.removeItem('assifit.serverDataV2.reload.'+user.uid);
+      if(belongsToOther){
+        /* 이 브라우저에 남은 예약 데이터가 다른 계정(예: 운영자 계정) 것으로 표시돼 있으면
+           그 데이터를 이 계정으로 복사하거나 덮어쓰지 않고 동기화를 보류한다. */
+        console.warn('이 기기의 예약 데이터는 다른 계정 소유로 표시되어 있어 이 계정에서는 자동 동기화를 보류합니다.');
+        loading=false;ready=false;
+        return;
+      }
+      if(!metaSnap.exists){
+        /* 서버에 아직 데이터가 없는 계정: 이 기기의 데이터를 그대로 올린다. */
+        loading=false;ready=true;
+        await saveAll();
+        setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
+        return;
+      }
+      const meta=metaSnap.data();
+      const metaToken=syncToken(meta);
+      const marker=localStorage.getItem(markerKey(user.uid));
+      const existingIndex=readIndex(user.uid);
+      if(!forceRestore&&marker===metaToken&&existingIndex){
+        /* 이미 이 서버 상태를 이 기기에 적용한 뒤다. 전체 스냅샷을 다시 읽지 않고 남은 로컬 변경만 올린다. */
+        sessionStorage.removeItem(reloadKey);
+        loading=false;ready=true;
+        await saveAll();
+        setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
+        return;
+      }
+      /* meta.counts가 엑셀 가져오기 직후처럼 오래됐을 수 있어 실제 컬렉션 크기로 다시 센다. */
+      const s=await snapshot(meta);
+      const actualCounts={};
+      for(const c of COLLECTIONS)actualCounts[c]=(s[SOURCE_OF[c]]||[]).length;
+      const serverToken=syncToken({...meta,counts:actualCounts});
+      const serverIndex=indexFromSnapshot(s);
+      if(JSON.stringify(meta.counts||{})!==JSON.stringify(actualCounts)){
+        try{await root.collection('meta').doc('current').set({counts:actualCounts,verifiedAt:now()},{merge:true});}catch(_){}
+      }
+      const local=await collect();
+      const localChanged=localDiffersFromSnapshotIndex(local,serverIndex);
+      if(forceRestore||!localChanged){
+        /* 이 기기에 보존할 새 데이터가 없다(새 기기·초기 상태) → 서버 스냅샷 복구 */
+        await restore(s);
+        writeIndex(user.uid,serverIndex);
+        nativeSet.call(localStorage,markerKey(user.uid),serverToken);
+        markOwner(user.uid);
+        loading=false;ready=false;
+        if(reloadOnce(user.uid,serverToken))return;
+        /* 이미 같은 토큰으로 한 번 새로고침했다면 무한 새로고침 대신 바로 동기화를 연다(ready=false 고착 수정). */
+        console.warn('어시핏 서버 데이터는 복구했지만 화면 새로고침을 반복하지 않습니다.');
         loading=false;ready=true;
         setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
         return;
       }
-      loading=false;ready=true;await saveAll();
+      /* 이 기기에 서버보다 새 데이터(예약·설정·고객 등)가 있다 → 서버 스냅샷으로 덮어쓰지 않고 먼저 올린다(merge). */
+      writeIndex(user.uid,serverIndex);
+      loading=false;ready=true;
+      const pushed=await saveAll();
+      const serverHasExtra=COLLECTIONS.some(c=>{
+        const localIds=new Set((local[SOURCE_OF[c]]||[]).map(item=>entityIdFor(c,item)||cleanId('auto_'+hashEntity(item))));
+        return Object.keys(serverIndex.entities[c]||{}).some(id=>!localIds.has(id));
+      });
+      if(pushed&&(marker!==serverToken||serverHasExtra)){
+        /* 다른 기기의 변경분까지 합쳐 보이도록 병합된 스냅샷을 다시 받아 복구한다(1회 새로고침). */
+        const metaSnap2=await root.collection('meta').doc('current').get();
+        const meta2=metaSnap2.exists?metaSnap2.data():{};
+        const s2=await snapshot(meta2);
+        const counts2={};
+        for(const c of COLLECTIONS)counts2[c]=(s2[SOURCE_OF[c]]||[]).length;
+        const token2=syncToken({...meta2,counts:counts2});
+        if(JSON.stringify(meta2.counts||{})!==JSON.stringify(counts2)){
+          try{await root.collection('meta').doc('current').set({counts:counts2,verifiedAt:now()},{merge:true});}catch(_){}
+        }
+        await restore(s2);
+        writeIndex(user.uid,indexFromSnapshot(s2));
+        nativeSet.call(localStorage,markerKey(user.uid),token2);
+        markOwner(user.uid);
+        loading=false;ready=false;
+        if(reloadOnce(user.uid,token2))return;
+        console.warn('어시핏 서버 데이터 병합 후 화면 새로고침을 반복하지 않습니다.');
+        loading=false;ready=true;
+      }
       setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
     }catch(e){loading=false;ready=false;console.warn('어시핏 서버 자동 복구 실패',e);}
   }
@@ -293,13 +570,13 @@
   async function listAlimtalkTemplates(){return callCloud('listAssifitAlimtalkTemplates',{});}
   async function listAlimtalkRequests(){return callCloud('listAssifitAlimtalkRequests',{});}
   async function requestAlimtalkTemplate(payload){return callCloud('requestAssifitAlimtalkTemplate',payload||{});}
-  window.assifitCloud={auth,db,push:saveAll,signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),listAlimtalkTemplates,listAlimtalkRequests,requestAlimtalkTemplate,rescheduleAll};
+  window.assifitCloud={auth,db,push:saveAll,syncState:()=>({ready,loading,uid:currentUid,busy:Boolean(syncPromise)}),signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),listAlimtalkTemplates,listAlimtalkRequests,requestAlimtalkTemplate,rescheduleAll};
   /* 일반(베이직·스탠다드) 홈은 basic-account-auth가 #asfAuth 로그인 UI를 다시 그리므로
      그때는 로그인 폼 이벤트를 서버 동기화가 직접 잡지 않는다(로그인 상태만 받아서 동기화). */
   const externalAuthUi=Boolean(window.ASSIFIT_CONFIG&&window.ASSIFIT_CONFIG.mode==='general-web');
   if(!externalAuthUi&&cloudButton)cloudButton.onclick=()=>auth.currentUser?auth.signOut():(gate.hidden=false);
   auth.onAuthStateChanged(async user=>{
-    if(!user){loading=false;ready=false;if(!externalAuthUi&&gate)gate.hidden=false;if(cloudButton)cloudButton.textContent='로그인';return;}
+    if(!user){currentUid=null;clearTimeout(syncTimer);loading=false;ready=false;if(!externalAuthUi&&gate)gate.hidden=false;if(cloudButton)cloudButton.textContent='로그인';return;}
     if(!externalAuthUi){if(gate)gate.hidden=true;if(cloudButton)cloudButton.textContent='로그아웃';}
     installStorageHook();await onLogin(user);
   });
