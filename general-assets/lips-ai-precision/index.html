@@ -331,6 +331,33 @@ const palettes={'톤업':[],'베이스':[],'포인트':[]};
 let panelOpen=false;let group='톤업',selected={'톤업':null,'베이스':null,'포인트':null},photoURL=null;
 const blendSlots={'톤업':null,'베이스':null,'포인트':null};
 let blendDraft=[],blendGroup='톤업',dropEditor=null,suppressPaletteClick=false;
+function lipPaintBrushCheckHex(){
+ const api=window.lipPaintAPI;
+ if(!api||typeof api.on!=='function'||!api.on()||api.brushMode()!=='paint')return null;
+ const c=api.brushColor?api.brushColor():null;
+ return c&&c.hex?String(c.hex).toLowerCase():null;
+}
+function syncLipPaletteCheck(){
+ const colors=$('colors');if(!colors)return;
+ const swatches=Array.from(colors.querySelectorAll('.swatch'));
+ const brushHex=lipPaintBrushCheckHex();
+ if(brushHex){
+  let matched=false;const slot=blendSlots[group],slotHex=slot?String(slot.hex||'').toLowerCase():null;
+  const hasSlotItem=!!slot&&myColors.some(x=>String(x.hex||'').toLowerCase()===brushHex);
+  swatches.forEach(b=>{
+   if(b.classList.contains('blend-slot')){b.setAttribute('aria-pressed',String(!hasSlotItem&&slotHex===brushHex));return}
+   const hex=b.dataset&&b.dataset.hex?String(b.dataset.hex).toLowerCase():null;
+   let on=false;if(hex&&!matched&&hex===brushHex){on=true;matched=true}
+   b.setAttribute('aria-pressed',String(on));
+  });
+  return;
+ }
+ swatches.forEach(b=>{
+  if(b.classList.contains('blend-slot')){b.setAttribute('aria-pressed',String(selected[group]===-1&&!!blendSlots[group]));return}
+  const i=Number(b.dataset.paletteIndex);
+  b.setAttribute('aria-pressed',String(i===selected[group]));
+ });
+}
 function render(){
  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(panelOpen&&t.dataset.group===group)));
  const list=palettes[group],slot=blendSlots[group],colors=$('colors'),left=colors.scrollLeft;colors.replaceChildren();
@@ -338,12 +365,17 @@ function render(){
  if(!list.length){
   const prompt=document.createElement('button');prompt.type='button';prompt.className='empty-palette-prompt';prompt.textContent='내 팔레트를 만들어 주세요';prompt.onclick=()=>$('openPalette').click();colors.append(prompt);$('mixInfo').hidden=true;return;
  }
- const b=makeColorButton('블랜딩',slot?.hex||'#ffffff',selected[group]===-1&&!!slot);
+ const brushHex=lipPaintBrushCheckHex();let brushMatched=false;
+ const slotHex=slot?String(slot.hex||'').toLowerCase():null;
+ const slotActive=brushHex?(slotHex===brushHex&&!myColors.some(x=>String(x.hex||'').toLowerCase()===brushHex)):(selected[group]===-1&&!!slot);
+ const b=makeColorButton('블랜딩',slot?.hex||'#ffffff',slotActive);
  b.classList.add('blend-slot');b.title='블랜딩 열기';if(!slot){b.querySelector('.chip').textContent='블랜딩';b.querySelector('.chip').classList.add('blend-empty')}
  b.onclick=openLipBlend;colors.append(b);
  $('lipPaintBtn').closest('.lip-strength').hidden=!list.length&&!slot;
  list.forEach(([name,color],i)=>{
-  const button=makeColorButton(name,color,i===selected[group]);button.dataset.paletteIndex=i;button.dataset.paletteId=myColors[i]?.id||'';button.dataset.hex=color;button.dataset.name=name;
+  let active=i===selected[group];
+  if(brushHex){const h=String(color||'').toLowerCase();active=!brushMatched&&h===brushHex;if(active)brushMatched=true}
+  const button=makeColorButton(name,color,active);button.dataset.paletteIndex=i;button.dataset.paletteId=myColors[i]?.id||'';button.dataset.hex=color;button.dataset.name=name;
   const mix=mixRecipeText(myColors[i]);if(mix)button.title=name+' · '+mix;
   button.onclick=()=>{if(suppressPaletteClick)return;pushLipUndo();selected[group]=i;
    applyLipColorSelection(group,color,name);
@@ -1136,10 +1168,10 @@ function paintLips(){
  if(!active.length&&!lipPaintLive){if(!(window.lipPaintAPI&&window.lipPaintAPI.on()))lipStatus(lipState.layers.some(l=>!lipLayerVisible(lipColorKey(l)))?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
  const ps=LIP_OUTER.map(i=>points[i]),lipWidth=(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)))*w,lipHeight=(Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)))*h;
  const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2);
- // ‘입술 안만’이면 입술 경계까지만, ‘전체 영역’이면 칠해 둔 곳까지 합성 범위를 넓힌다.
+ // ‘입술 안만’이면 입술 경계까지만 자르고, 합성 범위는 ‘전체 영역’에서 칠한 획까지 넓혀 모드를 바꿔도 이미 칠한 획이 그대로 보이게 한다.
  const paintClip=(typeof lipPaintAreaIsAll==='function')?!lipPaintAreaIsAll():true;
  let rx0=Math.floor(Math.min(...ps.map(p=>p.x))*w)-pad,ry0=Math.floor(Math.min(...ps.map(p=>p.y))*h)-pad,rx1=Math.ceil(Math.max(...ps.map(p=>p.x))*w)+pad,ry1=Math.ceil(Math.max(...ps.map(p=>p.y))*h)+pad;
- if(!paintClip&&typeof lipPaintVisibleBounds==='function'){const pb=lipPaintVisibleBounds();if(pb){rx0=Math.min(rx0,Math.floor(pb.x0)-6);ry0=Math.min(ry0,Math.floor(pb.y0)-6);rx1=Math.max(rx1,Math.ceil(pb.x1)+6);ry1=Math.max(ry1,Math.ceil(pb.y1)+6)}}
+ if(typeof lipPaintVisibleBounds==='function'){const pb=lipPaintVisibleBounds();if(pb){rx0=Math.min(rx0,Math.floor(pb.x0)-6);ry0=Math.min(ry0,Math.floor(pb.y0)-6);rx1=Math.max(rx1,Math.ceil(pb.x1)+6);ry1=Math.max(ry1,Math.ceil(pb.y1)+6)}}
  const x0=Math.max(0,rx0),y0=Math.max(0,ry0);
  const rw=Math.min(w-x0,rx1-x0),rh=Math.min(h-y0,ry1-y0);if(rw<2||rh<2)return;
  const makeMask=()=>{const c=document.createElement('canvas');c.width=rw;c.height=rh;return c};
@@ -1203,7 +1235,7 @@ function paintLips(){
  for(const key of lipLayerOptions.order){
   const color=layers.find(l=>l.key===key);
   if(color)seq.push({color});
-  else if(paintMap&&paintMap[key])seq.push({pd:paintMap[key]});
+  else if(paintMap&&paintMap[key]){const pl=typeof lipPaintLayerByKey==='function'?lipPaintLayerByKey(key):null;seq.push({pd:paintMap[key],clipped:!pl||pl.clip!==false})}
  }
  const paintEdge=seq.some(s=>s.pd)?softOuter:null;
  for(let i=0;i<data.length;i+=4){
@@ -1226,14 +1258,13 @@ function paintLips(){
    }else{
     const pd=item.pd,pa=pd[i+3]/255;if(pa<=0)continue;
     // ‘입술 안만’은 현재 입술 경계(입술 영역 조정 포함)로 자르고, ‘전체 영역’은 그대로 칠한다.
-    const a=paintClip?pa*(paintEdge[i+3]/255)*innerAlpha:pa;if(a<=0)continue;
+    const a=item.clipped?pa*(paintEdge[i+3]/255)*innerAlpha:pa;if(a<=0)continue;
     // 입술 결(음영)을 살려 칠한 색이 스티커처럼 보이지 않게 한다.
     const tex=Math.max(.82,Math.min(1.18,1+(lightness[i/4]/Math.max(.05,sourceMid)-1)*.5));
     for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-a)+Math.min(255,pd[i+k]*tex)*a);
     if(a>topAlpha)topAlpha=a;
    }
   }
-  if(paintClip&&paintEdge){const la=paintEdge[i+3]/255*innerAlpha;if(la>topAlpha)topAlpha=la}
   data[i+3]=Math.round(topAlpha*255);
  }
  ctx.putImageData(pixels,x0,y0);out.style.visibility=lipState.compare?'hidden':'visible';
@@ -1822,7 +1853,7 @@ function lipPaintStrokeToPoint(st,p,layer){
  st.__last=p;
 }
 function lipPaintCreateLayer(color){
- const layer={key:'paint:'+(++lipPaint.seq),n:0,name:'',pigment:(color&&color.name)||'',color:(color&&color.hex)||'#d98bab',canvas:null,ctx:null,strokes:[],rev:0,cache:null};
+ const layer={key:'paint:'+(++lipPaint.seq),n:0,name:'',pigment:(color&&color.name)||'',color:(color&&color.hex)||'#d98bab',clip:!lipPaintAreaIsAll(),canvas:null,ctx:null,strokes:[],rev:0,cache:null};
  layer.canvas=lipPaintNewCanvas();layer.ctx=layer.canvas.getContext('2d');
  let n=1;while(lipPaint.layers.some(l=>l.n===n))n++;
  layer.n=n;layer.name='직접 페인팅 '+n;
@@ -1843,7 +1874,7 @@ function lipPaintCompositeData(x0,y0,rw,rh){
  return out;
 }
 function lipPaintSnapshot(){
- return {layers:lipPaint.layers.map(l=>({key:l.key,n:l.n,name:l.name,pigment:l.pigment,color:l.color,strokes:l.strokes.slice()})),order:lipLayerOptions.order.slice(),hidden:lipLayerOptions.hidden.slice(),selected:lipPaint.selectedKey,last:lipPaint.lastKey,area:lipPaint.area};
+ return {layers:lipPaint.layers.map(l=>({key:l.key,n:l.n,name:l.name,pigment:l.pigment,color:l.color,clip:l.clip!==false,strokes:l.strokes.slice()})),order:lipLayerOptions.order.slice(),hidden:lipLayerOptions.hidden.slice(),selected:lipPaint.selectedKey,last:lipPaint.lastKey,area:lipPaint.area};
 }
 function lipPaintRestore(snap){
  if(!snap)return;
@@ -1855,8 +1886,8 @@ function lipPaintRestore(snap){
   // 획이 하나도 없는 페인팅 레이어는 되돌리기에서 되살리지 않는다(빈 레이어 유령 방지)
   if(String(s.key).indexOf('paint:')===0&&!(s.strokes&&s.strokes.length))continue;
   let l=keep[s.key];
-  if(!l){l={key:s.key,n:s.n,name:s.name,pigment:s.pigment,color:s.color,canvas:null,ctx:null,strokes:[],rev:0,cache:null};l.canvas=lipPaintNewCanvas();l.ctx=l.canvas.getContext('2d')}
-  l.n=s.n;l.name=s.name;l.pigment=s.pigment;l.color=s.color;
+  if(!l){l={key:s.key,n:s.n,name:s.name,pigment:s.pigment,color:s.color,clip:s.clip!==false,canvas:null,ctx:null,strokes:[],rev:0,cache:null};l.canvas=lipPaintNewCanvas();l.ctx=l.canvas.getContext('2d')}
+  l.n=s.n;l.name=s.name;l.pigment=s.pigment;l.color=s.color;l.clip=s.clip!==false;
   const same=l.strokes.length===s.strokes.length&&l.strokes.every((x,i)=>x===s.strokes[i]);
   if(!same){l.strokes=s.strokes.slice();lipPaintRenderLayer(l)}
   next.push(l);
@@ -1943,7 +1974,7 @@ function lipPaintOpen(){
  lipPaintSetMode('paint');lipPaintSyncAreaUI();$('lpUndo').disabled=!layer||!layer.strokes.length;
  const brushColor=lipPaintColorForBrush();
  if(window.lipLayersUI&&layer)window.lipLayersUI.select(layer.key);
- lipPaintRefreshLayers();scheduleLipPaint();
+ lipPaintRefreshLayers();scheduleLipPaint();syncLipPaletteCheck();
  lipStatus(layer?layer.name+' · '+(color.name||'선택한 컬러')+'으로 입술 위를 문질러 칠해 주세요.':'브러시 · '+(brushColor.name||'선택한 컬러')+' 컬러로 입술 위를 칠해 주세요.');
 }
 function lipPaintRemoveLayer(key){
@@ -1954,7 +1985,7 @@ function lipPaintRemoveLayer(key){
  if(lipPaint.selectedKey===key)lipPaint.selectedKey=null;
  if(lipPaint.lastKey===key)lipPaint.lastKey=null;
  if(lipPaint.layer===layer){lipPaint.on=false;lipPaint.layer=null;lipPaint.stroke=null;lipPaint.pointers.clear();
-  document.querySelector('.app').classList.remove('lip-painting');$('lipPaintPanel').hidden=true;$('lipPaintBtn').setAttribute('aria-pressed','false');hideLipPaintLens()}
+  document.querySelector('.app').classList.remove('lip-painting');$('lipPaintPanel').hidden=true;$('lipPaintBtn').setAttribute('aria-pressed','false');hideLipPaintLens();render()}
  lipPaintRefreshLayers();syncLipUndo();paintLips();
  lipStatus(layer.name+' 레이어를 지웠어요.');
 }
@@ -1971,17 +2002,32 @@ function lipPaintFinish(){
  $('lipPaintPanel').hidden=true;$('lipPaintBtn').setAttribute('aria-pressed','false');
  hideLipPaintLens();
  const layer=lipPaint.layer;lipPaint.layer=null;
- if(layer&&!layer.strokes.length){lipPaintRemoveLayer(layer.key);return}
- if(layer){lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;lipPaintRenderLayer(layer)}
- lipPaintRefreshLayers();syncLipUndo();paintLips();
- if(layer)lipStatus(layer.name+' 레이어로 남겼어요 · 레이어 창에서 순서·표시를 바꿀 수 있어요.');
+ // 획이 없는 빈 페인팅 레이어는 끝낼 때 모두 정리한다(되돌리기로 비워진 레이어 포함).
+ const empty=lipPaint.layers.filter(l=>!l.strokes.length);
+ if(empty.length){
+  const emptyKeys=empty.map(l=>l.key);
+  lipPaint.layers=lipPaint.layers.filter(l=>l.strokes.length);
+  lipLayerOptions.order=lipLayerOptions.order.filter(k=>emptyKeys.indexOf(k)<0);
+  lipLayerOptions.hidden=lipLayerOptions.hidden.filter(k=>emptyKeys.indexOf(k)<0);
+  if(lipPaint.selectedKey&&emptyKeys.indexOf(lipPaint.selectedKey)>=0)lipPaint.selectedKey=null;
+  if(lipPaint.lastKey&&emptyKeys.indexOf(lipPaint.lastKey)>=0)lipPaint.lastKey=null;
+ }
+ if(layer&&layer.strokes.length){lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;lipPaintRenderLayer(layer)}
+ lipPaintRefreshLayers();syncLipUndo();paintLips();render();
+ if(layer&&layer.strokes.length)lipStatus(layer.name+' 레이어로 남겼어요 · 레이어 창에서 순서·표시를 바꿀 수 있어요.');
 }
 function lipPaintUndoStroke(){
- const layer=lipPaint.layer;if(!layer)return;
  lipPaintEndStroke();
+ // 지금 레이어에 획이 없으면(색·범위 변경으로 새 레이어가 열린 직후 등) 획이 남은 가장 최근 레이어로 거슬러 올라가 되돌린다.
+ const order=lipLayerOptions.order;
+ const candidates=[];if(lipPaint.layer)candidates.push(lipPaint.layer);
+ for(let i=order.length-1;i>=0;i--){const l=lipPaintLayerByKey(order[i]);if(l&&candidates.indexOf(l)<0)candidates.push(l)}
+ const layer=candidates.find(l=>l.strokes.length);
+ if(!layer){$('lpUndo').disabled=true;lipStatus('되돌릴 획이 없어요.');return}
+ lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;
  const st=layer.strokes.pop();
  if(st){lipPaintRenderLayer(layer)}
- $('lpUndo').disabled=!layer.strokes.length;
+ $('lpUndo').disabled=!lipPaint.layers.some(l=>l.strokes.length);
  scheduleLipPaint();lipPaintRefreshLayers();
  lipStatus(st?'마지막 획을 되돌렸어요.':'되돌릴 획이 없어요.');
 }
@@ -1997,15 +2043,16 @@ function lipPaintStrokeTo(e){
 }
 function lipPaintEnsureStrokeLayer(color){
  let layer=lipPaint.layer;
+ const wantClip=!lipPaintAreaIsAll();
  if(lipPaint.mode==='paint'){
-  /* 활성 레이어가 없거나, 이미 다른 색으로 칠한 레이어인데 브러시 색이 바뀌었으면 이 획부터 새 레이어에 칠한다.
-   * 아직 한 번도 안 칠한 빈 레이어는 새로 만들지 않고 그 레이어의 색만 바꿔 재사용한다. */
-  if(!layer||(layer.strokes.length&&color.hex!==layer.color)){
-   layer=lipPaintCreateLayer(color);lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;$('lpUndo').disabled=true;
-  }else if(!layer.strokes.length){layer.color=color.hex;layer.pigment=color.name||'';layer.cache=null}
+  /* 활성 레이어가 없거나, 이미 다른 색·다른 칠하기 범위(입술 안만/전체 영역)로 칠한 레이어면 이 획부터 새 레이어에 칠한다.
+   * 아직 한 번도 안 칠한 빈 레이어는 새로 만들지 않고 그 레이어의 색·범위만 바꿔 재사용한다. */
+  if(!layer||(layer.strokes.length&&(color.hex!==layer.color||(layer.clip!==false)!==wantClip))){
+   layer=lipPaintCreateLayer(color);layer.clip=wantClip;lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;$('lpUndo').disabled=true;
+  }else if(!layer.strokes.length){layer.color=color.hex;layer.pigment=color.name||'';layer.clip=wantClip;layer.cache=null}
  }else if(!layer){
-  layer=lipPaintCreateLayer(color);lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;$('lpUndo').disabled=true;
- }
+  layer=lipPaintCreateLayer(color);layer.clip=wantClip;lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;$('lpUndo').disabled=true;
+ }else if(!layer.strokes.length)layer.clip=wantClip;
  return layer;
 }
 function lipPaintBeginStroke(e){
@@ -2142,7 +2189,7 @@ $('colors').addEventListener('click',e=>{
  if(lipPaint.on&&lipPaint.mode==='paint'){
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   lipPaint.lastHex=hex;if(name)lipPaint.lastName=name;
-  lipPaintUI();
+  lipPaintUI();syncLipPaletteCheck();
   lipStatus('브러시 색을 바꿨어요 · '+(name||'선택한 컬러')+' 컬러로 입술 위를 칠해 주세요.');
   return;
  }
@@ -2157,13 +2204,14 @@ window.lipPaintAPI={
  currentKey:()=>lipPaint.layer?lipPaint.layer.key:null,
  on:()=>lipPaint.on,
  brushMode:()=>lipPaint.mode,
- setBrushColor:(hex,name)=>{lipPaint.lastHex=hex;if(name)lipPaint.lastName=name;lipPaintUI()},
+ brushColor:()=>lipPaintColorNow(),
+ setBrushColor:(hex,name)=>{lipPaint.lastHex=hex;if(name)lipPaint.lastName=name;lipPaintUI();syncLipPaletteCheck()},
  selectedLayer:()=>lipPaintSelectedLayer(),
  select:key=>{
   if(!key){lipPaint.selectedKey=null;lipPaintRefreshLayers();if(typeof syncBoundaryButtons==='function')syncBoundaryButtons();return null}
   const layer=lipPaintLayerByKey(key);if(!layer)return null;
   lipPaint.selectedKey=key;lipPaint.lastKey=key;
-  if(lipPaint.on){if(lipPaint.stroke)lipPaintEndStroke();lipPaint.layer=layer;$('lpUndo').disabled=!layer.strokes.length;lipPaint.lastHex=layer.color;if(layer.pigment)lipPaint.lastName=layer.pigment;lipPaintUI();lipStatus(layer.name+' 레이어에 이어서 칠해요.')}
+  if(lipPaint.on){if(lipPaint.stroke)lipPaintEndStroke();lipPaint.layer=layer;$('lpUndo').disabled=!layer.strokes.length;lipPaint.lastHex=layer.color;if(layer.pigment)lipPaint.lastName=layer.pigment;lipPaintUI();syncLipPaletteCheck();lipStatus(layer.name+' 레이어에 이어서 칠해요.')}
   lipPaintRefreshLayers();if(typeof syncBoundaryButtons==='function')syncBoundaryButtons();
   return key;
  },
