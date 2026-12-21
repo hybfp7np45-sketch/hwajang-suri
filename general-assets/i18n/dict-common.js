@@ -171,7 +171,7 @@
     ja: 'よく使う書類を組み合わせて、ホームの6つの枠に保存してください。',
     zh: '把常用的文件组合起来，保存到首页的六个位置。'
   },
-  '동의서 조합하기': { en: 'Create a consent set', ja: '同意書セットを作る', zh: '创建同意书组合' },
+  '동의서 조합하기': { en: 'Create a consent set', ja: '同意書セット作成', zh: '创建同意书组合' },
   '아직 만든 조합이 없어요': { en: 'No set created yet', ja: 'まだセットがありません', zh: '还没有创建组合' },
   '수정': { en: 'Edit', ja: '編集', zh: '修改' },
   '조합하기': { en: 'Combine', ja: '組み合わせ', zh: '组合' },
@@ -2008,3 +2008,141 @@
 ]);
 
 (window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"[#매장명] 예약 안내 #{이름}님, #{날짜} #{시간} #{시술} 예약이 있습니다. 변경이 필요하시면 매장으로 연락해 주세요.": {"en": "[#{shop}] Booking notice — #{name}, you have an appointment on #{date} #{time} for #{service}. Please contact the studio if you need to change it.", "ja": "[#{店名}] 予約案内 #{名前}様、#{日付} #{時間} #{施術} の予約があります。変更が必要な場合は店舗までご連絡ください。", "zh": "[#{店名}] 预约通知 #{姓名}，您有 #{日期} #{时间} #{施术} 的预约。如需变更请联系店铺。"}});
+
+/* 어시핏 운영자 콘솔(슬라이드 서랍) · 설정 서랍 하위 화면(테마·휴무일·회원권) · 내 이용권·초대 모달 번역 보강 (2026-12-21) */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"운영자 메뉴": {"en": "Operator menu", "ja": "運営者メニュー", "zh": "运营者菜单"}, "운영자 메뉴 닫기": {"en": "Close operator menu", "ja": "運営者メニューを閉じる", "zh": "关闭运营者菜单"}, "항목을 누르면 서랍이 닫히고 그 화면만 열립니다.": {"en": "Tap an item and the drawer closes, opening that screen only.", "ja": "項目を押すとドロワーが閉じ、その画面だけが開きます。", "zh": "点击项目后抽屉关闭，只打开该画面。"}, "일반회원 · 등급별 관리": {"en": "Members · manage by plan", "ja": "一般会員・等級別管理", "zh": "普通会员·按等级管理"}, "베이직·스탠다드·프리미엄·맥스 회원, 구매일·남은 일수, 등급·기간 조정": {"en": "Basic·Standard·Premium·Max members, purchase date, days left, plan and period changes", "ja": "ベーシック・スタンダード・プレミアム・マックスの会員、購入日・残り日数、等級・期間の調整", "zh": "基础版·标准版·高级版·旗舰版会员，购买日·剩余天数，调整等级·期限"}, "선물코드 발급": {"en": "Issue gift codes", "ja": "ギフトコード発行", "zh": "发放礼品码"}, "등급 + 이용 기간(1·3·6·12개월·평생)을 골라 발급": {"en": "Pick a plan and period (1·3·6·12 months · lifetime) and issue", "ja": "等級＋利用期間（1・3・6・12ヶ月・生涯）を選んで発行", "zh": "选择等级＋使用期限（1·3·6·12个月·永久）后发放"}, "VIP 초대 관리": {"en": "VIP invites", "ja": "VIP 招待管理", "zh": "VIP 邀请管理"}, "VIP 전용 초대코드 발급, 초대 현황, 15% 현금 정산": {"en": "Issue VIP invite codes, see invite status, 15% cash payout", "ja": "VIP 専用招待コードの発行、招待状況、15% 現金精算", "zh": "发放 VIP 专用邀请码、邀请情况、15% 现金结算"}, "게시판 · 문의 관리": {"en": "Board · inquiries", "ja": "掲示板・お問い合わせ管理", "zh": "留言板·咨询管理"}, "고객 문의를 답변 대기·카테고리별로 모아 보고 답변, 결제 내역 확인": {"en": "Group customer inquiries by pending status and category, reply, and check payment history", "ja": "顧客のお問い合わせを回答待ち・カテゴリ別にまとめて確認し、回答や決済履歴の確認もできます", "zh": "按待回复·分类汇总客户咨询并回复，查看支付记录"}, "‹ 메뉴 목록": {"en": "‹ Menu", "ja": "‹ メニュー一覧", "zh": "‹ 菜单列表"}, "어시핏 홈으로": {"en": "Go to ASSIFIT home", "ja": "ASSIFIT ホームへ", "zh": "前往 ASSIFIT 首页"}, "등급별 회원 수와 구매일·남은 일수를 보고, 등급과 기간을 바로 바꿀 수 있습니다. 같은 등급에서 기간을 저장하면 남은 기간 뒤에 더해집니다.": {"en": "See member counts by plan, purchase dates and days left, and change the plan or period right away. Saving a period on the same plan adds it after the remaining period.", "ja": "等級別の会員数と購入日・残り日数を見て、等級と期間をすぐに変更できます。同じ等級で期間を保存すると、残りの期間の後に加算されます。", "zh": "查看各等级的会员数、购买日和剩余天数，并可立即更改等级和期限。在同一等级保存期限时，会在剩余期限之后累加。"}, "전체": {"en": "All", "ja": "すべて", "zh": "全部"}, "회원 목록을 불러오지 못했습니다.": {"en": "Could not load the member list.", "ja": "会員リストを読み込めませんでした。", "zh": "无法加载会员列表。"}, "운영자 계정 · 모든 기능 사용 가능": {"en": "Operator account · all features available", "ja": "運営者アカウント・すべての機能が利用可能", "zh": "运营者账号·所有功能可用"}, "아직 이용권 없음": {"en": "No license yet", "ja": "利用権なし", "zh": "尚无使用券"}, "구매일(시작일)": {"en": "Purchase date (start)", "ja": "購入日（開始日）", "zh": "购买日（开始日）"}, "구매일": {"en": "Purchase date", "ja": "購入日", "zh": "购买日"}, "만료": {"en": "Expired", "ja": "期限切れ", "zh": "已到期"}, "VIP 초대 15%": {"en": "VIP invite 15%", "ja": "VIP 招待 15%", "zh": "VIP 邀请 15%"}, "운영자 계정은 등급 없이 모든 기능을 사용합니다.": {"en": "Operator accounts can use every feature without a plan.", "ja": "運営者アカウントは等級なしですべての機能を使えます。", "zh": "运营者账号无需等级即可使用所有功能。"}, "등급": {"en": "Plan", "ja": "等級", "zh": "等级"}, "이용 기간": {"en": "Period", "ja": "利用期間", "zh": "使用期限"}, "등급 저장": {"en": "Save plan", "ja": "等級を保存", "zh": "保存等级"}, "등급을 바꾸지 못했습니다.": {"en": "Could not change the plan.", "ja": "等級を変更できませんでした。", "zh": "无法更改等级。"}, "해당 등급의 회원이 없습니다.": {"en": "No members on this plan.", "ja": "この等級の会員はいません。", "zh": "没有该等级的会员。"}, "1개월": {"en": "1 month", "ja": "1ヶ月", "zh": "1个月"}, "3개월": {"en": "3 months", "ja": "3ヶ月", "zh": "3个月"}, "6개월": {"en": "6 months", "ja": "6ヶ月", "zh": "6个月"}, "12개월": {"en": "12 months", "ja": "12ヶ月", "zh": "12个月"}, "평생": {"en": "Lifetime", "ja": "生涯", "zh": "永久"}, "기간 없음": {"en": "No period", "ja": "期間なし", "zh": "无期限"}, "사용됨": {"en": "Used", "ja": "使用済み", "zh": "已使用"}, "미사용": {"en": "Unused", "ja": "未使用", "zh": "未使用"}, "예: SURI": {"en": "e.g. SURI", "ja": "例: SURI", "zh": "例：SURI"}, "등급을 고르고, 월 구독 등급이면 이용 기간까지 골라 발급합니다. 받은 분이 코드를 등록하면 그 등급과 기간이 계정에 적용됩니다.": {"en": "Choose a plan and, for monthly plans, a period, then issue. When the recipient registers the code, that plan and period are applied to their account.", "ja": "等級を選び、月額プランの場合は利用期間も選んで発行します。受け取った人がコードを登録すると、その等級と期間がアカウントに適用されます。", "zh": "选择等级，月订阅等级还需选择使用期限后发放。领取人登记代码后，该等级和期限将应用到其账号。"}, "수량": {"en": "Quantity", "ja": "数量", "zh": "数量"}, "VIP 원장님 선물코드 (초대 시 15% 현금 정산)": {"en": "VIP owner gift code (15% cash payout on invite)", "ja": "VIP 院長ギフトコード（招待時 15% 現金精算）", "zh": "VIP 院长礼品码（邀请时 15% 现金结算）"}, "전용 초대코드 (선택)": {"en": "Custom invite code (optional)", "ja": "専用招待コード（任意）", "zh": "专用邀请码（可选）"}, "최근 발급한 선물코드": {"en": "Recently issued gift codes", "ja": "最近発行したギフトコード", "zh": "最近发放的礼品码"}, "새로고침": {"en": "Refresh", "ja": "更新", "zh": "刷新"}, "발급 중입니다…": {"en": "Issuing…", "ja": "発行中です…", "zh": "正在发放…"}, "코드를 복사해 주세요.": {"en": "Please copy the code.", "ja": "コードをコピーしてください。", "zh": "请复制代码。"}, "선물코드를 발급하지 못했습니다.": {"en": "Could not issue the gift code.", "ja": "ギフトコードを発行できませんでした。", "zh": "无法发放礼品码。"}, "발급한 선물코드가 없습니다.": {"en": "No gift codes issued yet.", "ja": "発行したギフトコードはありません。", "zh": "尚无已发放的礼品码。"}, "선물코드 목록을 불러오지 못했습니다.": {"en": "Could not load the gift code list.", "ja": "ギフトコード一覧を読み込めませんでした。", "zh": "无法加载礼品码列表。"}, "VIP 원장님의 초대 현황과 결제 금액의 15% 현금 정산을 관리합니다. 계좌이체를 마친 뒤 지급 완료로 바꿔 주세요.": {"en": "Manage VIP owners' invites and 15% cash payout of payments. Mark as paid after the bank transfer.", "ja": "VIP 院長の招待状況と決済金額の 15% 現金精算を管理します。口座振込が済んだら支払完了に変更してください。", "zh": "管理 VIP 院长的邀请情况和支付金额 15% 的现金结算。完成转账后请改为已支付。"}, "VIP 전용 초대코드": {"en": "VIP-only invite code", "ja": "VIP 専用招待コード", "zh": "VIP 专用邀请码"}, "VIP 선물코드 + 전용 초대코드 발급": {"en": "Issue VIP gift code + invite code", "ja": "VIP ギフトコード＋専用招待コードを発行", "zh": "发放 VIP 礼品码＋专用邀请码"}, "VIP 정산 현황": {"en": "VIP payout status", "ja": "VIP 精算状況", "zh": "VIP 结算情况"}, "일반 구매자 적립 현황": {"en": "Regular buyer rewards", "ja": "一般購入者の積立状況", "zh": "普通购买者奖励情况"}, "정산 확정": {"en": "Payout confirmed", "ja": "精算確定", "zh": "已确认结算"}, "지급 완료": {"en": "Paid", "ja": "支払完了", "zh": "已支付"}, "적립": {"en": "Reward", "ja": "積立", "zh": "奖励"}, "정산 금액": {"en": "Payout amount", "ja": "精算金額", "zh": "结算金额"}, "이름 없음": {"en": "No name", "ja": "名前なし", "zh": "无姓名"}, "이메일 미입력": {"en": "No email", "ja": "メール未入力", "zh": "未输入邮箱"}, "계좌 미등록": {"en": "No account registered", "ja": "口座未登録", "zh": "未登记账户"}, "일반 구매자 초대 적립 내역이 없습니다.": {"en": "No referral rewards from regular buyers.", "ja": "一般購入者の招待積立履歴はありません。", "zh": "暂无普通购买者的邀请奖励记录。"}, "VIP 초대로 발생한 정산 내역이 없습니다.": {"en": "No payouts from VIP invites.", "ja": "VIP 招待による精算履歴はありません。", "zh": "暂无 VIP 邀请产生的结算记录。"}, "정산 완료 처리": {"en": "Mark as paid", "ja": "精算完了にする", "zh": "标记为已结算"}, "계좌이체를 마쳤다면 지급 완료로 바꿔 주세요. 이 건을 지급 완료로 바꿀까요?": {"en": "If the bank transfer is done, mark it as paid. Mark this one as paid?", "ja": "口座振込が済んだら支払完了に変更してください。この件を支払完了にしますか？", "zh": "如果已完成转账，请改为已支付。要将此条改为已支付吗？"}, "전용 초대코드를 영문·숫자 2자 이상으로 입력해 주세요.": {"en": "Enter a custom invite code of at least 2 letters or digits.", "ja": "専用招待コードは英字・数字 2 文字以上で入力してください。", "zh": "请输入至少 2 位英文或数字的专用邀请码。"}, "VIP 선물코드를 발급했습니다.": {"en": "VIP gift code issued.", "ja": "VIP ギフトコードを発行しました。", "zh": "已发放 VIP 礼品码。"}, "VIP 선물코드를 발급하지 못했습니다.": {"en": "Could not issue the VIP gift code.", "ja": "VIP ギフトコードを発行できませんでした。", "zh": "无法发放 VIP 礼品码。"}, "상태를 바꾸지 못했습니다.": {"en": "Could not change the status.", "ja": "状態を変更できませんでした。", "zh": "无法更改状态。"}, "VIP 초대 내역을 불러오지 못했습니다.": {"en": "Could not load VIP invites.", "ja": "VIP 招待履歴を読み込めませんでした。", "zh": "无法加载 VIP 邀请记录。"}, "고객 문의를 답변 대기·카테고리별로 모아 봅니다. 답변을 저장하면 그 글이 답변 완료로 바뀌고, 아래에서 결제 내역도 함께 봅니다.": {"en": "Customer inquiries are grouped by pending status and category. Saving a reply marks it answered; payment history is shown below.", "ja": "顧客のお問い合わせを回答待ち・カテゴリ別にまとめて表示します。回答を保存すると回答完了に変わり、下で決済履歴も確認できます。", "zh": "按待回复·分类汇总显示客户咨询。保存回复后该条变为已回复，下方可一并查看支付记录。"}, "고객 문의": {"en": "Customer inquiries", "ja": "顧客のお問い合わせ", "zh": "客户咨询"}, "결제 내역": {"en": "Payment history", "ja": "決済履歴", "zh": "支付记录"}, "답변 대기": {"en": "Pending reply", "ja": "回答待ち", "zh": "待回复"}, "답변 완료": {"en": "Answered", "ja": "回答完了", "zh": "已回复"}, "로그인 · 결제 · 이용권": {"en": "Sign-in · payments · license", "ja": "ログイン・決済・利用権", "zh": "登录·支付·使用券"}, "사용법 · 기능 질문": {"en": "How-to · feature questions", "ja": "使い方・機能の質問", "zh": "使用方法·功能咨询"}, "오류 · 버그 신고": {"en": "Errors · bug reports", "ja": "エラー・バグ報告", "zh": "错误·问题反馈"}, "기능 요청 · 개선": {"en": "Feature requests", "ja": "機能リクエスト・改善", "zh": "功能需求·改进"}, "제휴 · 광고 · 기타": {"en": "Partnerships · ads · other", "ja": "提携・広告・その他", "zh": "合作·广告·其他"}, "(제목 없음)": {"en": "(No title)", "ja": "（タイトルなし）", "zh": "（无标题）"}, "운영자 답변": {"en": "Operator reply", "ja": "運営者の回答", "zh": "运营者回复"}, "답변 수정": {"en": "Edit reply", "ja": "回答を修正", "zh": "修改回复"}, "답변 쓰기": {"en": "Write reply", "ja": "回答を書く", "zh": "撰写回复"}, "답변 대기로": {"en": "Back to pending", "ja": "回答待ちに戻す", "zh": "退回待回复"}, "고객에게 보일 답변을 적어 주세요. 저장하면 답변 완료로 바뀝니다.": {"en": "Write the reply the customer will see. Saving marks it as answered.", "ja": "顧客に表示する回答を入力してください。保存すると回答完了になります。", "zh": "请填写将展示给客户的回复。保存后变为已回复。"}, "답변 저장 · 완료 처리": {"en": "Save reply · mark answered", "ja": "回答を保存・完了にする", "zh": "保存回复·标记已回复"}, "문의가 없습니다.": {"en": "No inquiries.", "ja": "お問い合わせはありません。", "zh": "暂无咨询。"}, "답변 대기 중인 문의가 없습니다.": {"en": "No inquiries awaiting a reply.", "ja": "回答待ちのお問い合わせはありません。", "zh": "暂无待回复的咨询。"}, "이 조건에 맞는 문의가 없습니다.": {"en": "No inquiries match this filter.", "ja": "この条件に合うお問い合わせはありません。", "zh": "没有符合该条件的咨询。"}, "답변을 2자 이상 적어 주세요.": {"en": "Write at least 2 characters.", "ja": "回答は 2 文字以上で入力してください。", "zh": "请至少填写 2 个字。"}, "답변을 저장하지 못했습니다.": {"en": "Could not save the reply.", "ja": "回答を保存できませんでした。", "zh": "无法保存回复。"}, "답변을 고객에게 보이지 않고 다시 답변 대기로 돌릴까요? (적어 둔 답변 내용은 남습니다)": {"en": "Move this inquiry back to pending without showing the reply to the customer? (The drafted reply is kept.)", "ja": "回答を顧客に表示せず、回答待ちに戻しますか？（入力した回答内容は残ります）", "zh": "不向客户展示回复并退回待回复吗？（已填写的回复内容会保留）"}, "건수": {"en": "Count", "ja": "件数", "zh": "件数"}, "결제 내역이 없습니다.": {"en": "No payments yet.", "ja": "決済履歴はありません。", "zh": "暂无支付记录。"}, "결제 내역을 불러오지 못했습니다.": {"en": "Could not load payments.", "ja": "決済履歴を読み込めませんでした。", "zh": "无法加载支付记录。"}, "문의를 불러오지 못했습니다.": {"en": "Could not load inquiries.", "ja": "お問い合わせを読み込めませんでした。", "zh": "无法加载咨询。"}, "결제 완료": {"en": "Paid", "ja": "決済完了", "zh": "支付完成"}, "결제 대기": {"en": "Payment pending", "ja": "決済待ち", "zh": "待支付"}, "월 구독": {"en": "Monthly", "ja": "月額", "zh": "月订阅"}, "베이직 이용권": {"en": "Basic license", "ja": "ベーシック利用権", "zh": "基础版使用券"}, "내 예약 화면만 따로 라이트·다크를 고를 수 있어요. 앱 전체 테마와 별개로 이 기기에 저장돼요.": {"en": "You can choose Light or Dark for My bookings only. This is separate from the app theme and saved on this device.", "ja": "「予約」画面だけライト・ダークを別に選べます。アプリ全体のテーマとは別に、この端末に保存されます。", "zh": "可单独为“我的预约”画面选择浅色·深色。与整体主题分开保存在本设备。"}, "내 예약 테마": {"en": "My bookings theme", "ja": "「予約」テーマ", "zh": "我的预约主题"}, "내 예약 테마 선택": {"en": "Choose My bookings theme", "ja": "「予約」テーマを選択", "zh": "选择我的预约主题"}, "밝은 하늘색 화면": {"en": "Bright sky-blue screen", "ja": "明るい空色の画面", "zh": "明亮的天蓝色画面"}, "사용 중": {"en": "In use", "ja": "使用中", "zh": "使用中"}, "눈이 편한 차콜 화면": {"en": "Easy-on-the-eyes charcoal screen", "ja": "目に優しいチャコール画面", "zh": "护眼的炭灰色画面"}, "앱의 다크/라이트를 바꿔도 내 예약에서 고른 테마는 그대로 유지돼요.": {"en": "Changing the app's Light/Dark doesn't change the theme chosen in My bookings.", "ja": "アプリのダーク/ライトを変えても「予約」で選んだテーマはそのまま維持されます。", "zh": "即使更改应用的深色/浅色，“我的预约”中选择的主题也保持不变。"}, "앱 테마 따라가기": {"en": "Follow app theme", "ja": "アプリのテーマに合わせる", "zh": "跟随应用主题"}, "정기 휴무일": {"en": "Regular closed days", "ja": "定休日", "zh": "定期休息日"}, "홈 화면 위쪽의 내일의 첫 예약은 휴무 요일을 건너뛰고 다음 예약을 보여 줘요. 휴무인 요일을 골라 주세요.": {"en": "Tomorrow's first booking at the top of home skips closed weekdays and shows the next booking. Choose the weekdays you are closed.", "ja": "ホーム画面上部の「明日の最初の予約」は定休日を飛ばして次の予約を表示します。定休の曜日を選んでください。", "zh": "首页上方的“明天的第一个预约”会跳过休息日显示下一个预约。请选择休息的星期。"}, "고른 요일은 이 기기에 저장되고 홈 화면에 바로 반영돼요.": {"en": "Selected days are saved on this device and applied to home right away.", "ja": "選んだ曜日はこの端末に保存され、ホーム画面にすぐ反映されます。", "zh": "所选星期保存在本设备并立即反映到首页。"}, "고객에게 판매할 회원권 상품을 만들어요. 고객 탭에서 구매를 등록할 수 있어요.": {"en": "Create pass products to sell to customers. You can register purchases in the Customer tab.", "ja": "お客様に販売する会員券商品を作ります。顧客タブで購入を登録できます。", "zh": "创建售卖给客户的会员券商品。可在客户选项卡登记购买。"}, "등록된 상품이 없어요.": {"en": "No products registered.", "ja": "登録された商品がありません。", "zh": "暂无已登记的商品。"}, "회원권 상품": {"en": "Pass product", "ja": "会員券商品", "zh": "会员券商品"}, "상품 선택": {"en": "Select a product", "ja": "商品を選択", "zh": "选择商品"}, "구매 등록": {"en": "Register purchase", "ja": "購入を登録", "zh": "登记购买"}, "구매가격": {"en": "Purchase price", "ja": "購入価格", "zh": "购买价格"}, "최초 적용": {"en": "Initial credit", "ja": "初回適用", "zh": "首次应用"}, "누적 차감": {"en": "Total used", "ja": "累計差引", "zh": "累计扣减"}, "잔여": {"en": "Remaining", "ja": "残り", "zh": "剩余"}, "사용할 금액 (원)": {"en": "Amount to use (KRW)", "ja": "使用する金額（ウォン）", "zh": "使用金额（韩元）"}, "사용할 횟수 (회)": {"en": "Times to use", "ja": "使用する回数（回）", "zh": "使用次数（次）"}, "사용 메모": {"en": "Usage note", "ja": "使用メモ", "zh": "使用备注"}, "사용 차감": {"en": "Use and deduct", "ja": "使用差し引き", "zh": "使用扣减"}, "사용 내역": {"en": "Usage history", "ja": "使用履歴", "zh": "使用记录"}, "내 이용권": {"en": "My license", "ja": "マイ利用権", "zh": "我的使用券"}, "내 이용권 정보": {"en": "My license details", "ja": "マイ利用権の情報", "zh": "我的使用券信息"}, "로그인 후 이용권을 확인할 수 있습니다.": {"en": "Sign in to view your license.", "ja": "ログイン後に利用権を確認できます。", "zh": "登录后可查看使用券。"}, "운영자 계정": {"en": "Operator account", "ja": "運営者アカウント", "zh": "运营者账号"}, "계정": {"en": "Account", "ja": "アカウント", "zh": "账号"}, "어시핏 홈·눈썹·입술·내 예약(설정 서랍)까지 모든 기능을 잠금 없이 사용할 수 있습니다.": {"en": "Use every feature — ASSIFIT home, brows, lips and My bookings (settings drawer) — with no locks.", "ja": "ASSIFIT ホーム・眉・リップ・予約（設定ドロワー）まですべての機能をロックなしで利用できます。", "zh": "ASSIFIT 首页·眉毛·唇部·我的预约（设置抽屉）等所有功能均可无锁使用。"}, "회원·선물코드 관리는 헤더의": {"en": "Member and gift-code management is in the operator drawer opened by pressing", "ja": "会員・ギフトコードの管理は、ヘッダーの", "zh": "会员·礼品码管理在页眉的"}, "를 눌러 여는 운영자 서랍에서 합니다.": {"en": "in the header.", "ja": "を押して開く運営者ドロワーで行います。", "zh": "按钮打开的运营者抽屉中进行。"}, "만료일": {"en": "Expiry date", "ja": "有効期限", "zh": "到期日"}, "남은 기간": {"en": "Time left", "ja": "残り期間", "zh": "剩余期限"}, "기간 제한 없음": {"en": "No time limit", "ja": "期間制限なし", "zh": "无期限限制"}, "가격을 불러오는 중입니다…": {"en": "Loading prices…", "ja": "価格を読み込んでいます…", "zh": "正在加载价格…"}, "쿠폰으로 받은 등급보다 높은 등급을 쓰고 싶을 때 월 구독으로 올릴 수 있습니다.": {"en": "If you want a plan higher than the one from your coupon, you can upgrade to a monthly subscription.", "ja": "クーポンで受け取った等級より高い等級を使いたいときは、月額購読に上げることができます。", "zh": "想使用比优惠券等级更高的等级时，可升级为月订阅。"}, "월 구독 상품이 아직 없습니다.": {"en": "No monthly plans available yet.", "ja": "月額プランはまだありません。", "zh": "暂无月订阅商品。"}, "월 구독 가격을 불러오지 못했습니다.": {"en": "Could not load monthly prices.", "ja": "月額価格を読み込めませんでした。", "zh": "无法加载月订阅价格。"}, "결제가 끝났습니다. 이용권 등급을 올렸어요.": {"en": "Payment complete. Your plan has been upgraded.", "ja": "決済が完了しました。利用権の等級を上げました。", "zh": "支付完成，使用券等级已升级。"}, "월 구독 결제를 시작하지 못했습니다.": {"en": "Could not start the monthly subscription payment.", "ja": "月額決済を開始できませんでした。", "zh": "无法开始月订阅支付。"}, "사용할 수 없는 초대코드입니다.": {"en": "This invite code cannot be used.", "ja": "使用できない招待コードです。", "zh": "无法使用的邀请码。"}, "아래 코드를 복사해 주세요.": {"en": "Please copy the code below.", "ja": "下のコードをコピーしてください。", "zh": "请复制下方代码。"}, "요청이 잠시 제한되었습니다. 1분 뒤 재발송을 눌러 주세요.": {"en": "Requests are temporarily limited. Try resending in a minute.", "ja": "リクエストが一時的に制限されました。1 分後に再送信を押してください。", "zh": "请求暂时受限，请 1 分钟后再按重发。"}, "운영자 계정은 모든 기능을 이미 사용할 수 있습니다.": {"en": "Operator accounts can already use every feature.", "ja": "運営者アカウントはすでにすべての機能を使えます。", "zh": "运营者账号已可使用所有功能。"}, "이미 더 높은 등급을 사용 중입니다.": {"en": "You are already on a higher plan.", "ja": "すでに上位の等級を使用中です。", "zh": "您正在使用更高的等级。"}, "초대 정보를 불러오지 못했습니다.": {"en": "Could not load invite information.", "ja": "招待情報を読み込めませんでした。", "zh": "无法加载邀请信息。"}, "초대코드를 확인하지 못했습니다.": {"en": "Could not check the invite code.", "ja": "招待コードを確認できませんでした。", "zh": "无法确认邀请码。"}, "인증 메일을 보내지 못했습니다. 재발송을 눌러 주세요.": {"en": "Could not send the verification email. Please press resend.", "ja": "認証メールを送信できませんでした。再送信を押してください。", "zh": "无法发送验证邮件，请按重发。"}, "운영자 계정만 사용할 수 있습니다.": {"en": "Only operator accounts can use this.", "ja": "運営者アカウントのみ利用できます。", "zh": "仅运营者账号可使用。"}, "로그인이 필요합니다.": {"en": "Please sign in.", "ja": "ログインが必要です。", "zh": "需要登录。"}, "00분": {"en": "00 min", "ja": "00分", "zh": "00 分钟"}, "10분": {"en": "10 min", "ja": "10分", "zh": "10 分钟"}, "20분": {"en": "20 min", "ja": "20分", "zh": "20 分钟"}, "40분": {"en": "40 min", "ja": "40分", "zh": "40 分钟"}, "50분": {"en": "50 min", "ja": "50分", "zh": "50 分钟"}, "1시간 10분": {"en": "1 hr 10 min", "ja": "1時間10分", "zh": "1 小时 10 分钟"}, "1시간10분": {"en": "1 hr 10 min", "ja": "1時間10分", "zh": "1 小时 10 分钟"}, "1시간 20분": {"en": "1 hr 20 min", "ja": "1時間20分", "zh": "1 小时 20 分钟"}, "1시간20분": {"en": "1 hr 20 min", "ja": "1時間20分", "zh": "1 小时 20 分钟"}, "1시간30분": {"en": "1 hr 30 min", "ja": "1時間30分", "zh": "1 小时 30 分钟"}, "1시간 40분": {"en": "1 hr 40 min", "ja": "1時間40分", "zh": "1 小时 40 分钟"}, "1시간40분": {"en": "1 hr 40 min", "ja": "1時間40分", "zh": "1 小时 40 分钟"}, "1시간 50분": {"en": "1 hr 50 min", "ja": "1時間50分", "zh": "1 小时 50 分钟"}, "1시간50분": {"en": "1 hr 50 min", "ja": "1時間50分", "zh": "1 小时 50 分钟"}, "2시간 10분": {"en": "2 hr 10 min", "ja": "2時間10分", "zh": "2 小时 10 分钟"}, "2시간10분": {"en": "2 hr 10 min", "ja": "2時間10分", "zh": "2 小时 10 分钟"}, "2시간 20분": {"en": "2 hr 20 min", "ja": "2時間20分", "zh": "2 小时 20 分钟"}, "2시간20분": {"en": "2 hr 20 min", "ja": "2時間20分", "zh": "2 小时 20 分钟"}, "2시간30분": {"en": "2 hr 30 min", "ja": "2時間30分", "zh": "2 小时 30 分钟"}, "2시간 40분": {"en": "2 hr 40 min", "ja": "2時間40分", "zh": "2 小时 40 分钟"}, "2시간40분": {"en": "2 hr 40 min", "ja": "2時間40分", "zh": "2 小时 40 分钟"}, "2시간 50분": {"en": "2 hr 50 min", "ja": "2時間50分", "zh": "2 小时 50 分钟"}, "2시간50분": {"en": "2 hr 50 min", "ja": "2時間50分", "zh": "2 小时 50 分钟"}, "3시간 10분": {"en": "3 hr 10 min", "ja": "3時間10分", "zh": "3 小时 10 分钟"}, "3시간10분": {"en": "3 hr 10 min", "ja": "3時間10分", "zh": "3 小时 10 分钟"}, "3시간 20분": {"en": "3 hr 20 min", "ja": "3時間20分", "zh": "3 小时 20 分钟"}, "3시간20분": {"en": "3 hr 20 min", "ja": "3時間20分", "zh": "3 小时 20 分钟"}, "3시간 30분": {"en": "3 hr 30 min", "ja": "3時間30分", "zh": "3 小时 30 分钟"}, "3시간30분": {"en": "3 hr 30 min", "ja": "3時間30分", "zh": "3 小时 30 分钟"}, "3시간 40분": {"en": "3 hr 40 min", "ja": "3時間40分", "zh": "3 小时 40 分钟"}, "3시간40분": {"en": "3 hr 40 min", "ja": "3時間40分", "zh": "3 小时 40 分钟"}, "3시간 50분": {"en": "3 hr 50 min", "ja": "3時間50分", "zh": "3 小时 50 分钟"}, "3시간50분": {"en": "3 hr 50 min", "ja": "3時間50分", "zh": "3 小时 50 分钟"}, "4시간 10분": {"en": "4 hr 10 min", "ja": "4時間10分", "zh": "4 小时 10 分钟"}, "4시간10분": {"en": "4 hr 10 min", "ja": "4時間10分", "zh": "4 小时 10 分钟"}, "4시간 20분": {"en": "4 hr 20 min", "ja": "4時間20分", "zh": "4 小时 20 分钟"}, "4시간20분": {"en": "4 hr 20 min", "ja": "4時間20分", "zh": "4 小时 20 分钟"}, "4시간 30분": {"en": "4 hr 30 min", "ja": "4時間30分", "zh": "4 小时 30 分钟"}, "4시간30분": {"en": "4 hr 30 min", "ja": "4時間30分", "zh": "4 小时 30 分钟"}, "4시간 40분": {"en": "4 hr 40 min", "ja": "4時間40分", "zh": "4 小时 40 分钟"}, "4시간40분": {"en": "4 hr 40 min", "ja": "4時間40分", "zh": "4 小时 40 分钟"}, "4시간 50분": {"en": "4 hr 50 min", "ja": "4時間50分", "zh": "4 小时 50 分钟"}, "4시간50분": {"en": "4 hr 50 min", "ja": "4時間50分", "zh": "4 小时 50 分钟"}, "5시간": {"en": "5 hr", "ja": "5時間", "zh": "5 小时"}, "5시간 10분": {"en": "5 hr 10 min", "ja": "5時間10分", "zh": "5 小时 10 分钟"}, "5시간10분": {"en": "5 hr 10 min", "ja": "5時間10分", "zh": "5 小时 10 分钟"}, "5시간 20분": {"en": "5 hr 20 min", "ja": "5時間20分", "zh": "5 小时 20 分钟"}, "5시간20분": {"en": "5 hr 20 min", "ja": "5時間20分", "zh": "5 小时 20 分钟"}, "5시간 30분": {"en": "5 hr 30 min", "ja": "5時間30分", "zh": "5 小时 30 分钟"}, "5시간30분": {"en": "5 hr 30 min", "ja": "5時間30分", "zh": "5 小时 30 分钟"}, "5시간 40분": {"en": "5 hr 40 min", "ja": "5時間40分", "zh": "5 小时 40 分钟"}, "5시간40분": {"en": "5 hr 40 min", "ja": "5時間40分", "zh": "5 小时 40 分钟"}, "5시간 50분": {"en": "5 hr 50 min", "ja": "5時間50分", "zh": "5 小时 50 分钟"}, "5시간50분": {"en": "5 hr 50 min", "ja": "5時間50分", "zh": "5 小时 50 分钟"}, "6시간": {"en": "6 hr", "ja": "6時間", "zh": "6 小时"}, "6시간 10분": {"en": "6 hr 10 min", "ja": "6時間10分", "zh": "6 小时 10 分钟"}, "6시간10분": {"en": "6 hr 10 min", "ja": "6時間10分", "zh": "6 小时 10 分钟"}, "6시간 20분": {"en": "6 hr 20 min", "ja": "6時間20分", "zh": "6 小时 20 分钟"}, "6시간20분": {"en": "6 hr 20 min", "ja": "6時間20分", "zh": "6 小时 20 分钟"}, "6시간 30분": {"en": "6 hr 30 min", "ja": "6時間30分", "zh": "6 小时 30 分钟"}, "6시간30분": {"en": "6 hr 30 min", "ja": "6時間30分", "zh": "6 小时 30 分钟"}, "6시간 40분": {"en": "6 hr 40 min", "ja": "6時間40分", "zh": "6 小时 40 分钟"}, "6시간40분": {"en": "6 hr 40 min", "ja": "6時間40分", "zh": "6 小时 40 分钟"}, "6시간 50분": {"en": "6 hr 50 min", "ja": "6時間50分", "zh": "6 小时 50 分钟"}, "6시간50분": {"en": "6 hr 50 min", "ja": "6時間50分", "zh": "6 小时 50 分钟"}, "7시간": {"en": "7 hr", "ja": "7時間", "zh": "7 小时"}, "7시간 10분": {"en": "7 hr 10 min", "ja": "7時間10分", "zh": "7 小时 10 分钟"}, "7시간10분": {"en": "7 hr 10 min", "ja": "7時間10分", "zh": "7 小时 10 分钟"}, "7시간 20분": {"en": "7 hr 20 min", "ja": "7時間20分", "zh": "7 小时 20 分钟"}, "7시간20분": {"en": "7 hr 20 min", "ja": "7時間20分", "zh": "7 小时 20 分钟"}, "7시간 30분": {"en": "7 hr 30 min", "ja": "7時間30分", "zh": "7 小时 30 分钟"}, "7시간30분": {"en": "7 hr 30 min", "ja": "7時間30分", "zh": "7 小时 30 分钟"}, "7시간 40분": {"en": "7 hr 40 min", "ja": "7時間40分", "zh": "7 小时 40 分钟"}, "7시간40분": {"en": "7 hr 40 min", "ja": "7時間40分", "zh": "7 小时 40 分钟"}, "7시간 50분": {"en": "7 hr 50 min", "ja": "7時間50分", "zh": "7 小时 50 分钟"}, "7시간50분": {"en": "7 hr 50 min", "ja": "7時間50分", "zh": "7 小时 50 分钟"}, "8시간": {"en": "8 hr", "ja": "8時間", "zh": "8 小时"}, "카테고리 이름": {"en": "Category name", "ja": "カテゴリ名", "zh": "分类名称"}, "＋ 시술 추가": {"en": "＋ Add treatment", "ja": "＋ 施術を追加", "zh": "＋ 添加施术"}, "카테고리 삭제": {"en": "Delete category", "ja": "カテゴリを削除", "zh": "删除分类"}});
+
+/* 어시핏 운영자 콘솔 · 설정 · 이용권 문구의 숫자·날짜 조합 패턴 (2026-12-21) */
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})(
+[
+  { re: /^답변 대기 (\d+)$/, fn: function (m, l) {
+      if (l === 'ja') return '回答待ち ' + m[1];
+      if (l === 'zh') return '待回复 ' + m[1];
+      return 'Pending ' + m[1];
+    } },
+  { re: /^최근 로그인 (.+)$/, fn: function (m, l) {
+      if (l === 'ja') return '最終ログイン ' + m[1];
+      if (l === 'zh') return '最近登录 ' + m[1];
+      return 'Last sign-in ' + m[1];
+    } },
+  { re: /^D-(.+)일$/, fn: function (m, l) {
+      if (l === 'ja') return 'D-' + m[1];
+      if (l === 'zh') return 'D-' + m[1];
+      return 'D-' + m[1];
+    } },
+  { re: /^(\d+)개를 발급했습니다\.$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + ' 件発行しました。';
+      if (l === 'zh') return '已发放 ' + m[1] + ' 个。';
+      return 'Issued ' + m[1] + ' code(s).';
+    } },
+  { re: /^방금 발급: (.+)$/, fn: function (m, l) {
+      var s = m[1];
+      if (l === 'ja') s = s.replace(/ベーシック/g, 'ベーシック').replace(/スタンダード/g, 'スタンダード').replace(/プレミアム/g, 'プレミアム').replace(/マックス/g, 'マックス').replace(/生涯/g, '生涯').replace(/ヶ月/g, 'ヶ月');
+      return (l === 'ja' ? '発行しました: ' : (l === 'zh' ? '刚刚发放：' : 'Just issued: ')) + s;
+    } },
+  { re: /^(.+) · 결제 ([\d,]+)원 · 초대코드 (.+)$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + '・決済 ' + m[2] + '円・招待コード ' + m[3];
+      if (l === 'zh') return m[1] + ' · 支付 ' + m[2] + ' 韩元 · 邀请码 ' + m[3];
+      return m[1] + ' · Paid ' + m[2] + ' KRW · Invite code ' + m[3];
+    } },
+  { re: /^(.+) · 결제 ([\d,]+)원$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + '・決済 ' + m[2] + '円';
+      if (l === 'zh') return m[1] + ' · 支付 ' + m[2] + ' 韩元';
+      return m[1] + ' · Paid ' + m[2] + ' KRW';
+    } },
+  { re: /^· 계좌 (.+)$/, fn: function (m, l) {
+      if (l === 'ja') return '・口座 ' + m[1];
+      if (l === 'zh') return ' · 账户 ' + m[1];
+      return ' · Account ' + m[1];
+    } },
+  { re: /^· 계좌 미등록$/, fn: function (m, l) {
+      if (l === 'ja') return '・口座未登録';
+      if (l === 'zh') return ' · 未登记账户';
+      return ' · No account registered';
+    } },
+  { re: /^([\d,]+)원 \/ 월 · 오픈 예정$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + 'ウォン / 月・公開予定';
+      if (l === 'zh') return m[1] + '韩元 / 月 · 即将开放';
+      return m[1] + ' KRW / mo · Coming soon';
+    } },
+  { re: /^([\d,]+)원 \/ 월$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + 'ウォン / 月';
+      if (l === 'zh') return m[1] + '韩元 / 月';
+      return m[1] + ' KRW / mo';
+    } },
+  { re: /^(.+) 이용권$/, fn: function (m, l) {
+      var inner = (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(m[1]) : m[1];
+      if (l === 'ja') return inner + ' 利用権';
+      if (l === 'zh') return inner + ' 使用券';
+      return inner + ' license';
+    } },
+  { re: /^(.+) 월 구독$/, fn: function (m, l) {
+      var inner = (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(m[1]) : m[1];
+      if (l === 'ja') return inner + ' 月額';
+      if (l === 'zh') return inner + ' 月订阅';
+      return inner + ' monthly';
+    } },
+  { re: /^결제하기 \((.+)\)$/, fn: function (m, l) {
+      if (l === 'ja') return '決済する（' + m[1] + '）';
+      if (l === 'zh') return '去支付（' + m[1] + '）';
+      return 'Pay (' + m[1] + ')';
+    } },
+  { re: /^결제가 완료되지 않았습니다\.\s*(.*)$/, fn: function (m, l) {
+      if (l === 'ja') return '決済が完了しませんでした。' + m[1];
+      if (l === 'zh') return '支付未完成。' + m[1];
+      return 'Payment was not completed. ' + m[1];
+    } },
+  { re: /^원장님은 결제 금액의 5%가 적립되어 월 구독료로 사용하실 수 있습니다\. \(오픈 1개월 특가 기간에도 적용 · ([\d,]+)원 결제 시 ([\d,]+)원 적립\)$/, fn: function (m, l) {
+      if (l === 'ja') return '院長には決済金額の 5% が積立され、月額購読料として使えます。（オープン 1 ヶ月限定価格期間にも適用・' + m[1] + 'ウォン決済時 ' + m[2] + 'ウォン積立）';
+      if (l === 'zh') return '院长可获得支付金额 5% 的入账，可用于月订阅费。（开业 1 个月限时价期间同样适用 · 支付 ' + m[1] + ' 韩元时入账 ' + m[2] + ' 韩元）';
+      return 'Owners earn 5% of the payment as credit toward the monthly subscription. (Applies during the launch-month price · ' + m[2] + ' KRW credit on a ' + m[1] + ' KRW payment)';
+    } },
+  { re: /^등록 완료! 초대코드는 (.+) 로 발급되었습니다\.$/, fn: function (m, l) {
+      if (l === 'ja') return '登録完了！招待コードは ' + m[1] + ' で発行されました。';
+      if (l === 'zh') return '登记完成！邀请码已发放为 ' + m[1] + '。';
+      return 'Registered! Your invite code is ' + m[1] + '.';
+    } },
+  { re: /^지급 완료 ([\d,]+)원 · 전체 ([\d,]+)원 (.+)$/, fn: function (m, l) {
+      var inner = (window.assifitI18n && window.assifitI18n.t) ? window.assifitI18n.t(m[3]) : m[3];
+      if (l === 'ja') return '支払完了 ' + m[1] + 'ウォン・全体 ' + m[2] + 'ウォン ' + inner;
+      if (l === 'zh') return '已支付 ' + m[1] + ' 韩元 · 全部 ' + m[2] + ' 韩元 ' + inner;
+      return 'Paid ' + m[1] + ' KRW · Total ' + m[2] + ' KRW ' + inner;
+    } },
+  { re: /^지금 앱 전체 테마는 (다크|라이트)예요\. 아직 따로 고르지 않아 앱 테마를 따라가요\.$/, fn: function (m, l) {
+      var th = m[1] === '다크' ? {en:'dark', ja:'ダーク', zh:'深色'} : {en:'light', ja:'ライト', zh:'浅色'};
+      if (l === 'ja') return '現在アプリ全体のテーマは' + th.ja + 'です。まだ別に選んでいないのでアプリのテーマに従います。';
+      if (l === 'zh') return '目前应用整体主题为' + th.zh + '。尚未单独选择，跟随应用主题。';
+      return 'The app theme is currently ' + th.en + '. You have not chosen a separate one, so My bookings follows the app theme.';
+    } },
+  { re: /^지금 앱 전체 테마는 (다크|라이트)예요\. 내 예약은 따로 (다크 그레이|라이트)로 저장돼 있어요\.$/, fn: function (m, l) {
+      var th = m[1] === '다크' ? {en:'dark', ja:'ダーク', zh:'深色'} : {en:'light', ja:'ライト', zh:'浅色'};
+      var bk = m[2] === '다크 그레이' ? {en:'dark gray', ja:'ダークグレー', zh:'深灰色'} : {en:'light', ja:'ライト', zh:'浅色'};
+      if (l === 'ja') return '現在アプリ全体のテーマは' + th.ja + 'です。予約は別に' + bk.ja + 'で保存されています。';
+      if (l === 'zh') return '目前应用整体主题为' + th.zh + '。我的预约单独保存为' + bk.zh + '。';
+      return 'The app theme is currently ' + th.en + '. My bookings is saved separately as ' + bk.en + '.';
+    } },
+  { re: /^원장님은 결제 금액의 5%가 적립되어 월 구독료로 사용하실 수 있습니다\. \(오픈 1개월 특가 기간에도 적용 · (.+)\)$/, fn: function (m, l) {
+      return m[0];
+    } },
+  { re: /^(.+) · 구매 ([\d,]+)원 → ([\d,]+)(원 충전|회 제공)$/, fn: function (m, l) {
+      if (l === 'ja') return m[1] + '・購入 ' + m[2] + 'ウォン → ' + m[3] + (m[4] === '원 충전' ? 'ウォン チャージ' : '回提供');
+      if (l === 'zh') return m[1] + ' · 购买 ' + m[2] + '韩元 → ' + m[3] + (m[4] === '원 충전' ? '韩元充值' : '次提供');
+      return m[1] + ' · Paid ' + m[2] + ' KRW → ' + m[3] + (m[4] === '원 충전' ? ' KRW credit' : ' sessions');
+    } },
+  { re: /^시술 (\d+) 이름$/, fn: function (m, l) {
+      if (l === 'ja') return '施術 ' + m[1] + ' の名前';
+      if (l === 'zh') return '施术 ' + m[1] + ' 名称';
+      return 'Treatment ' + m[1] + ' name';
+    } },
+  { re: /^시술 (\d+) 소요시간$/, fn: function (m, l) {
+      if (l === 'ja') return '施術 ' + m[1] + ' の所要時間';
+      if (l === 'zh') return '施术 ' + m[1] + ' 所需时间';
+      return 'Treatment ' + m[1] + ' duration';
+    } },
+  { re: /^시술 (\d+) 삭제$/, fn: function (m, l) {
+      if (l === 'ja') return '施術 ' + m[1] + ' を削除';
+      if (l === 'zh') return '删除施术 ' + m[1];
+      return 'Remove treatment ' + m[1];
+    } }
+]
+);
