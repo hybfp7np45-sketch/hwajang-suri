@@ -2534,6 +2534,36 @@
 "en": "＋ Create pass product",
 "ja": "＋ 会員券商品を作成",
 "zh": "＋ 创建会员券商品"
+},
+"기본 발송 방법": {
+"en": "Default send method",
+"ja": "既定の送信方法",
+"zh": "默认发送方式"
+},
+"규칙 기본값 따름": {
+"en": "Follow rule default",
+"ja": "ルールの既定に従う",
+"zh": "跟随规则默认"
+},
+"규칙마다 기본 발송 방법을 고르고, 예약 화면에서 발송 방법을 따로 고르면 그 방법이 우선해요.": {
+"en": "Choose a default send method for each rule. If you pick a send method in the booking screen, that choice takes priority.",
+"ja": "ルールごとに既定の送信方法を選び、予約画面で送信方法を別に選ぶとそちらが優先されます。",
+"zh": "每个规则选择默认发送方式；在预约画面单独选择发送方式时，以该选择为准。"
+},
+"문자로 보내요. 예약 화면에서 발송 방법을 따로 고르지 않으면 이 방법으로 보내요. 알림톡 칸은 알림톡을 골랐을 때 쓰여요.": {
+"en": "Sends a text message (LMS). Unless a booking chooses another send method, messages go this way. The Alimtalk fields are used only when Alimtalk is selected.",
+"ja": "メッセージ（LMS）で送ります。予約画面で送信方法を別に選ばない限り、この方法で送信します。アリムトーク欄はアリムトークを選んだときに使われます。",
+"zh": "以短信（LMS）发送。除非在预约画面另选发送方式，否则按此方式发送。选择通知消息时才会使用通知消息栏。"
+},
+"알림톡으로 보내요. 아래 알림톡 템플릿 코드와 승인된 알림톡 문구를 쓰고, 알림톡 실패 시 문자 대체를 켜면 문자로 대신 보내요.": {
+"en": "Sends Kakao Alimtalk. Uses the Alimtalk template code and approved Alimtalk text below. If 'send a text instead if Alimtalk fails' is on, a text is sent if it fails.",
+"ja": "アリムトークで送ります。下のアリムトークテンプレートコードと承認済みのアリムトーク文面を使い、アリムトーク失敗時にメッセージで代替送信がオンの場合はメッセージで代わりに送ります。",
+"zh": "以通知消息（Kakao Alimtalk）发送。使用下方通知消息模板代码和已审核的通知消息文案；开启“通知消息失败时以短信替代发送”时，失败会改发短信。"
+},
+"알림톡을 고른 규칙은 알림톡 템플릿 코드를 입력해 주세요.": {
+"en": "For a rule that sends Alimtalk, enter the Alimtalk template code.",
+"ja": "アリムトークを選んだルールはアリムトークテンプレートコードを入力してください。",
+"zh": "选择通知消息的规则请输入通知消息模板代码。"
 }
 });
 
