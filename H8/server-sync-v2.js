@@ -7,6 +7,14 @@
  *  - 로그인 시 서버 스냅샷과 로컬을 비교해, 서버에 없는 로컬 최신 데이터(예약·설정·고객 등)를 덮어쓰지 않고 먼저 올린다.
  *  - 매 저장마다 6,526명 고객을 전부 다시 쓰지 않도록 엔티티 해시 인덱스를 두고 변경분만 배치로 저장.
  *  - 저장 완료 후 markerKey(user.uid)를 새 토큰으로 갱신해 다음 로그인 때 불필요한 복구·새로고침이 돌지 않게 함.
+ *
+ * 2026-12-21 용량 최적화(iOS Safari localStorage 5MB 한도 대응):
+ *  - readAll/readEntity가 Firestore 내부 메타(_schemaVersion, _migrationId, _savedAt, _chunked, _chunkCount, _bytes)를
+ *    제거한 뒤 돌려준다(stripServerMeta). 해시 계산도 같은 기준이라 index가 어긋나지 않는다.
+ *  - customers는 복구·해시 시 빈 문자열/null/빈 배열·빈 객체 필드를 정리한다(compactCustomer).
+ *  - assifit.serverDataV2.index.<uid>는 IndexedDB 우선 저장(실패 시 localStorage 폴백)으로 옮겨
+ *    localStorage 5MB 한도를 예약·고객 데이터에 온전히 확보한다.
+ *  - restore는 저장 전 보조 캐시를 정리하고, QuotaExceededError 등 오류를 console.warn으로 자세히 남긴다.
  */
 (function(){
   'use strict';
@@ -18,7 +26,8 @@
   const SOURCE_OF={customers:'customers',bookings:'bookings',treatmentRecords:'records',consents:'consents',palettes:'palettes',appState:'appState'};
   /* 저장 순서: 설정(별도) → 예약/기록/동의서/팔레트/앱상태 → 고객(대용량, 마지막) */
   const SAVE_ORDER=['bookings','treatmentRecords','consents','palettes','appState','customers'];
-  const HASH_IGNORED=['id','_schemaVersion','_migrationId','_savedAt','_chunked','_chunkCount','_bytes'];
+  const SERVER_META=['_schemaVersion','_migrationId','_savedAt','_chunked','_chunkCount','_bytes'];
+  const HASH_IGNORED=['id',...SERVER_META];
   const NESTED='__ASSIFIT_NESTED_ARRAY_JSON__:';
   const nativeSet=Storage.prototype.setItem;
   const safeJson=v=>{try{return JSON.parse(v);}catch(_){return v;}};
@@ -35,6 +44,28 @@
     if(Array.isArray(v)) return v.map(decodeNested);
     if(v&&typeof v==='object') return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,decodeNested(x)]));
     return v;
+  };
+  /* Firestore 문서에만 붙는 서버 내부 메타 필드를 제거한다(로컬 데이터에는 남기지 않음). */
+  const stripServerMeta=v=>{
+    if(!v||typeof v!=='object'||Array.isArray(v))return v;
+    const out={};
+    for(const k of Object.keys(v))if(!SERVER_META.includes(k))out[k]=v[k];
+    return out;
+  };
+  /* 빈 문자열·null·빈 배열·빈 객체는 로컬 JSON 용량만 늘리므로 저장 전에 정리한다. */
+  const isEmptyValue=v=>v===null||v===undefined||v===''||(Array.isArray(v)?v.length===0:(typeof v==='object'&&Object.keys(v).length===0));
+  const compactValue=v=>{
+    if(Array.isArray(v))return v.map(compactValue);
+    if(v&&typeof v==='object'){
+      const out={};
+      for(const k of Object.keys(v)){const x=compactValue(v[k]);if(!isEmptyValue(x))out[k]=x;}
+      return out;
+    }
+    return v;
+  };
+  const compactCustomer=c=>{
+    const stripped=stripServerMeta(c);
+    return stripped&&typeof stripped==='object'&&!Array.isArray(stripped)?compactValue(stripped):stripped;
   };
   const stripUndefined=v=>{
     if(Array.isArray(v)) return v.map(stripUndefined);
@@ -64,7 +95,11 @@
     for(const k of Object.keys(item))if(!HASH_IGNORED.includes(k))out[k]=item[k];
     return out;
   };
-  const hashEntity=item=>hashValue(entityCore(item));
+  /* customers는 빈 필드를 정리한 형태를 기준으로 해시한다(서버·로컬 어느 쪽에 빈 필드가 있든 같은 해시). */
+  const hashEntity=(item,col)=>{
+    const base=col==='customers'&&item&&typeof item==='object'&&!Array.isArray(item)?compactCustomer(item):item;
+    return hashValue(entityCore(base));
+  };
 
   /* ── 로컬 데이터 수집 ──────────────────────────────────────────── */
   async function collect(){
@@ -93,37 +128,134 @@
 
   /* ── 엔티티 해시 인덱스(기기 로컬) ────────────────────────────────
    * 마지막으로 서버와 같았던 각 엔티티의 해시를 보관해, 저장할 때 바뀐 항목만 올린다.
-   * localStorage 한도 절약을 위해 "id:hash" 줄바꿈 목록으로 압축한다.
+   * "id:hash" 줄바꿈 목록으로 압축하고, localStorage 5MB 한도를 아끼기 위해 IndexedDB에
+   * 우선 저장한다(IndexedDB를 쓸 수 없을 때만 localStorage 폴백).
    */
   const indexKey=uid=>SYNC_LOCAL_PREFIX+'index.'+uid;
   const markerKey=uid=>SYNC_LOCAL_PREFIX+'applied.'+uid;
   const reloadKeyFor=uid=>SYNC_LOCAL_PREFIX+'reload.'+uid;
   const ownerKey=SYNC_LOCAL_PREFIX+'owner';
   const emptyIndex=()=>({v:1,settingsHash:'',entities:Object.fromEntries(COLLECTIONS.map(c=>[c,{}]))});
-  function readIndex(uid){
-    try{
-      const o=safeJson(localStorage.getItem(indexKey(uid))||'null');
-      if(!o||o.v!==1)return null;
-      const idx={v:1,settingsHash:o.settingsHash||'',entities:{}};
-      for(const c of COLLECTIONS){
-        const map={},raw=o.entities&&o.entities[c]||'';
-        for(const line of String(raw).split('\n')){
-          if(!line)continue;
-          const p=line.lastIndexOf(':');
-          if(p<1)continue;
-          map[line.slice(0,p)]=line.slice(p+1);
-        }
-        idx.entities[c]=map;
-      }
-      return idx;
-    }catch(_){return null;}
+  const IDB_NAME='assifit-sync-v2',IDB_STORE='index';
+  let idbPromise=null;
+  function openIndexDb(){
+    if(idbPromise)return idbPromise;
+    idbPromise=new Promise(resolve=>{
+      try{
+        if(typeof indexedDB==='undefined'||!indexedDB){resolve(null);return;}
+        const req=indexedDB.open(IDB_NAME,1);
+        req.onupgradeneeded=()=>{try{if(!req.result.objectStoreNames.contains(IDB_STORE))req.result.createObjectStore(IDB_STORE);}catch(_){}};
+        req.onsuccess=()=>resolve(req.result||null);
+        req.onerror=()=>{console.warn('어시핏 IndexedDB를 열지 못해 localStorage를 사용합니다',req.error);resolve(null);};
+        req.onblocked=()=>resolve(null);
+      }catch(e){console.warn('어시핏 IndexedDB를 사용할 수 없습니다',e);resolve(null);}
+    });
+    return idbPromise;
   }
-  function writeIndex(uid,idx){
+  function idbGet(key){
+    return openIndexDb().then(db=>new Promise(resolve=>{
+      if(!db)return resolve(null);
+      try{
+        const tx=db.transaction(IDB_STORE,'readonly'),req=tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess=()=>resolve(req.result===undefined?null:req.result);
+        req.onerror=()=>resolve(null);
+      }catch(_){resolve(null);}
+    }));
+  }
+  function idbSet(key,value){
+    return openIndexDb().then(db=>new Promise(resolve=>{
+      if(!db)return resolve(false);
+      try{
+        const tx=db.transaction(IDB_STORE,'readwrite');
+        tx.objectStore(IDB_STORE).put(value,key);
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=()=>resolve(false);
+        tx.onabort=()=>resolve(false);
+      }catch(_){resolve(false);}
+    }));
+  }
+  function serializeIndex(idx){
+    const o={v:1,settingsHash:idx.settingsHash||'',entities:{}};
+    for(const c of COLLECTIONS)o.entities[c]=Object.entries(idx.entities[c]||{}).map(([id,h])=>id+':'+h).join('\n');
+    return o;
+  }
+  function parseIndex(o){
+    if(!o||o.v!==1)return null;
+    const idx={v:1,settingsHash:o.settingsHash||'',entities:{}};
+    for(const c of COLLECTIONS){
+      const map={},raw=o.entities&&o.entities[c]||'';
+      for(const line of String(raw).split('\n')){
+        if(!line)continue;
+        const p=line.lastIndexOf(':');
+        if(p<1)continue;
+        map[line.slice(0,p)]=line.slice(p+1);
+      }
+      idx.entities[c]=map;
+    }
+    return idx;
+  }
+  /* 예전 localStorage 인덱스가 있으면 IndexedDB로 옮기고 localStorage에서 지워 용량을 확보한다. */
+  async function readIndex(uid){
     try{
-      const o={v:1,settingsHash:idx.settingsHash||'',entities:{}};
-      for(const c of COLLECTIONS)o.entities[c]=Object.entries(idx.entities[c]||{}).map(([id,h])=>id+':'+h).join('\n');
-      nativeSet.call(localStorage,indexKey(uid),JSON.stringify(o));
+      const legacy=localStorage.getItem(indexKey(uid));
+      if(legacy){
+        const parsed=parseIndex(safeJson(legacy));
+        if(parsed){
+          if(await idbSet(uid,serializeIndex(parsed))){try{localStorage.removeItem(indexKey(uid));}catch(_){}}
+          return parsed;
+        }
+        try{localStorage.removeItem(indexKey(uid));}catch(_){}
+      }
     }catch(_){}
+    try{
+      const stored=await idbGet(uid);
+      const parsed=stored?parseIndex(stored):null;
+      if(parsed)return parsed;
+    }catch(_){}
+    try{
+      const raw=localStorage.getItem(indexKey(uid));
+      if(raw)return parseIndex(safeJson(raw));
+    }catch(_){}
+    return null;
+  }
+  async function writeIndex(uid,idx){
+    const o=serializeIndex(idx);
+    if(await idbSet(uid,o)){
+      try{if(localStorage.getItem(indexKey(uid))!==null)localStorage.removeItem(indexKey(uid));}catch(_){}
+      return;
+    }
+    try{nativeSet.call(localStorage,indexKey(uid),JSON.stringify(o));}
+    catch(e){console.warn('어시핏 동기화 인덱스를 저장하지 못했습니다(용량 부족 가능)',e);}
+  }
+  /* localStorage 사용 현황(진단용). */
+  function storageUsage(){
+    let total=0;const items=[];
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);if(k==null)continue;
+        const len=k.length+(localStorage.getItem(k)||'').length;
+        total+=len;items.push({key:k,chars:len});
+      }
+    }catch(_){}
+    items.sort((a,b)=>b.chars-a.chars);
+    return {chars:total,top:items.slice(0,8)};
+  }
+  /* 복구 전에 용량을 차지하는 보조 캐시(구 인덱스 키, 필요 시 레거시 미리보기)를 정리한다. */
+  async function purgeAuxiliaryStorage(aggressive){
+    const removed=[];
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i)||'';
+        if(!k.startsWith(SYNC_LOCAL_PREFIX+'index.'))continue;
+        const uid=k.slice((SYNC_LOCAL_PREFIX+'index.').length);
+        let moved=false;
+        try{const parsed=parseIndex(safeJson(localStorage.getItem(k)));if(parsed&&await idbSet(uid,serializeIndex(parsed)))moved=true;}catch(_){}
+        if(moved||aggressive){try{localStorage.removeItem(k);removed.push(k);}catch(_){}}
+      }
+    }catch(_){}
+    if(aggressive){try{if(localStorage.getItem('suri.booking.preview.v1')!==null){localStorage.removeItem('suri.booking.preview.v1');removed.push('suri.booking.preview.v1');}}catch(_){}}
+    if(removed.length)console.warn('어시핏 로컬 저장 공간 확보를 위해 보조 캐시를 정리했습니다',removed);
+    return removed;
   }
   function entityIdFor(col,item){
     if(!item||typeof item!=='object')return '';
@@ -137,7 +269,7 @@
       for(const item of (s[SOURCE_OF[col]]||[])){
         const id=entityIdFor(col,item);
         if(!id)continue;
-        idx.entities[col][id]=hashEntity(item);
+        idx.entities[col][id]=hashEntity(item,col);
       }
     }
     idx.settingsHash=hashValue(s.settings||{});
@@ -149,7 +281,7 @@
     for(const col of COLLECTIONS){
       if(col==='appState')continue;
       for(const item of (local[SOURCE_OF[col]]||[])){
-        const h=hashEntity(item),id=entityIdFor(col,item)||cleanId('auto_'+h);
+        const h=hashEntity(item,col),id=entityIdFor(col,item)||cleanId('auto_'+h);
         if(idx.entities[col][id]!==h)return true;
       }
     }
@@ -221,7 +353,7 @@
     const core=(col==='customers'||col==='bookings'||col==='treatmentRecords');
     for(const item of list){
       if(!item||typeof item!=='object')continue;
-      const h=hashEntity(item);
+      const h=hashEntity(item,col);
       const id=entityIdFor(col,item)||cleanId('auto_'+h);
       if(idx.entities[col][id]===h)continue;
       const data=(core&&!item.id)?{...item,id}:item;
@@ -235,14 +367,14 @@
     const d=await collect();
     const hasDeviceData=Boolean(d.customers.length||d.bookings.length||d.records.length||d.consents.length||d.palettes.length||d.appState.length||Object.keys(d.settings||{}).length);
     if(!hasDeviceData)return false;
-    let idx=readIndex(uid);
+    let idx=await readIndex(uid);
     if(!idx){
       /* 기준 인덱스가 없으면 서버 현재 상태를 한 번 읽어 기준으로 삼는다(전체 재업로드 방지). */
       try{
         const metaSnap=await root.collection('meta').doc('current').get();
         if(metaSnap.exists){idx=indexFromSnapshot(await snapshot(metaSnap.data()));}
         else idx=emptyIndex();
-        writeIndex(uid,idx);
+        await writeIndex(uid,idx);
       }catch(e){console.warn('어시핏 서버 기준 목록을 읽지 못했습니다',e);idx=emptyIndex();}
     }
     const migrationId='sync_'+Date.now();
@@ -254,14 +386,14 @@
       if(idx.settingsHash!==settingsHash){
         await root.collection('appState').doc('settings').set({_schemaVersion:2,value:encodeNested(d.settings||{}),_savedAt:now()},{merge:true});
         idx.settingsHash=settingsHash;changed=true;
-        writeIndex(uid,idx);
+        await writeIndex(uid,idx);
       }
       /* 2) 바뀐 엔티티만 저장: 예약 등 작은 컬렉션 → 고객(변경분만 배치) */
       for(const col of SAVE_ORDER){
         const list=buildUploadList(col,d[SOURCE_OF[col]]||[],idx);
         if(!list.length)continue;
         await uploadEntities(col,list,migrationId,markDone(col));
-        writeIndex(uid,idx);
+        await writeIndex(uid,idx);
       }
       if(changed){
         const counts={};
@@ -270,11 +402,11 @@
         await root.collection('meta').doc('current').set({schemaVersion:2,counts,updatedAt,source:'automatic-sync'},{merge:true});
         nativeSet.call(localStorage,markerKey(uid),syncToken({updatedAt,counts}));
         markOwner(uid);
-        writeIndex(uid,idx);
+        await writeIndex(uid,idx);
       }
       return true;
     }catch(e){
-      try{writeIndex(uid,idx);}catch(_){}
+      try{await writeIndex(uid,idx);}catch(_){}
       console.warn('어시핏 서버 자동 저장 실패',e);
       return false;
     }
@@ -298,8 +430,8 @@
   const scheduleSave=()=>{if(loading||!ready)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>{saveAll();},700);};
   async function readEntity(collection,id){
     const ref=root.collection(collection).doc(id), snap=await ref.get();if(!snap.exists)return null;
-    const v=snap.data();if(!v._chunked)return decodeNested(v);
-    const c=await ref.collection('chunks').orderBy('index').get();return decodeNested(safeJson(c.docs.map(x=>x.data().data||'').join('')));
+    const v=snap.data();if(!v._chunked)return stripServerMeta(decodeNested(v));
+    const c=await ref.collection('chunks').orderBy('index').get();return stripServerMeta(decodeNested(safeJson(c.docs.map(x=>x.data().data||'').join(''))));
   }
   async function readAll(collection){
     const s=await root.collection(collection).get(), out=[];
@@ -312,6 +444,7 @@
         const c=await d.ref.collection('chunks').orderBy('index').get();
         v=decodeNested(safeJson(c.docs.map(x=>x.data().data||'').join('')));
       }
+      v=stripServerMeta(v);
       if(v)out.push(v);
     }
     return out;
@@ -328,7 +461,7 @@
       readAll('customers'),readAll('bookings'),readAll('treatmentRecords'),
       readAll('consents'),readAll('palettes'),readAll('appState')
     ]);
-    return {meta,customers,bookings,records,consents,palettes,appState,settings:settings.exists?decodeNested(settings.data().value):{}};
+    return {meta,customers,bookings,records,consents,palettes,appState,settings:settings.exists?stripServerMeta(decodeNested(settings.data().value)):{}};
   }
   const stampValue=v=>v&&typeof v.toMillis==='function'?String(v.toMillis()):String(v||'');
   const syncToken=m=>{
@@ -337,10 +470,28 @@
   };
   async function restore(s){
     loading=true;
-    nativeSet.call(localStorage,'suri.booking.data.v2',JSON.stringify({version:2,customers:s.customers,reservations:s.bookings,treatmentRecords:s.records,settings:s.settings||{}}));
-    nativeSet.call(localStorage,'suri.booking.settings.v1',JSON.stringify(s.settings||{}));
-    for(const x of s.appState||[])if(x.key&&!isSyncLocalKey(x.key))nativeSet.call(localStorage,x.key,JSON.stringify(x.value));
-    for(const x of s.palettes||[])if(x.sourceKey)nativeSet.call(localStorage,x.sourceKey,JSON.stringify(x.value));
+    /* 복구할 때 빈 필드 정리·서버 메타 제거로 localStorage 용량을 최소화한다. */
+    const customers=(s.customers||[]).map(compactCustomer);
+    const text=JSON.stringify({version:2,customers,reservations:s.bookings||[],treatmentRecords:s.records||[],settings:s.settings||{}});
+    await purgeAuxiliaryStorage(false);
+    const writeData=()=>nativeSet.call(localStorage,'suri.booking.data.v2',text);
+    try{
+      writeData();
+    }catch(e){
+      console.warn('어시핏 복구 데이터 저장 실패 — 보조 캐시를 정리하고 다시 시도합니다',{chars:text.length,customers:customers.length,name:e&&e.name,message:e&&e.message,usage:storageUsage()},e);
+      await purgeAuxiliaryStorage(true);
+      try{
+        writeData();
+      }catch(e2){
+        console.warn('어시핏 서버 데이터를 로컬 저장소에 저장하지 못했습니다',{chars:text.length,customers:customers.length,name:e2&&e2.name,message:e2&&e2.message,usage:storageUsage()},e2);
+        throw e2;
+      }
+    }
+    if(text.length>2400000)console.warn('어시핏 복구 데이터가 localStorage 한도에 가깝습니다',{chars:text.length,customers:customers.length,usage:storageUsage()});
+    try{nativeSet.call(localStorage,'suri.booking.settings.v1',JSON.stringify(s.settings||{}));}
+    catch(e){console.warn('어시핏 설정을 로컬에 저장하지 못했습니다',e);}
+    for(const x of s.appState||[])if(x.key&&!isSyncLocalKey(x.key)){try{nativeSet.call(localStorage,x.key,JSON.stringify(x.value));}catch(e){console.warn('어시핏 앱 상태를 로컬에 저장하지 못했습니다: '+x.key,e);}}
+    for(const x of s.palettes||[])if(x.sourceKey){try{nativeSet.call(localStorage,x.sourceKey,JSON.stringify(x.value));}catch(e){console.warn('어시핏 팔레트를 로컬에 저장하지 못했습니다: '+x.sourceKey,e);}}
     if(window.CustomDocuments?.put)for(const x of s.consents||[])await window.CustomDocuments.put(x);
   }
   function reloadOnce(uid,token){
@@ -379,7 +530,7 @@
       const meta=metaSnap.data();
       const metaToken=syncToken(meta);
       const marker=localStorage.getItem(markerKey(user.uid));
-      const existingIndex=readIndex(user.uid);
+      const existingIndex=await readIndex(user.uid);
       if(!forceRestore&&marker===metaToken&&existingIndex){
         /* 이미 이 서버 상태를 이 기기에 적용한 뒤다. 전체 스냅샷을 다시 읽지 않고 남은 로컬 변경만 올린다. */
         sessionStorage.removeItem(reloadKey);
@@ -402,7 +553,7 @@
       if(forceRestore||!localChanged){
         /* 이 기기에 보존할 새 데이터가 없다(새 기기·초기 상태) → 서버 스냅샷 복구 */
         await restore(s);
-        writeIndex(user.uid,serverIndex);
+        await writeIndex(user.uid,serverIndex);
         nativeSet.call(localStorage,markerKey(user.uid),serverToken);
         markOwner(user.uid);
         loading=false;ready=false;
@@ -414,11 +565,11 @@
         return;
       }
       /* 이 기기에 서버보다 새 데이터(예약·설정·고객 등)가 있다 → 서버 스냅샷으로 덮어쓰지 않고 먼저 올린다(merge). */
-      writeIndex(user.uid,serverIndex);
+      await writeIndex(user.uid,serverIndex);
       loading=false;ready=true;
       const pushed=await saveAll();
       const serverHasExtra=COLLECTIONS.some(c=>{
-        const localIds=new Set((local[SOURCE_OF[c]]||[]).map(item=>entityIdFor(c,item)||cleanId('auto_'+hashEntity(item))));
+        const localIds=new Set((local[SOURCE_OF[c]]||[]).map(item=>entityIdFor(c,item)||cleanId('auto_'+hashEntity(item,c))));
         return Object.keys(serverIndex.entities[c]||{}).some(id=>!localIds.has(id));
       });
       if(pushed&&(marker!==serverToken||serverHasExtra)){
@@ -433,7 +584,7 @@
           try{await root.collection('meta').doc('current').set({counts:counts2,verifiedAt:now()},{merge:true});}catch(_){}
         }
         await restore(s2);
-        writeIndex(user.uid,indexFromSnapshot(s2));
+        await writeIndex(user.uid,indexFromSnapshot(s2));
         nativeSet.call(localStorage,markerKey(user.uid),token2);
         markOwner(user.uid);
         loading=false;ready=false;
@@ -442,7 +593,7 @@
         loading=false;ready=true;
       }
       setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
-    }catch(e){loading=false;ready=false;console.warn('어시핏 서버 자동 복구 실패',e);}
+    }catch(e){loading=false;ready=false;console.warn('어시핏 서버 자동 복구 실패',{name:e&&e.name,message:e&&e.message,usage:storageUsage()},e);}
   }
   function installStorageHook(){
     if(Storage.prototype.setItem&&Storage.prototype.setItem.__assifitSyncV2Hook)return;
