@@ -15,6 +15,7 @@
  *  - assifit.serverDataV2.index.<uid>는 IndexedDB 우선 저장(실패 시 localStorage 폴백)으로 옮겨
  *    localStorage 5MB 한도를 예약·고객 데이터에 온전히 확보한다.
  *  - restore는 저장 전 보조 캐시를 정리하고, QuotaExceededError 등 오류를 console.warn으로 자세히 남긴다.
+ *  - 저장 시 설정·예약·변경분 고객·meta/current를 한 배치로 묶어 Firestore 왕복을 줄인다(1초 이내 저장).
  */
 (function(){
   'use strict';
@@ -311,43 +312,6 @@
     await ref.set({_schemaVersion:2,_migrationId:migrationId,_savedAt:now(),_chunked:true,_chunkCount:total,_bytes:text.length},{merge:true});
     for(let i=0;i<total;i++)await ref.collection('chunks').doc(String(i+1).padStart(5,'0')).set({index:i+1,data:text.slice(i*CHUNK_SIZE,(i+1)*CHUNK_SIZE),_migrationId:migrationId});
   }
-  async function uploadEntities(col,list,migrationId,markDone){
-    const ts=now(), inline=[], chunked=[], errors=[];
-    for(const x of list){
-      const payload=stripUndefined(encodeNested({...clone(x.data),_schemaVersion:2,_migrationId:migrationId,_savedAt:ts,_chunked:false}));
-      if(jsonSize(payload)<=MAX_DOC_BYTES)inline.push({id:x.id,payload,done:x});else chunked.push(x);
-    }
-    for(const x of chunked){
-      try{await writeChunkedEntity(col,x.id,x.data,migrationId);markDone(x);}catch(e){errors.push(e);}
-    }
-    let i=0;
-    while(i<inline.length){
-      const batch=db.batch(), group=[];
-      let bytes=0;
-      while(i<inline.length&&group.length<400&&bytes<1500000){
-        const it=inline[i++];
-        batch.set(root.collection(col).doc(it.id),it.payload,{merge:true});
-        bytes+=JSON.stringify(it.payload).length;
-        group.push(it);
-      }
-      try{
-        await batch.commit();
-        for(const it of group)markDone(it.done);
-      }catch(err){
-        console.warn('어시핏 배치 저장 실패, 개별 저장으로 재시도',err);
-        let cursor=0;
-        const worker=async()=>{
-          while(cursor<group.length){
-            const it=group[cursor++];
-            try{await root.collection(col).doc(it.id).set(it.payload,{merge:true});markDone(it.done);}
-            catch(e){errors.push(e);}
-          }
-        };
-        await Promise.all(Array.from({length:Math.min(6,group.length)},worker));
-      }
-    }
-    if(errors.length)throw errors[0];
-  }
   function buildUploadList(col,list,idx){
     const out=[];
     const core=(col==='customers'||col==='bookings'||col==='treatmentRecords');
@@ -377,36 +341,96 @@
         await writeIndex(uid,idx);
       }catch(e){console.warn('어시핏 서버 기준 목록을 읽지 못했습니다',e);idx=emptyIndex();}
     }
-    const migrationId='sync_'+Date.now();
-    let changed=false;
-    const markDone=col=>x=>{idx.entities[col][x.id]=x.hash;changed=true;};
+    const migrationId='sync_'+Date.now(),ts=now();
+    const pending=[],errors=[]; /* 이번 저장에서 올릴 문서(설정 → 예약/기록/동의서/팔레트/앱상태 → 고객 순) */
+    let changed=false,dirty=false;
     try{
-      /* 1) 설정(자동문자발송 포함) 먼저 저장 — 작고 가장 자주 바뀐다 */
+      /* 1) 설정(자동문자발송 포함) — 작고 가장 자주 바뀌므로 맨 앞에 둔다 */
       const settingsHash=hashValue(d.settings||{});
       if(idx.settingsHash!==settingsHash){
-        await root.collection('appState').doc('settings').set({_schemaVersion:2,value:encodeNested(d.settings||{}),_savedAt:now()},{merge:true});
-        idx.settingsHash=settingsHash;changed=true;
-        await writeIndex(uid,idx);
+        const payload={_schemaVersion:2,value:encodeNested(d.settings||{}),_savedAt:ts};
+        pending.push({col:'appState',id:'settings',payload,bytes:jsonSize(payload),apply:()=>{idx.settingsHash=settingsHash;}});
       }
-      /* 2) 바뀐 엔티티만 저장: 예약 등 작은 컬렉션 → 고객(변경분만 배치) */
+      /* 2) 바뀐 엔티티만 모은다. 700KB 초과 문서는 기존 청크 방식으로 먼저 저장한다. */
       for(const col of SAVE_ORDER){
         const list=buildUploadList(col,d[SOURCE_OF[col]]||[],idx);
-        if(!list.length)continue;
-        await uploadEntities(col,list,migrationId,markDone(col));
-        await writeIndex(uid,idx);
+        for(const x of list){
+          const payload=stripUndefined(encodeNested({...clone(x.data),_schemaVersion:2,_migrationId:migrationId,_savedAt:ts,_chunked:false}));
+          const bytes=jsonSize(payload);
+          if(bytes<=MAX_DOC_BYTES)pending.push({col,id:x.id,payload,bytes,apply:()=>{idx.entities[col][x.id]=x.hash;}});
+          else{await writeChunkedEntity(col,x.id,x.data,migrationId);idx.entities[col][x.id]=x.hash;changed=true;}
+        }
       }
-      if(changed){
-        const counts={};
-        for(const c of COLLECTIONS)counts[c]=Object.keys(idx.entities[c]||{}).length;
-        const updatedAt=now();
-        await root.collection('meta').doc('current').set({schemaVersion:2,counts,updatedAt,source:'automatic-sync'},{merge:true});
-        nativeSet.call(localStorage,markerKey(uid),syncToken({updatedAt,counts}));
+      if(pending.length||changed){
+        dirty=true;
+        if(pending.length){
+          /* 이번 저장으로 바뀔 최종 개수를 미리 계산해 meta/current를 같은 배치에 넣는다(왕복 1회로 저장 완료). */
+          const predicted={};
+          for(const c of COLLECTIONS)predicted[c]=Object.keys(idx.entities[c]||{}).length;
+          const seenNew=new Set();
+          for(const p of pending){
+            if(p.col==='appState'&&p.id==='settings')continue;
+            const key=p.col+'\u0000'+p.id;
+            if(seenNew.has(key))continue;
+            seenNew.add(key);
+            if(!idx.entities[p.col]||!(p.id in idx.entities[p.col]))predicted[p.col]=(predicted[p.col]||0)+1;
+          }
+          const updatedAt=now();
+          const queue=[...pending,{col:'meta',id:'current',payload:{schemaVersion:2,counts:predicted,updatedAt,source:'automatic-sync'},bytes:160,isMeta:true,apply:()=>{}}];
+          let i=0,metaCommitted=false;
+          while(i<queue.length){
+            const batch=db.batch(),group=[];
+            let bytes=0;
+            while(i<queue.length&&group.length<400&&bytes<1500000){
+              const it=queue[i++];
+              batch.set(root.collection(it.col).doc(it.id),it.payload,{merge:true});
+              bytes+=it.bytes;
+              group.push(it);
+            }
+            try{
+              await batch.commit();
+              for(const it of group){it.apply();if(it.isMeta)metaCommitted=true;}
+            }catch(err){
+              console.warn('어시핏 배치 저장 실패, 개별 저장으로 재시도',err);
+              let cursor=0;
+              const worker=async()=>{
+                while(cursor<group.length){
+                  const it=group[cursor++];
+                  if(it.isMeta)continue;
+                  try{await root.collection(it.col).doc(it.id).set(it.payload,{merge:true});it.apply();}
+                  catch(e){errors.push(e);}
+                }
+              };
+              await Promise.all(Array.from({length:Math.min(6,group.length)},worker));
+            }
+          }
+          if(metaCommitted){
+            nativeSet.call(localStorage,markerKey(uid),syncToken({updatedAt,counts:predicted}));
+          }else{
+            /* meta를 배치에서 못 썼으면 실제로 반영된 개수로 한 번 더 기록한다. */
+            const counts2={};
+            for(const c of COLLECTIONS)counts2[c]=Object.keys(idx.entities[c]||{}).length;
+            const updatedAt2=now();
+            try{
+              await root.collection('meta').doc('current').set({schemaVersion:2,counts:counts2,updatedAt:updatedAt2,source:'automatic-sync'},{merge:true});
+              nativeSet.call(localStorage,markerKey(uid),syncToken({updatedAt:updatedAt2,counts:counts2}));
+            }catch(e){errors.push(e);}
+          }
+        }else{
+          /* 청크(대용량) 엔티티만 바뀐 경우 */
+          const counts={};
+          for(const c of COLLECTIONS)counts[c]=Object.keys(idx.entities[c]||{}).length;
+          const updatedAt=now();
+          await root.collection('meta').doc('current').set({schemaVersion:2,counts,updatedAt,source:'automatic-sync'},{merge:true});
+          nativeSet.call(localStorage,markerKey(uid),syncToken({updatedAt,counts}));
+        }
         markOwner(uid);
         await writeIndex(uid,idx);
+        if(errors.length)throw errors[0];
       }
       return true;
     }catch(e){
-      try{await writeIndex(uid,idx);}catch(_){}
+      try{if(dirty)await writeIndex(uid,idx);}catch(_){}
       console.warn('어시핏 서버 자동 저장 실패',e);
       return false;
     }
