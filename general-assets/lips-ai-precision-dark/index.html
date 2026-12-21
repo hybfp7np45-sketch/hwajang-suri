@@ -540,7 +540,16 @@ function commitBlendToPalette(){
  try{localStorage.setItem(paletteKey,JSON.stringify(next))}
  catch(e){$('blendMessage').textContent='저장 공간이 부족해 조색을 저장하지 못했어요.';return}
  pushLipUndo();
- myColors=next;selected[blendGroup]=myColors.length-1;applyLipColorSelection(blendGroup,hex,name);
+ myColors=next;
+ const paint=window.lipPaintAPI;
+ if(paint&&paint.on()&&paint.brushMode()==='paint'){
+  paint.setBrushColor(hex,name);
+  $('blendSaveEditor').hidden=true;$('lipBlendDialog').hidden=true;syncMyPalette();
+  $('colors').querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'center'});
+  lipStatus('‘'+name+'’ 조색을 내 팔레트에 저장했어요. 팔레트에서 누르면 바로 적용되고, 배합은 색상 칸 아래에 표시돼요.');
+  return;
+ }
+ selected[blendGroup]=myColors.length-1;applyLipColorSelection(blendGroup,hex,name);
  $('blendSaveEditor').hidden=true;$('lipBlendDialog').hidden=true;syncMyPalette();paintLips();
  $('colors').querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'center'});
  lipStatus('‘'+name+'’ 조색을 내 팔레트에 저장했어요. 팔레트에서 누르면 바로 적용되고, 배합은 색상 칸 아래에 표시돼요.');
@@ -590,6 +599,13 @@ function changeBlendDrops(value){
 function saveBlendResult(){
  const hex=mixtureHex();if(!hex||blendDraft.length<2)return;
  pushLipUndo();blendSlots[blendGroup]={hex,ingredients:blendDraft.map(x=>({...x}))};
+ const paint=window.lipPaintAPI;
+ /* 브러시(칠하기) 중에는 조색을 완성해도 입술 전체 색을 바꾸지 않고 브러시 색으로만 쓴다. */
+ if(paint&&paint.on()&&paint.brushMode()==='paint'){
+  paint.setBrushColor(hex,'블랜딩');$('lipBlendDialog').hidden=true;render();
+  lipStatus('브러시 색을 바꿨어요 · 블랜딩 컬러로 입술 위를 칠해 주세요.');
+  return;
+ }
  selected[blendGroup]=-1;applyLipColorSelection(blendGroup,hex,'블랜딩');$('lipBlendDialog').hidden=true;render();paintLips();
 }
 let paletteDrag=null,paletteDragJustEnded=false;
@@ -1273,7 +1289,7 @@ function paintLips(){
  const lipPaintLive=(typeof lipPaintLiveLayers==='function')?lipPaintLiveLayers():false;
  const active=[];
  for(const key of lipLayerOptions.order){const layer=lipColorLayerByKey(key);if(layer&&lipLayerVisible(key))active.push({key,layer,kind:layer.kind,rgb:hexRGB(layer.hex)})}
- if(!active.length&&!lipPaintLive){lipStatus(lipState.layers.some(l=>!lipLayerVisible(lipColorKey(l)))?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
+ if(!active.length&&!lipPaintLive){if(!(window.lipPaintAPI&&window.lipPaintAPI.on()))lipStatus(lipState.layers.some(l=>!lipLayerVisible(lipColorKey(l)))?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
  const ps=LIP_OUTER.map(i=>points[i]),lipWidth=(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)))*w,lipHeight=(Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)))*h;
  const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2);
  // ‘입술 안만’이면 입술 경계까지만, ‘전체 영역’이면 칠해 둔 곳까지 합성 범위를 넓힌다.
@@ -2011,6 +2027,8 @@ function lipPaintRestore(snap){
 }
 function lipPaintRefreshLayers(){const box=$('lipLayers');if(box&&box.classList.contains('show')&&window.lipLayersUI)window.lipLayersUI.render()}
 function lipPaintColorNow(){
+ /* 브러시가 켜져 있으면 팔레트에서 고른 브러시 색(lastHex)을 우선 사용한다. */
+ if(lipPaint.on&&lipPaint.lastHex)return {hex:lipPaint.lastHex,name:lipPaint.lastName||'선택 컬러'};
  const item=selected[group]>=0?myColors[selected[group]]:null;
  let hex=lipState.applied[group]||null,name='';
  if(hex&&item&&item.name)name=item.name;
@@ -2068,19 +2086,21 @@ function lipPaintOpen(){
  if(lipPaint.on)return;
  if(typeof closeLipErase==='function'&&!$('lipErasePanel').hidden)closeLipErase();
  const color=lipPaintColorForBrush();
- /* 이미 고른(또는 방금 칠한) 페인팅 레이어가 있으면 그 레이어에 이어서 칠한다. */
- let layer=lipPaintContinueLayer();
- if(!layer){layer=lipPaintCreateLayer(color)}
- lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;
+ /* 이미 고른(또는 방금 칠한) 페인팅 레이어가 있으면 그 레이어에 이어서 칠한다.
+  * 이어 칠할 레이어가 없으면 빈 레이어를 미리 만들지 않고, 첫 획을 그을 때 만든다. */
+ const layer=lipPaintContinueLayer();
+ lipPaint.layer=layer||null;
+ if(layer){lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key}
  lipEndColorSession();
  if(window.lipLayersUI)window.lipLayersUI.close();
  lipPaint.on=true;lipPaint.pointers.clear();lipPaint.stroke=null;lipPaint.last=null;lipPaint.pinch=null;
  document.querySelector('.app').classList.add('lip-painting');
  $('lipPaintPanel').hidden=false;$('lipPaintBtn').setAttribute('aria-pressed','true');
- lipPaintSetMode('paint');lipPaintSyncAreaUI();$('lpUndo').disabled=!layer.strokes.length;
- if(window.lipLayersUI)window.lipLayersUI.select(layer.key);
+ lipPaintSetMode('paint');lipPaintSyncAreaUI();$('lpUndo').disabled=!layer||!layer.strokes.length;
+ const brushColor=lipPaintColorForBrush();
+ if(window.lipLayersUI&&layer)window.lipLayersUI.select(layer.key);
  lipPaintRefreshLayers();scheduleLipPaint();
- lipStatus(layer.name+' · '+(lipPaintColorNow()?(color.name||'선택한 컬러'):LIP_PAINT_FALLBACK.name)+'으로 입술 위를 문질러 칠해 주세요.');
+ lipStatus(layer?layer.name+' · '+(color.name||'선택한 컬러')+'으로 입술 위를 문질러 칠해 주세요.':'브러시 · '+(brushColor.name||'선택한 컬러')+' 컬러로 입술 위를 칠해 주세요.');
 }
 function lipPaintRemoveLayer(key){
  const layer=lipPaintLayerByKey(key);if(!layer)return;
@@ -2131,9 +2151,22 @@ function lipPaintStrokeTo(e){
  lipPaintStrokeToPoint(st,lipPaintPhotoPoint(e),layer);
  lipPaint.last=st.__last;scheduleLipPaint();
 }
+function lipPaintEnsureStrokeLayer(color){
+ let layer=lipPaint.layer;
+ if(lipPaint.mode==='paint'){
+  /* 활성 레이어가 없거나, 이미 다른 색으로 칠한 레이어인데 브러시 색이 바뀌었으면 이 획부터 새 레이어에 칠한다.
+   * 아직 한 번도 안 칠한 빈 레이어는 새로 만들지 않고 그 레이어의 색만 바꿔 재사용한다. */
+  if(!layer||(layer.strokes.length&&color.hex!==layer.color)){
+   layer=lipPaintCreateLayer(color);lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;$('lpUndo').disabled=true;
+  }else if(!layer.strokes.length){layer.color=color.hex;layer.pigment=color.name||'';layer.cache=null}
+ }else if(!layer){
+  layer=lipPaintCreateLayer(color);lipPaint.layer=layer;lipPaint.selectedKey=layer.key;lipPaint.lastKey=layer.key;$('lpUndo').disabled=true;
+ }
+ return layer;
+}
 function lipPaintBeginStroke(e){
- const layer=lipPaint.layer;if(!layer)return;
  const color=lipPaintColorForBrush();
+ const layer=lipPaintEnsureStrokeLayer(color);if(!layer)return;
  pushLipUndo();
  const st=lipPaintStrokeStart(layer,{mode:lipPaint.mode,hex:lipPaint.mode==='erase'?'#000000':color.hex,alpha:+$('lpo').value/100,hard:+$('lph').value/100,r:lipPaintBrushRadius()});
  if(lipPaint.mode==='paint'){layer.color=color.hex;lipPaint.lastHex=color.hex;if(color.name){layer.pigment=color.name;lipPaint.lastName=color.name}}
@@ -2256,16 +2289,21 @@ function redoLipWorkAll(){
 $('lipGlobalUndo').onclick=undoLipWorkAll;
 const lipRedoButton=$('lipGlobalRedo');if(lipRedoButton)lipRedoButton.onclick=redoLipWorkAll;
 window.lipRedoLipWork=redoLipWorkAll;
-/* 컬러를 바꾸면 그 색으로 새 페인팅 레이어를 열어 색이 섞이지 않게 한다. */
+/* 브러시(칠하기)가 켜진 상태에서 팔레트 컬러를 누르면 입술 전체 색·레이어는 그대로 두고 브러시 색만 바꾼다.
+ * 새 페인팅 레이어는 실제로 입술을 칠하는 순간(lipPaintBeginStroke)에만 만든다. */
 $('colors').addEventListener('click',e=>{
  const b=e.target.closest('.swatch[data-hex]');
  if(!b)return;
- lipPaint.lastHex=b.dataset.hex;
- if(b.dataset.name)lipPaint.lastName=b.dataset.name;
- if(lipPaint.on&&lipPaint.layer&&lipPaint.mode==='paint'){
-  if(b.dataset.hex!==lipPaint.layer.color)lipPaintStartNewLayer({hex:b.dataset.hex,name:b.dataset.name||'선택 컬러'});
-  else{lipPaintUI();lipPaintRefreshLayers()}
+ const hex=b.dataset.hex,name=b.dataset.name||'';
+ if(lipPaint.on&&lipPaint.mode==='paint'){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  lipPaint.lastHex=hex;if(name)lipPaint.lastName=name;
+  lipPaintUI();
+  lipStatus('브러시 색을 바꿨어요 · '+(name||'선택한 컬러')+' 컬러로 입술 위를 칠해 주세요.');
+  return;
  }
+ lipPaint.lastHex=hex;
+ if(name)lipPaint.lastName=name;
 },true);
 window.lipPaintAPI={
  layerByKey:lipPaintLayerByKey,
@@ -2274,12 +2312,14 @@ window.lipPaintAPI={
  current:()=>lipPaint.layer,
  currentKey:()=>lipPaint.layer?lipPaint.layer.key:null,
  on:()=>lipPaint.on,
+ brushMode:()=>lipPaint.mode,
+ setBrushColor:(hex,name)=>{lipPaint.lastHex=hex;if(name)lipPaint.lastName=name;lipPaintUI()},
  selectedLayer:()=>lipPaintSelectedLayer(),
  select:key=>{
   if(!key){lipPaint.selectedKey=null;lipPaintRefreshLayers();if(typeof syncBoundaryButtons==='function')syncBoundaryButtons();return null}
   const layer=lipPaintLayerByKey(key);if(!layer)return null;
   lipPaint.selectedKey=key;lipPaint.lastKey=key;
-  if(lipPaint.on){if(lipPaint.stroke)lipPaintEndStroke();lipPaint.layer=layer;$('lpUndo').disabled=!layer.strokes.length;lipPaintUI();lipStatus(layer.name+' 레이어에 이어서 칠해요.')}
+  if(lipPaint.on){if(lipPaint.stroke)lipPaintEndStroke();lipPaint.layer=layer;$('lpUndo').disabled=!layer.strokes.length;lipPaint.lastHex=layer.color;if(layer.pigment)lipPaint.lastName=layer.pigment;lipPaintUI();lipStatus(layer.name+' 레이어에 이어서 칠해요.')}
   lipPaintRefreshLayers();if(typeof syncBoundaryButtons==='function')syncBoundaryButtons();
   return key;
  },
@@ -2631,6 +2671,6 @@ window.addEventListener('resize',schedule);
 schedule();
 })();
 </script>
-<script src="../edit-replay.js"></script><script>installEditReplay(P,canvas=>{const ctx=canvas.getContext('2d');ctx.drawImage(P,0,0,canvas.width,canvas.height);if(lipState.points)ctx.drawImage($('lipOverlay'),0,0,canvas.width,canvas.height)});</script><script src="../../H3/consult-history.js?v=history6"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-lips.js?v=lang11"></script><script src="/hwajang-suri/general-assets/i18n/dict-lip-guide.js?v=4"></script><script src="../lips-ai-precision/lip-photo-controls-v1.js?v=3"></script><script src="../lips-ai-precision/lip-coachmark-v1.js?v=4"></script></body></html>
+<script src="../edit-replay.js"></script><script>installEditReplay(P,canvas=>{const ctx=canvas.getContext('2d');ctx.drawImage(P,0,0,canvas.width,canvas.height);if(lipState.points)ctx.drawImage($('lipOverlay'),0,0,canvas.width,canvas.height)});</script><script src="../../H3/consult-history.js?v=history6"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-lips.js?v=lang12"></script><script src="/hwajang-suri/general-assets/i18n/dict-lip-guide.js?v=4"></script><script src="../lips-ai-precision/lip-photo-controls-v1.js?v=3"></script><script src="../lips-ai-precision/lip-coachmark-v1.js?v=4"></script></body></html>
 
 

@@ -357,3 +357,17 @@
       return '‘' + m[1] + '’ mix saved to my palette. Tap it in the palette to apply it, and the formula shows under the color.';
     } }
 ]);
+
+/* ── 브러시 색 선택: 입술 전체 색은 그대로, 브러시 색만 바꿈 ── */
+(window.ASFIT_PATTERN_ADD||function(l){var a=window.ASFIT_I18N_PATTERNS=window.ASFIT_I18N_PATTERNS||[];for(var i=0;i<l.length;i++)a.push(l[i]);})([
+  { re: /^브러시 색을 바꿨어요 · (.+) 컬러로 입술 위를 칠해 주세요\.$/, fn: function (m, l) {
+      if (l === 'ja') return 'ブラシの色を変えました・' + m[1] + 'で唇の上を塗ってください。';
+      if (l === 'zh') return '已更改画笔颜色 · 用' + m[1] + '在唇上涂抹。';
+      return 'Brush color changed · paint over the lip with ' + m[1] + '.';
+    } },
+  { re: /^브러시 · (.+) 컬러로 입술 위를 칠해 주세요\.$/, fn: function (m, l) {
+      if (l === 'ja') return 'ブラシ・' + m[1] + 'で唇の上を塗ってください。';
+      if (l === 'zh') return '画笔 · 用' + m[1] + '在唇上涂抹。';
+      return 'Brush · paint over the lip with ' + m[1] + '.';
+    } }
+]);
