@@ -283,7 +283,17 @@
       }
     }
   }
-  window.assifitCloud={auth,db,push:saveAll,signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),rescheduleAll};
+  /* ── 알림톡 템플릿 ───────────────────────────────────────────────
+   * 승인된 템플릿 목록(팝빌 중계서버 경유) · 승인 신청(어시핏 내부 접수) · 신청 목록.
+   */
+  async function callCloud(name,payload){
+    const res=await firebase.app().functions('asia-northeast3').httpsCallable(name)(payload||{});
+    return res&&res.data!==undefined?res.data:{};
+  }
+  async function listAlimtalkTemplates(){return callCloud('listAssifitAlimtalkTemplates',{});}
+  async function listAlimtalkRequests(){return callCloud('listAssifitAlimtalkRequests',{});}
+  async function requestAlimtalkTemplate(payload){return callCloud('requestAssifitAlimtalkTemplate',payload||{});}
+  window.assifitCloud={auth,db,push:saveAll,signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),listAlimtalkTemplates,listAlimtalkRequests,requestAlimtalkTemplate,rescheduleAll};
   /* 일반(베이직·스탠다드) 홈은 basic-account-auth가 #asfAuth 로그인 UI를 다시 그리므로
      그때는 로그인 폼 이벤트를 서버 동기화가 직접 잡지 않는다(로그인 상태만 받아서 동기화). */
   const externalAuthUi=Boolean(window.ASSIFIT_CONFIG&&window.ASSIFIT_CONFIG.mode==='general-web');

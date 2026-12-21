@@ -263,6 +263,124 @@ exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
   }
 });
 
+/* ------------------------------------------------------------------
+ * 알림톡 템플릿 — 승인 완료 목록(팝빌 중계서버 경유) · 승인 신청(어시핏 내부 접수)
+ *  - listAssifitAlimtalkTemplates: 팝빌 KakaoService.listATSTemplate 을 iwinv 중계서버(/v1/templates)로 호출해 승인 템플릿을 돌려준다.
+ *  - requestAssifitAlimtalkTemplate: 새 알림톡 승인 신청을 shops/{uid}/alimtalkRequests 에 status='pending_review' 로 저장한다.
+ *  - listAssifitAlimtalkRequests: 내가 신청한 알림톡 템플릿 목록(심사중·승인·반려)을 돌려준다.
+ * ------------------------------------------------------------------ */
+const ALIMTALK_REQUEST_COLLECTION = 'alimtalkRequests';
+const ALIMTALK_REQUEST_PENDING_LIMIT = 20;
+
+function alimtalkRequestRef(uid) {
+  return admin.firestore().collection('shops').doc(uid).collection(ALIMTALK_REQUEST_COLLECTION);
+}
+
+function normalizeAlimtalkTemplate(t) {
+  const src = t && typeof t === 'object' ? t : {};
+  return {
+    templateCode: String(src.templateCode || '').slice(0, 20),
+    templateName: String(src.templateName || '').slice(0, 200),
+    template: String(src.template || '').slice(0, 1300),
+    plusFriendID: String(src.plusFriendID || '').slice(0, 30),
+    state: String(src.state == null ? '' : src.state).slice(0, 2),
+    stateDT: String(src.stateDT || '').slice(0, 14),
+    secureYN: src.secureYN === true,
+    emphasizeTitle: String(src.emphasizeTitle || '').slice(0, 50),
+    emphasizeSubtitle: String(src.emphasizeSubtitle || '').slice(0, 50),
+    btns: Array.isArray(src.btns) ? src.btns.slice(0, 5).map((b) => ({
+      n: String((b && b.n) || '').slice(0, 14), t: String((b && b.t) || '').slice(0, 2),
+      u1: String((b && b.u1) || '').slice(0, 1000), u2: String((b && b.u2) || '').slice(0, 1000),
+    })) : [],
+  };
+}
+
+function alimtalkRequestFromDoc(doc) {
+  const v = doc.data() || {};
+  let created = v.createdAt || null;
+  if (created && typeof created.toDate === 'function') created = created.toDate().toISOString();
+  return {
+    id: doc.id,
+    plusFriendID: String(v.plusFriendID || ''),
+    templateName: String(v.templateName || ''),
+    category: String(v.category || ''),
+    type: String(v.type || ''),
+    content: String(v.content || ''),
+    secureYN: v.secureYN === true,
+    status: String(v.status || 'pending_review'),
+    createdAt: typeof created === 'string' ? created : null,
+  };
+}
+
+exports.listAssifitAlimtalkTemplates = onCall(messagingOptions, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  try {
+    const result = await callRelay('/v1/templates', { ...relayCredentials() });
+    const templates = (Array.isArray(result && result.templates) ? result.templates : [])
+      .map(normalizeAlimtalkTemplate)
+      .filter((t) => t.templateCode && (t.state === '3' || t.state === ''));
+    return { ok: true, templates, fetchedAt: new Date().toISOString() };
+  } catch (error) {
+    throw new HttpsError('internal', '승인된 알림톡 템플릿을 불러오지 못했습니다.', { code: error.code || null });
+  }
+});
+
+exports.listAssifitAlimtalkRequests = onCall({ region: 'asia-northeast3' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const snap = await alimtalkRequestRef(request.auth.uid).orderBy('createdAt', 'desc').limit(50).get();
+  return { ok: true, requests: snap.docs.map(alimtalkRequestFromDoc) };
+});
+
+exports.requestAssifitAlimtalkTemplate = onCall({ region: 'asia-northeast3' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const data = request.data || {};
+  const plusFriendID = String(data.plusFriendID || '').trim();
+  const templateName = String(data.templateName || '').trim();
+  const category = String(data.category || '예약').trim().slice(0, 40) || '예약';
+  const type = String(data.type || '텍스트').trim().slice(0, 20) || '텍스트';
+  const content = String(data.content || '').trim();
+  const secureYN = data.secureYN === true;
+  if (!plusFriendID || plusFriendID.length > 30 || /\s/.test(plusFriendID)) {
+    throw new HttpsError('invalid-argument', '발신 채널(검색용 아이디)을 확인해 주세요.');
+  }
+  if (!templateName || templateName.length > 100) {
+    throw new HttpsError('invalid-argument', '템플릿 제목은 1~100자로 입력해 주세요.');
+  }
+  if (!content || content.length > 1000) {
+    throw new HttpsError('invalid-argument', '발송 문구는 1~1,000자로 입력해 주세요.');
+  }
+  // 변수는 #{변수명} 형식만 허용한다.
+  const brokenVar = content.match(/#\{(?![^{}\s]{1,20}\})/);
+  if (brokenVar) {
+    throw new HttpsError('invalid-argument', '변수는 #{변수명} 형식으로 입력해 주세요.');
+  }
+  const ref = alimtalkRequestRef(request.auth.uid);
+  const pending = await ref.where('status', '==', 'pending_review').limit(ALIMTALK_REQUEST_PENDING_LIMIT).get();
+  if (pending.size >= ALIMTALK_REQUEST_PENDING_LIMIT) {
+    throw new HttpsError('resource-exhausted', '심사중인 신청이 너무 많아요. 승인·반려 결과를 확인한 뒤 다시 신청해 주세요.');
+  }
+  const record = {
+    uid: request.auth.uid,
+    plusFriendID,
+    templateName,
+    category,
+    type,
+    content,
+    secureYN,
+    status: 'pending_review',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  };
+  const doc = await ref.add(record);
+  return {
+    ok: true,
+    request: {
+      id: doc.id, plusFriendID, templateName, category, type, content, secureYN,
+      status: 'pending_review', createdAt: new Date().toISOString(),
+    },
+  };
+});
+
 const PURCHASE_ADMIN_EMAIL = 'makeupsuri0308@gmail.com';
 const PURCHASE_COLLECTION = 'assifitPurchaseCodes';
 

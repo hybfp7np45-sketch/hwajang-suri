@@ -219,9 +219,9 @@ return {digits,pad,time,minutes,dayAdd,weekStart,monthShift,validDate,overlap,co
  const channelOf=v=>String(v||'').toUpperCase()==='ATA'?'ATA':'LMS';
 
  function init(raw={},legacy={}){
- const savedReminder={enabled:true,channel:'LMS',daysBefore:1,hour:11,minute:0,text:texts.reminder,smsText:texts.reminder,ataText:texts.reminder,ataTemplateCode:'',fallbackSms:true,...legacy,...raw.rules?.reminder};
- const migrated=[{id:'auto_legacy',name:'예약 안내',enabled:true,direction:'before',amount:Number(savedReminder.daysBefore??1),unit:'day',hour:Number(savedReminder.hour??11),minute:Number(savedReminder.minute??0),smsText:savedReminder.smsText||savedReminder.text||texts.reminder,ataText:savedReminder.ataText||savedReminder.text||texts.reminder,ataTemplateCode:savedReminder.ataTemplateCode||'',fallbackSms:savedReminder.fallbackSms!==false,channel:channelOf(savedReminder.channel)}];
- const automations=(Array.isArray(raw.automations)&&raw.automations.length?raw.automations:migrated).map((r,i)=>({id:r.id||('auto_'+i),name:r.name||'자동 안내 '+(i+1),enabled:r.enabled!==false,direction:r.direction==='after'?'after':'before',amount:Math.max(0,Number(r.amount??r.daysBefore??0)),unit:['day','week','month'].includes(r.unit)?r.unit:'day',hour:Number(r.hour??11),minute:Number(r.minute??0),smsText:r.smsText||r.text||texts.reminder,ataText:r.ataText||r.text||texts.reminder,ataTemplateCode:r.ataTemplateCode||'',fallbackSms:r.fallbackSms!==false,channel:channelOf(r.channel)}));
+ const savedReminder={enabled:true,channel:'LMS',daysBefore:1,hour:11,minute:0,text:texts.reminder,smsText:texts.reminder,ataText:texts.reminder,ataTemplateCode:'',ataTemplateName:'',ataTemplateFriend:'',fallbackSms:true,...legacy,...raw.rules?.reminder};
+ const migrated=[{id:'auto_legacy',name:'예약 안내',enabled:true,direction:'before',amount:Number(savedReminder.daysBefore??1),unit:'day',hour:Number(savedReminder.hour??11),minute:Number(savedReminder.minute??0),smsText:savedReminder.smsText||savedReminder.text||texts.reminder,ataText:savedReminder.ataText||savedReminder.text||texts.reminder,ataTemplateCode:savedReminder.ataTemplateCode||'',ataTemplateName:savedReminder.ataTemplateName||'',ataTemplateFriend:savedReminder.ataTemplateFriend||'',fallbackSms:savedReminder.fallbackSms!==false,channel:channelOf(savedReminder.channel)}];
+ const automations=(Array.isArray(raw.automations)&&raw.automations.length?raw.automations:migrated).map((r,i)=>({id:r.id||('auto_'+i),name:r.name||'자동 안내 '+(i+1),enabled:r.enabled!==false,direction:r.direction==='after'?'after':'before',amount:Math.max(0,Number(r.amount??r.daysBefore??0)),unit:['day','week','month'].includes(r.unit)?r.unit:'day',hour:Number(r.hour??11),minute:Number(r.minute??0),smsText:r.smsText||r.text||texts.reminder,ataText:r.ataText||r.text||texts.reminder,ataTemplateCode:r.ataTemplateCode||'',ataTemplateName:r.ataTemplateName||'',ataTemplateFriend:r.ataTemplateFriend||'',fallbackSms:r.fallbackSms!==false,channel:channelOf(r.channel)}));
  return {version:3,shopName:raw.shopName||'',rules:Object.fromEntries(Object.keys(labels).map(k=>[k,{enabled:false,channel:'LMS',hour:11,text:texts[k],...(k==='reminder'?savedReminder:{}),...raw.rules?.[k]}])),automations,jobs:raw.jobs||[],history:raw.history||[]};
 }
  function render(text,r,shop){const v={'이름':r.name||'','고객명':r.name||'','날짜':r.date||'','시간':r.time||'','예약일시':[r.date,r.time].filter(Boolean).join(' '),'시술':r.service||'','매장명':shop||'매장명 미설정'};return text.replace(/#\{(이름|고객명|날짜|시간|예약일시|시술|매장명)\}/g,(_,k)=>v[k]);}
@@ -993,6 +993,73 @@ function renderMessagingPanel(){
  const panel=$('bkPanel-message');panel.onchange=null;
  if(!$('suriMessageStyle')){const style=document.createElement('style');style.id='suriMessageStyle';style.textContent=`
  .msg-banner{background:#eaf5fc;border:1px solid #cde6f4;border-radius:14px;padding:14px;margin:12px 0;font-size:13px;line-height:1.65}.msg-banner strong{display:block;color:#37647e}.msg-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:16px 0}.msg-nav button{padding:11px 2px;border:1px solid #dce8ef;border-radius:10px;background:white;color:#647886;font:inherit;font-size:12px;cursor:pointer}.msg-nav button[aria-selected=true]{background:#417894;color:white;border-color:#417894}.msg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.msg-stat{background:#f5f9fb;border-radius:12px;padding:12px 6px;text-align:center;font-size:11px;color:#647886}.msg-stat b{display:block;font-size:18px;color:#314f62;margin-top:4px}.msg-form label{display:block;font-size:13px;margin:12px 0}.msg-form input:not([type=checkbox]),.msg-form select,.msg-form textarea{width:100%;padding:11px;border:1px solid #d5e2eb;border-radius:9px;background:#fff;color:#283b4b;font:inherit;margin-top:6px}.msg-form textarea{resize:vertical;min-height:130px}.msg-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f7fa;border-radius:12px;padding:15px;font-size:13px;line-height:1.7}.msg-muted{font-size:12px!important;color:#70828e;line-height:1.6!important}.msg-list{max-height:230px;overflow:auto;margin-top:8px}.msg-recipient{display:flex!important;gap:10px;align-items:center;border-bottom:1px solid #edf2f6;padding:10px 0;margin:0!important}.msg-recipient input{width:18px;height:18px;flex-shrink:0}.msg-recipient span{flex:1}.msg-recipient small{display:block;color:#718493;font-size:11px;margin-top:4px}.msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.msg-actions button{flex:1;padding:11px;min-height:42px}.msg-chip{display:inline-block;padding:4px 7px;border-radius:7px;background:#edf4f8;color:#48718a;font-size:11px}.msg-chip.warn{background:#fff3e7;color:#936029}.msg-item{padding:14px 0;border-bottom:1px solid #e9eff4}.msg-item summary{font-size:13px;cursor:pointer;line-height:1.8}.msg-item .msg-preview{margin:10px 0}.msg-rule-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.msg-rule-head label{display:flex;gap:6px;align-items:center;font-size:12px}.msg-rule-head input{width:18px;height:18px}.msg-empty{padding:22px 12px;text-align:center;color:#718391;font-size:13px;line-height:1.8}.msg-test-button{border:1px solid #ccdde8;background:#fff;border-radius:9px;color:#456779;cursor:pointer}.msg-form button:disabled{opacity:.45;cursor:not-allowed}
+.msg-chip.ok{background:#e5f5ec;color:#24704f}
+.ata-box{border:1px solid #d5e2eb;background:#f5f9fb;border-radius:12px;padding:12px;margin-top:6px}
+.ata-box.sel{border-color:#9fc4d8;background:#f0f8fc}
+.ata-top{display:flex;align-items:center;gap:7px}
+.ata-top strong{flex:1;min-width:0;font-size:13.5px;color:#22394a;font-weight:700}
+.ata-top .ata-change{border:1px solid #b9d4e3;background:#fff;color:#2a6f93;border-radius:8px;font:inherit;font-size:11.5px;font-weight:650;padding:6px 9px;cursor:pointer;flex:none}
+.ata-meta{font-size:11px;color:#647886;margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start}
+.ata-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;background:#fff;border:1px solid #d5e2eb;border-radius:6px;padding:2px 6px;color:#365e75;letter-spacing:.2px}
+.ata-preview{padding:11px!important;font-size:12.5px!important;line-height:1.65!important}
+.ata-var{color:#a23b62;background:#fbe3ec;border-radius:4px;padding:0 2px;font-weight:600}
+.ata-actions{display:flex;gap:7px;margin-top:9px}
+.ata-actions button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #ccdde8;background:#fff;color:#3f6175;border-radius:9px;font:inherit;font-size:11.5px;font-weight:600;padding:9px 6px;cursor:pointer}
+.ata-pending-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px;font-size:11.5px;color:#42586a;background:#f5f9fb;border:1px solid #dbe8ef;border-radius:10px;padding:9px 10px}
+.ata-pending-line span:last-child{color:#70828e;font-size:11px}
+.ata-backdrop{position:fixed;inset:0;background:rgba(15,32,46,.55);z-index:1400}
+.ata-sheet{position:fixed;left:0;right:0;bottom:0;top:44px;margin:0 auto;max-width:460px;background:#fff;border-radius:22px 22px 0 0;border:1px solid #d5e2eb;border-bottom:0;z-index:1401;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(20,50,70,.25);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#263d4d;text-align:left}
+.ata-grab{width:38px;height:4px;border-radius:4px;background:#c7d6e0;margin:9px auto 4px;flex:none}
+.ata-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 6px;flex:none}
+.ata-sheet-head h2{margin:0;font-size:18px;color:#1d3444;font-weight:800;letter-spacing:-.4px}
+.ata-sheet-head.sm h2{font-size:17px}
+.ata-x{width:30px;height:30px;border-radius:50%;border:1px solid #d5e2eb;background:#f2f8fb;color:#587384;font-size:14px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.ata-sheet-body{padding:2px 16px 12px;overflow-y:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+.ata-sheet-foot{flex:none;padding:10px 16px 20px;border-top:1px solid #e3edf3;background:#fff;display:flex;gap:8px}
+.ata-sheet-foot .ata-btn-pri{flex:2;border:0;border-radius:12px;background:#328fb9;color:#fff;font:inherit;font-size:13.5px;font-weight:700;padding:13px 12px;cursor:pointer}
+.ata-sheet-foot .ata-btn-pri:disabled{opacity:.45;cursor:not-allowed}
+.ata-sheet-foot .ata-btn-sec{flex:1;border:1px solid #d5e2eb;border-radius:11px;background:#f5f9fb;color:#3f6175;font:inherit;font-size:12.5px;font-weight:600;padding:11px 12px;cursor:pointer}
+.ata-lead{font-size:12px;line-height:1.6;color:#70828e;margin:2px 0 10px}
+.ata-toolrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 8px}
+.ata-toolrow span{font-size:11.5px;color:#567082;font-weight:600}
+.ata-refresh{display:inline-flex;align-items:center;gap:5px;border:1px solid #ccdde8;background:#fff;color:#3f6175;border-radius:9px;font:inherit;font-size:11.5px;font-weight:600;padding:7px 10px;cursor:pointer;flex:none}
+.ata-tpl{display:grid;grid-template-columns:19px 1fr;gap:9px;width:100%;text-align:left;background:#fff;border:1px solid #d9e6ee;border-radius:14px;padding:13px 13px 12px;margin:9px 0;font:inherit;color:inherit;cursor:pointer;box-sizing:border-box}
+.ata-tpl.sel{border-color:#328fb9;background:#eff8fd;box-shadow:0 0 0 1px #328fb9 inset}
+.ata-radio{width:19px;height:19px;border-radius:50%;border:1.6px solid #9db5c3;margin-top:2px;display:grid;place-items:center;box-sizing:border-box}
+.ata-tpl.sel .ata-radio{border-color:#328fb9;background:#328fb9}
+.ata-tpl.sel .ata-radio:after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+.ata-tpl-body{min-width:0;display:block}
+.ata-tpl-row{display:flex;align-items:flex-start;gap:8px}
+.ata-tpl-row strong{flex:1;min-width:0;font-size:14px;font-weight:700;color:#1d3444;line-height:1.4;letter-spacing:-.2px}
+.ata-tpl-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0 8px;font-size:11px;color:#647886}
+.ata-tpl-txt{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.62;color:#334b5c;white-space:pre-wrap;overflow-wrap:anywhere}
+.ata-tpl-txt.two{-webkit-line-clamp:2}
+.ata-tpl-txt.one{-webkit-line-clamp:1}
+.ata-tpl.pending{grid-template-columns:1fr;cursor:default}
+.ata-footnote{margin-top:6px;font-size:11px;color:#70828e;line-height:1.55}
+.ata-newreq{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed #a9c4d4;background:#f7fbfd;color:#264252;border-radius:12px;font:inherit;font-size:13px;font-weight:650;padding:12px;margin-top:4px;cursor:pointer}
+.ata-newreq b{color:#2a6f93;font-weight:700}
+.ata-section-title{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#3f5b6c;margin:14px 0 2px}
+.ata-section-title small{font-weight:500;color:#70828e;font-size:11px}
+.ata-hint{font-size:11px;color:#70828e;line-height:1.55;margin:6px 0 0}
+.ata-empty{padding:20px 12px;text-align:center;color:#70828e;font-size:12.5px;line-height:1.8;border:1px dashed #c7d9e4;border-radius:12px;margin:8px 0}
+.ata-notice{background:#eef7fd;border:1px solid #c9e0f0;border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.55;color:#36586d;margin:2px 0 10px}
+.ata-notice b{color:#1d3444;font-weight:700}
+.ata-notice.ok{background:#e9f6ef;border-color:#bfe0cd;color:#2e6149}
+.ata-notice.ok b{color:#1f4a37}
+.ata-notice.warn{background:#fff5e8;border-color:#f0d6b0;color:#7a5323}
+.ata-f{margin:9px 0}
+.ata-f label{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;font-weight:600;color:#4c6576;margin-bottom:5px}
+.ata-f label small{font-weight:500;color:#70828e;font-size:10.5px}
+.ata-f input,.ata-f select,.ata-f textarea{width:100%;padding:10px 11px;border:1px solid #cddde8;border-radius:9px;background:#fff;color:#263d4d;font:inherit;font-size:13px;box-sizing:border-box;margin-top:0}
+.ata-f textarea{min-height:162px;line-height:1.62;resize:none}
+.ata-f input[readonly]{background:#f4f8fb;color:#42586a}
+.ata-vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ata-var-btn{border:1px solid #cddde8;background:#f2f8fb;color:#2f5369;border-radius:8px;font:inherit;font-size:11px;font-weight:600;padding:5px 8px;cursor:pointer}
+.ata-var-btn b{color:#a23b62;font-weight:700}
+.ata-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#3f5b6c;margin:10px 0 0}
+.ata-check input{width:18px;height:18px;accent-color:#328fb9;margin:0}
+@media(max-width:360px){.ata-sheet-head h2{font-size:17px}.ata-sheet-body{padding:2px 12px 12px}.ata-sheet-foot{padding:10px 12px 18px}}
  `;document.head.append(style);}
  panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>팝빌 연동 · 자동문자발송</strong>로그인한 상태에서는 예약과 자동문자발송 설정을 저장할 때 예약된 일정이 팝빌 예약 발송으로 접수돼요. 예약 시각이 되면 문자·알림톡이 실제로 발송돼요.<br>직접 보내기와 테스트 버튼은 아직 실제 발송 없이 이 기기에서 흐름만 확인해요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>미표시</b></div><div class="msg-stat">발송 예약<b>${s.jobs.filter(j=>j.status==='scheduled').length}건</b></div><div class="msg-stat">확인 필요<b>${s.jobs.filter(j=>['needs_review','failed_test'].includes(j.status)).length}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 보내기</button><button role="tab" data-msg-page="auto" aria-selected="${messagePage==='auto'}">자동문자발송</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">예약·설정은 이 기기 브라우저에 저장되고, 로그인하면 같은 계정의 기기와 서버에 동기화돼요. 자동문자발송은 로그인 상태에서만 팝빌 예약 발송으로 접수되고, 예약을 취소·변경하면 서버 예약도 함께 취소돼요.</p></div>`;
  panel.querySelectorAll('[data-msg-page]').forEach(b=>b.onclick=()=>{messagePage=b.dataset.msgPage;renderMessagingPanel();});
@@ -1023,7 +1090,7 @@ function renderMessageAuto(s,targetId='msgContent'){
  const timingText=r=>M.automationLabel(r)+' '+String(r.hour).padStart(2,'0')+':'+String(r.minute).padStart(2,'0');
  function card(r,i){
   const ch=channelOf(r.channel);
-  return `<div class="bk-card msg-auto-rule" data-rule="${esc(r.id)}" data-channel="${ch}"><div class="msg-rule-head"><h2>${i+1}. ${esc(r.name||'자동 안내')}</h2><label><input type="checkbox" data-field="enabled" ${r.enabled!==false?'checked':''}>사용</label></div>
+  return `<div class="bk-card msg-auto-rule" data-rule="${esc(r.id)}" data-channel="${ch}" data-ata-name="${esc(r.ataTemplateName||'')}" data-ata-friend="${esc(r.ataTemplateFriend||'')}"><div class="msg-rule-head"><h2>${i+1}. ${esc(r.name||'자동 안내')}</h2><label><input type="checkbox" data-field="enabled" ${r.enabled!==false?'checked':''}>사용</label></div>
   <label>설정 이름<input data-field="name" maxlength="40" value="${esc(r.name||'자동 안내 '+(i+1))}"></label>
   <label>기본 발송 방법<select data-field="channel"><option value="LMS" ${ch==='ATA'?'':'selected'}>문자</option><option value="ATA" ${ch==='ATA'?'selected':''}>알림톡</option></select></label>
   <p class="msg-muted" data-channel-hint></p>
@@ -1032,22 +1099,245 @@ function renderMessageAuto(s,targetId='msgContent'){
   <div class="bk-pair"><label>시<select data-field="hour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${Number(r.hour)===h?'selected':''}>${String(h).padStart(2,'0')}시</option>`).join('')}</select></label><label>분<select data-field="minute">${[0,10,20,30,40,50].map(m=>`<option value="${m}" ${Number(r.minute)===m?'selected':''}>${String(m).padStart(2,'0')}분</option>`).join('')}</select></label></div>
   <p class="msg-muted" data-timing>${esc(timingText(r))} 발송</p>
   <label>문자 문구<textarea data-field="smsText" maxlength="1000">${esc(r.smsText||'')}</textarea></label><p class="msg-muted" data-sms-count></p>
-  <label>알림톡 템플릿 코드<input data-field="ataTemplateCode" maxlength="100" value="${esc(r.ataTemplateCode||'')}" placeholder="팝빌 승인 템플릿 코드"></label>
-  <label>승인된 알림톡 문구<textarea data-field="ataText" maxlength="1300">${esc(r.ataText||'')}</textarea></label>
+  <label style="margin-bottom:4px">알림톡 템플릿 <small style="font-weight:500;color:#70828e;font-size:11px">승인된 것만 고를 수 있어요</small></label>
+  <input type="hidden" data-field="ataTemplateCode" value="${esc(r.ataTemplateCode||'')}">
+  <textarea data-field="ataText" hidden>${esc(r.ataText||'')}</textarea>
+  ${ataBoxHtml(r)}
+  <div class="ata-actions">
+    <button type="button" data-ata-refresh="${esc(r.id)}">↻ 목록 새로고침</button>
+    <button type="button" data-ata-new="${esc(r.id)}"><b>＋</b> 새 알림톡 승인 신청</button>
+  </div>
+  <div data-ata-pending>${ataPendingHtml()}</div>
   <label class="bk-check"><input data-field="fallbackSms" type="checkbox" ${r.fallbackSms!==false?'checked':''}>알림톡 실패 시 문자로 대체 발송</label>
   <button type="button" class="msg-test-button" data-delete-rule="${esc(r.id)}">이 자동발송 삭제</button></div>`;
  }
  function draw(){
   host.innerHTML=`<form id="msgAutoForm" class="msg-form"><div class="bk-card"><h2>자동문자발송</h2><label>매장명<input id="msgAutoShop" maxlength="40" value="${esc(s.shopName)}" placeholder="우리 샵 이름" required></label><p class="msg-muted">한 예약에 필요한 만큼 자동발송 규칙을 만들 수 있어요. 예약 화면에서 자동발송을 켜면 여기서 사용 중인 규칙이 모두 적용됩니다.<br>규칙마다 기본 발송 방법을 고르고, 예약 화면에서 발송 방법을 따로 고르면 그 방법이 우선해요.</p></div><div id="msgAutoRules">${rules.map(card).join('')}</div><button type="button" class="bk-secondary" id="msgAddAuto" style="width:100%">＋ 자동발송 추가</button><p class="msg-muted">문자 SMS는 90바이트까지이며, 넘으면 긴글문자 LMS로 발송돼요. 한글은 보통 한 글자당 2바이트예요.<br>#{매장명} · #{이름} · #{고객명} · #{날짜} · #{시간} · #{예약일시} · #{시술} 사용 가능</p><button class="bk-primary" type="submit" style="width:100%">자동문자발송 설정 저장</button><p id="msgAutoSaved" role="status" class="msg-muted"></p></form>`;
-  const updateCard=el=>{const get=f=>el.querySelector('[data-field="'+f+'"]'),bytes=smsBytes(get('smsText').value),count=el.querySelector('[data-sms-count]');count.textContent='현재 '+bytes+'바이트 · '+(bytes<=90?'일반문자 SMS':'긴글문자 LMS')+(bytes>2000?' · 최대 2,000바이트 초과':'');count.style.color=bytes>2000?'#b1646b':'';const temp={direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value)};el.querySelector('[data-timing]').textContent=M.automationLabel(temp)+' '+String(temp.hour).padStart(2,'0')+':'+String(temp.minute).padStart(2,'0')+' 발송';const ch=channelOf(get('channel').value);el.dataset.channel=ch;el.querySelector('[data-channel-hint]').textContent=ch==='ATA'?'알림톡으로 보내요. 아래 알림톡 템플릿 코드와 승인된 알림톡 문구를 쓰고, 알림톡 실패 시 문자 대체를 켜면 문자로 대신 보내요.':'문자로 보내요. 예약 화면에서 발송 방법을 따로 고르지 않으면 이 방법으로 보내요. 알림톡 칸은 알림톡을 골랐을 때 쓰여요.';};
+  const updateCard=el=>{const get=f=>el.querySelector('[data-field="'+f+'"]'),bytes=smsBytes(get('smsText').value),count=el.querySelector('[data-sms-count]');count.textContent='현재 '+bytes+'바이트 · '+(bytes<=90?'일반문자 SMS':'긴글문자 LMS')+(bytes>2000?' · 최대 2,000바이트 초과':'');count.style.color=bytes>2000?'#b1646b':'';const temp={direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value)};el.querySelector('[data-timing]').textContent=M.automationLabel(temp)+' '+String(temp.hour).padStart(2,'0')+':'+String(temp.minute).padStart(2,'0')+' 발송';const ch=channelOf(get('channel').value);el.dataset.channel=ch;el.querySelector('[data-channel-hint]').textContent=ch==='ATA'?'알림톡으로 보내요. 아래에서 고른 승인 템플릿으로 발송하고, 알림톡 실패 시 문자 대체를 켜면 문자로 대신 보내요.':'문자로 보내요. 예약 화면에서 발송 방법을 따로 고르지 않으면 이 방법으로 보내요. 알림톡 칸은 알림톡을 골랐을 때 쓰여요.';};
   host.querySelectorAll('.msg-auto-rule').forEach(el=>{updateCard(el);el.oninput=()=>updateCard(el);el.onchange=()=>updateCard(el);});
-  const syncRules=()=>{for(const el of host.querySelectorAll('.msg-auto-rule')){const get=f=>el.querySelector('[data-field="'+f+'"]'),r=rules.find(r=>r.id===el.dataset.rule);if(!r)continue;Object.assign(r,{name:get('name').value,enabled:get('enabled').checked,channel:channelOf(get('channel').value),direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value),smsText:get('smsText').value,ataText:get('ataText').value,ataTemplateCode:get('ataTemplateCode').value,fallbackSms:get('fallbackSms').checked});}};
+  const syncRules=()=>{for(const el of host.querySelectorAll('.msg-auto-rule')){const get=f=>el.querySelector('[data-field="'+f+'"]'),r=rules.find(r=>r.id===el.dataset.rule);if(!r)continue;Object.assign(r,{name:get('name').value,enabled:get('enabled').checked,channel:channelOf(get('channel').value),direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value),smsText:get('smsText').value,ataText:get('ataText').value,ataTemplateCode:get('ataTemplateCode').value,ataTemplateName:el.dataset.ataName||'',ataTemplateFriend:el.dataset.ataFriend||'',fallbackSms:get('fallbackSms').checked});}};
   host.querySelector('#msgAddAuto').onclick=()=>{syncRules();rules.push({id:'auto_'+Date.now().toString(36),name:'새 자동 안내',enabled:true,channel:'LMS',direction:'before',amount:1,unit:'day',hour:11,minute:0,smsText:M.texts.reminder,ataText:M.texts.reminder,ataTemplateCode:'',fallbackSms:true});draw();};
   host.querySelectorAll('[data-delete-rule]').forEach(b=>b.onclick=()=>{if(rules.length===1){toast('자동발송 규칙은 한 개 이상 남겨 주세요.');return;}syncRules();rules.splice(rules.findIndex(r=>r.id===b.dataset.deleteRule),1);draw();});
-  host.querySelector('#msgAutoForm').onsubmit=e=>{e.preventDefault();const next=[];for(const el of host.querySelectorAll('.msg-auto-rule')){const get=f=>el.querySelector('[data-field="'+f+'"]'),smsText=get('smsText').value.trim(),ataText=get('ataText').value.trim(),bytes=smsBytes(smsText);if(!get('name').value.trim()||!smsText||!ataText){toast('설정 이름과 문자·알림톡 문구를 입력해 주세요.');return;}if(channelOf(get('channel').value)==='ATA'&&!get('ataTemplateCode').value.trim()){toast('알림톡을 고른 규칙은 알림톡 템플릿 코드를 입력해 주세요.');return;}if(bytes>2000){toast('문자 문구는 2,000바이트 이내로 입력해 주세요.');return;}next.push({id:el.dataset.rule,name:get('name').value.trim(),enabled:get('enabled').checked,channel:channelOf(get('channel').value),direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value),smsText,ataText,ataTemplateCode:get('ataTemplateCode').value.trim(),fallbackSms:get('fallbackSms').checked});}const state=messageState();state.shopName=host.querySelector('#msgAutoShop').value.trim();state.automations=next;state.rules.reminder={...state.rules.reminder,enabled:false};if(saveMessageState(state)){s=messageState();rules.splice(0,rules.length,...s.automations.map(r=>({...r})));draw();const notice=host.querySelector('#msgAutoSaved');if(notice)notice.textContent='자동문자발송 설정을 저장했어요.';}};
+  host.querySelector('#msgAutoForm').onsubmit=e=>{e.preventDefault();const next=[];for(const el of host.querySelectorAll('.msg-auto-rule')){const get=f=>el.querySelector('[data-field="'+f+'"]'),smsText=get('smsText').value.trim(),ataText=get('ataText').value.trim(),bytes=smsBytes(smsText);if(!get('name').value.trim()||!smsText||!ataText){toast('설정 이름과 문자·알림톡 문구를 입력해 주세요.');return;}if(channelOf(get('channel').value)==='ATA'&&!get('ataTemplateCode').value.trim()){toast('알림톡을 고른 규칙은 승인된 알림톡 템플릿을 골라 주세요.');return;}if(bytes>2000){toast('문자 문구는 2,000바이트 이내로 입력해 주세요.');return;}next.push({id:el.dataset.rule,name:get('name').value.trim(),enabled:get('enabled').checked,channel:channelOf(get('channel').value),direction:get('direction').value,amount:Number(get('amount').value),unit:get('unit').value,hour:Number(get('hour').value),minute:Number(get('minute').value),smsText,ataText,ataTemplateCode:get('ataTemplateCode').value.trim(),ataTemplateName:el.dataset.ataName||'',ataTemplateFriend:el.dataset.ataFriend||'',fallbackSms:get('fallbackSms').checked});}const state=messageState();state.shopName=host.querySelector('#msgAutoShop').value.trim();state.automations=next;state.rules.reminder={...state.rules.reminder,enabled:false};if(saveMessageState(state)){s=messageState();rules.splice(0,rules.length,...s.automations.map(r=>({...r})));draw();const notice=host.querySelector('#msgAutoSaved');if(notice)notice.textContent='자동문자발송 설정을 저장했어요.';}};
+  const refreshAtaUI=()=>{
+    window.__ataRefreshUI=refreshAtaUI;
+    for(const el of host.querySelectorAll('.msg-auto-rule')){
+      const codeEl=el.querySelector('[data-field="ataTemplateCode"]'),txtEl=el.querySelector('[data-field="ataText"]');
+      const box=el.querySelector('[data-ata-box]');
+      if(box)box.outerHTML=ataBoxHtml({id:el.dataset.rule,ataTemplateCode:(codeEl&&codeEl.value)||'',ataText:(txtEl&&txtEl.value)||'',ataTemplateName:el.dataset.ataName||'',ataTemplateFriend:el.dataset.ataFriend||''});
+      const pend=el.querySelector('[data-ata-pending]');if(pend)pend.innerHTML=ataPendingHtml();
+    }
+    host.querySelectorAll('[data-ata-pick]').forEach(b=>b.onclick=()=>{syncRules();ataOpenModal('picker',b.dataset.ataPick,refreshAtaUI);});
+    host.querySelectorAll('[data-ata-refresh]').forEach(b=>b.onclick=async()=>{syncRules();ataBooted=true;const res=await ataFetchAll();if(res.ok){refreshAtaUI();toast('승인된 알림톡 목록을 새로고침했어요.');}else if(res.needLogin){toast('로그인하면 팝빌에서 승인된 알림톡을 불러올 수 있어요.');}else{toast('알림톡 목록을 불러오지 못했어요.');}});
+    host.querySelectorAll('[data-ata-new]').forEach(b=>b.onclick=()=>{syncRules();ataOpenModal('request',b.dataset.ataNew,refreshAtaUI);});
+    if(!window.__ataAuthHooked&&window.firebase&&firebase.auth){window.__ataAuthHooked=true;try{firebase.auth().onAuthStateChanged(u=>{if(u&&window.__ataRefreshUI){ataBooted=false;setTimeout(()=>window.__ataRefreshUI(),500);}});}catch(e){}}
+    if(!ataBooted&&ataCloud()){ataBooted=true;ataFetchAll().then(res=>{if(res.ok&&window.__ataRefreshUI)window.__ataRefreshUI();});}
+  };
+  refreshAtaUI();
  }
  draw();
 }
+/* ── 알림톡 템플릿 선택 · 승인 신청 ───────────────────────────────── */
+const ATA_CACHE_KEY='assifit.alimtalk.templates.v1';
+const ATA_REQ_KEY='assifit.alimtalk.requests.v1';
+const ATA_VARS=['고객명','예약일시','시술','매장명','날짜','시간'];
+const ATA_CATEGORIES=['예약','안내','주문','결제','배송','상품','포인트','상담','기타'];
+const ATA_TYPES=['텍스트','이미지','아이템리스트'];
+let ataTemplates=[],ataFetchedAt='',ataRequests=[],ataModal=null,ataBooted=false;
+try{const c=JSON.parse(localStorage.getItem(ATA_CACHE_KEY)||'null');if(c&&Array.isArray(c.templates)){ataTemplates=c.templates;ataFetchedAt=c.fetchedAt||'';}}catch(e){}
+try{const q=JSON.parse(localStorage.getItem(ATA_REQ_KEY)||'null');if(q&&Array.isArray(q.requests))ataRequests=q.requests;}catch(e){}
+function ataSaveCache(){try{localStorage.setItem(ATA_CACHE_KEY,JSON.stringify({templates:ataTemplates,fetchedAt:ataFetchedAt}));}catch(e){}try{localStorage.setItem(ATA_REQ_KEY,JSON.stringify({requests:ataRequests}));}catch(e){}}
+function ataRich(s){return esc(String(s||'')).replace(/#\{[^}]+\}/g,m=>'<span class="ata-var">'+m+'</span>');}
+function ataClock(iso){try{return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso));}catch(e){return'';}}
+function ataStamp(iso){try{return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso));}catch(e){return'';}}
+function ataFind(code){return ataTemplates.find(t=>t.templateCode===code)||null;}
+function ataNameOf(r){const t=r.ataTemplateCode?ataFind(r.ataTemplateCode):null;return r.ataTemplateName||(t&&t.templateName)||'저장된 알림톡 템플릿';}
+function ataFriendOf(r){const t=r.ataTemplateCode?ataFind(r.ataTemplateCode):null;return r.ataTemplateFriend||(t&&t.plusFriendID)||'';}
+function ataPendingList(){return ataRequests.filter(q=>q&&q.status==='pending_review');}
+function ataCloud(){const c=window.assifitCloud;return c&&c.auth&&c.auth.currentUser?c:null;}
+async function ataFetchAll(){
+  const cloud=ataCloud();if(!cloud)return{ok:false,needLogin:true};
+  try{
+    const tpl=cloud.listAlimtalkTemplates?await cloud.listAlimtalkTemplates():null;
+    let req=null;try{req=cloud.listAlimtalkRequests?await cloud.listAlimtalkRequests():null;}catch(e){req=null;}
+    if(tpl&&Array.isArray(tpl.templates)){ataTemplates=tpl.templates;ataFetchedAt=tpl.fetchedAt||new Date().toISOString();}
+    if(req&&Array.isArray(req.requests))ataRequests=req.requests;
+    ataSaveCache();
+    return{ok:true};
+  }catch(e){return{ok:false,error:String((e&&e.message)||e)};}
+}
+function ataBoxHtml(r){
+  const code=String(r.ataTemplateCode||'').trim();
+  if(!code){
+    return `<div class="ata-box" data-ata-box><div class="ata-top"><span class="msg-chip">미선택</span><strong>승인된 알림톡 템플릿을 골라 주세요</strong><button type="button" class="ata-change" data-ata-pick="${esc(r.id)}">템플릿 고르기</button></div><div class="ata-meta"><span>알림톡으로 보내려면 팝빌에서 승인된 템플릿을 골라야 해요.</span></div></div>`;
+  }
+  const friend=ataFriendOf(r);
+  return `<div class="ata-box sel" data-ata-box><div class="ata-top"><span class="msg-chip ok">승인됨</span><strong>${esc(ataNameOf(r))}</strong><button type="button" class="ata-change" data-ata-pick="${esc(r.id)}">변경</button></div><div class="ata-meta"><span class="ata-code">${esc(code)}</span>${friend?`<span>${esc(friend)}</span>`:''}</div><div class="msg-preview ata-preview">${ataRich(r.ataText||'')}</div></div>`;
+}
+function ataPendingHtml(){
+  const pend=ataPendingList();if(!pend.length)return '';
+  const names=pend.slice(0,2).map(q=>esc(q.templateName||'새 알림톡')).join(', ');
+  return `<div class="ata-pending-line"><span class="msg-chip warn">심사중 ${pend.length}건</span><span>${names}${pend.length>2?' 외 '+(pend.length-2)+'건':''}</span><span>· 승인되면 위 목록에 추가돼요</span></div>`;
+}
+function ataTplCard(t,opt){
+  const o=opt||{},sel=o.sel===true,compact=o.compact===true;
+  return `<button type="button" class="ata-tpl ${sel?'sel':''}" data-ata-select="${esc(t.templateCode)}" aria-pressed="${sel}"><span class="ata-radio" aria-hidden="true"></span><span class="ata-tpl-body"><span class="ata-tpl-row"><strong>${esc(t.templateName||'이름 없는 템플릿')}</strong><span class="msg-chip ok">승인됨</span></span><span class="ata-tpl-meta"><span class="ata-code">${esc(t.templateCode)}</span>${t.plusFriendID?`<span>${esc(t.plusFriendID)}</span>`:''}</span><span class="ata-tpl-txt ${compact?'one':'two'}">${ataRich(t.template||'')}</span></span></button>`;
+}
+function ataPendingCard(q){
+  return `<div class="ata-tpl pending"><div class="ata-tpl-row" style="display:flex;align-items:flex-start;gap:8px"><strong style="flex:1;min-width:0">${esc(q.templateName||'새 알림톡')}</strong><span class="msg-chip warn">심사중</span></div><div class="ata-tpl-meta"><span>신청 ${esc(ataStamp(q.createdAt)||'방금')}</span><span>·</span><span>${esc(q.category||'예약')}</span><span>·</span><span>${esc(q.type||'텍스트')}</span></div><div class="ata-tpl-txt two">${ataRich(q.content||'')}</div><div class="ata-footnote">반려되면 사유를 확인해 다시 신청할 수 있어요.</div></div>`;
+}
+function ataPendingSection(){
+  const pend=ataPendingList();if(!pend.length)return '';
+  return `<div class="ata-section-title">심사중인 템플릿 <small>${pend.length}개 · 승인되면 목록에 자동으로 추가돼요</small></div>${pend.map(ataPendingCard).join('')}`;
+}
+function ataToolrow(){
+  return `<div class="ata-toolrow"><span>승인된 템플릿 ${ataTemplates.length}개${ataFetchedAt?' · '+esc(ataClock(ataFetchedAt))+' 불러옴':''}</span><button type="button" class="ata-refresh" data-ata-reload>↻ 목록 새로고침</button></div>`;
+}
+function ataPickerBody(){
+  const m=ataModal;let top='';
+  if(m.mode==='pending')top+='<div class="ata-notice ok"><b>승인 신청을 보냈어요.</b> 카카오 심사 결과는 보통 영업일 기준 최대 3일 걸려요. 승인되면 아래 목록에 자동으로 추가돼요.</div>';
+  if(m.needLogin)top+='<div class="ata-notice warn"><b>로그인이 필요해요.</b> 로그인하면 팝빌에서 승인된 알림톡 템플릿을 불러오고, 새 템플릿 승인도 신청할 수 있어요.</div>';
+  else if(m.loading)top+='<div class="ata-notice">팝빌에서 승인된 알림톡 목록을 불러오는 중이에요…</div>';
+  else if(m.error)top+=`<div class="ata-notice warn"><b>목록을 불러오지 못했어요.</b> ${esc(m.error)}</div>`;
+  const intro=m.mode==='pending'?'':(m.loading?'':'<p class="ata-lead">팝빌에 승인 완료된 템플릿을 불러왔어요. 고르면 템플릿 코드와 문구가 자동으로 채워져요.</p>');
+  const list=ataTemplates.length?ataTemplates.map(t=>ataTplCard(t,{sel:t.templateCode===m.selected,compact:m.mode==='pending'})).join(''):(m.loading?'':'<div class="ata-empty">승인된 알림톡 템플릿이 아직 없어요.<br>＋ 새 알림톡 승인 신청으로 카카오 승인을 신청해 보세요.</div>');
+  const after=m.mode==='pending'?'':`<button type="button" class="ata-newreq" data-ata-request><b>＋</b> 새 알림톡 승인 신청</button><p class="ata-hint">없는 문구는 직접 써서 카카오 승인을 신청할 수 있어요.</p>`;
+  return top+intro+(ataTemplates.length||m.loading&&!m.needLogin?ataToolrow():'')+list+ataPendingSection()+after;
+}
+function ataRequestBody(){
+  const m=ataModal,r=m.request||{},content=r.content||'',len=Array.from(content).length;
+  return `<div class="ata-notice"><b>카카오가 심사해요.</b> 보통 영업일 기준 최대 3일 걸리고, 승인되면 템플릿 목록에 자동으로 추가돼요.</div>
+  <div class="ata-f"><label>발신 채널 (검색용 아이디)</label><input id="ataReqFriend" maxlength="30" value="${esc(r.friend||'')}" placeholder="@화장수리"></div>
+  <div class="ata-f"><label>템플릿 제목 <small>필수</small></label><input id="ataReqTitle" maxlength="100" value="${esc(r.title||'')}" placeholder="예: 예약 확정 안내"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="ata-f"><label>카테고리</label><select id="ataReqCategory">${ATA_CATEGORIES.map(c=>`<option value="${esc(c)}" ${r.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="ata-f"><label>유형</label><select id="ataReqType">${ATA_TYPES.map(t=>`<option value="${esc(t)}" ${r.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  </div>
+  <div class="ata-f"><label>발송 문구 <small id="ataReqCount">${len}자 / 1,000자</small></label><textarea id="ataReqContent" maxlength="1000" placeholder="#{고객명}님, #{예약일시} 예약 안내드려요.">${esc(content)}</textarea>
+  <div class="ata-vars">${ATA_VARS.map(v=>`<button type="button" class="ata-var-btn" data-ata-var="${esc(v)}"><b>+</b> #{${esc(v)}}</button>`).join('')}</div>
+  <p class="ata-hint">변수는 #{변수명} 형식만 돼요. 할인·이벤트 같은 광고 문구가 들어가면 반려될 수 있어요.</p></div>
+  <label class="ata-check"><input type="checkbox" id="ataReqSecure" ${r.secureYN?'checked':''}>보안 템플릿 (휴대폰에서만 보이게)</label>`;
+}
+function ataCloseModal(){
+  const root=$('ataModalRoot');if(root)root.remove();
+  document.documentElement.style.overflow='';document.body.style.overflow='';
+  ataModal=null;
+}
+function ataOpenModal(mode,ruleId,onChanged){
+  const rulesNow=messageState().automations||[];
+  const rule=rulesNow.find(r=>r.id===ruleId)||null;
+  ataModal={mode:mode||'picker',ruleId:ruleId||'',selected:(rule&&rule.ataTemplateCode)||'',loading:false,error:'',needLogin:false,onChanged:onChanged||null,submitting:false,
+    request:{friend:(ataTemplates[0]&&ataTemplates[0].plusFriendID)||'@화장수리',title:'',category:'예약',type:'텍스트',content:'',secureYN:false}};
+  document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
+  ataRenderModal();
+  if(ataModal.mode!=='request')ataReloadModal();
+}
+async function ataReloadModal(){
+  if(!ataModal)return;
+  const cloud=ataCloud();
+  if(!cloud){ataModal.needLogin=true;ataModal.error='';ataModal.loading=false;ataRenderModal();return;}
+  ataModal.needLogin=false;ataModal.loading=true;ataModal.error='';ataRenderModal();
+  const res=await ataFetchAll();
+  if(!ataModal)return;
+  ataModal.loading=false;
+  if(!res.ok)ataModal.error=res.error||'목록을 불러오지 못했어요.';
+  ataRenderModal();
+  if(ataModal&&ataModal.onChanged)ataModal.onChanged();
+}
+function ataRenderModal(){
+  const m=ataModal;if(!m)return;
+  const prev=$('ataModalRoot');const prevBody=prev?prev.querySelector('.ata-sheet-body'):null;
+  const keepScroll=prevBody?prevBody.scrollTop:0,prevKey=prev?prev.dataset.key:'';
+  const key=m.mode+'|'+m.ruleId;
+  let root=prev;
+  if(!root){root=document.createElement('div');root.id='ataModalRoot';document.body.appendChild(root);}
+  const title=m.mode==='request'?'새 알림톡 승인 신청':'알림톡 템플릿 선택';
+  const body=m.mode==='request'?ataRequestBody():ataPickerBody();
+  let foot;
+  if(m.mode==='request')foot=`<button type="button" class="ata-btn-sec" data-ata-close>취소</button><button type="button" class="ata-btn-pri" id="ataSubmit" ${m.submitting?'disabled':''}>${m.submitting?'신청 중…':'승인 신청하기'}</button>`;
+  else if(m.mode==='pending')foot='<button type="button" class="ata-btn-sec" style="flex:1" data-ata-close>닫기</button>';
+  else foot=`<button type="button" class="ata-btn-sec" data-ata-close>취소</button><button type="button" class="ata-btn-pri" id="ataApply" ${m.selected&&!m.loading?'':'disabled'}>이 템플릿 사용하기</button>`;
+  root.dataset.key=key;
+  root.innerHTML=`<div class="ata-backdrop" data-ata-close></div><section class="ata-sheet" role="dialog" aria-modal="true" aria-labelledby="ataModalTitle"><div class="ata-grab"></div><div class="ata-sheet-head ${m.mode==='request'?'sm':''}"><h2 id="ataModalTitle">${title}</h2><button type="button" class="ata-x" data-ata-close aria-label="닫기">✕</button></div><div class="ata-sheet-body" id="ataSheetBody">${body}</div><div class="ata-sheet-foot">${foot}</div></section>`;
+  const nb=$('ataSheetBody');if(nb&&prevKey===key)nb.scrollTop=keepScroll;
+  ataBindModal();
+}
+function ataBindModal(){
+  const root=$('ataModalRoot');if(!root)return;
+  root.querySelectorAll('[data-ata-close]').forEach(b=>b.onclick=ataCloseModal);
+  root.querySelectorAll('[data-ata-select]').forEach(b=>b.onclick=()=>{
+    if(!ataModal)return;ataModal.selected=b.dataset.ataSelect;
+    root.querySelectorAll('[data-ata-select]').forEach(x=>{const on=x.dataset.ataSelect===ataModal.selected;x.classList.toggle('sel',on);x.setAttribute('aria-pressed',String(on));});
+    const ap=$('ataApply');if(ap)ap.disabled=!ataModal.selected;
+  });
+  const rl=root.querySelector('[data-ata-reload]');if(rl)rl.onclick=ataReloadModal;
+  const rq=root.querySelector('[data-ata-request]');
+  if(rq)rq.onclick=()=>{
+    if(!ataModal)return;
+    if(!ataCloud()){toast('로그인 후 새 알림톡 승인을 신청할 수 있어요.');return;}
+    if(!ataModal.request.friend)ataModal.request.friend=(ataTemplates[0]&&ataTemplates[0].plusFriendID)||'@화장수리';
+    ataModal.mode='request';ataRenderModal();
+  };
+  const ap=$('ataApply');if(ap)ap.onclick=ataApplySelected;
+  const sb=$('ataSubmit');if(sb)sb.onclick=ataSubmitRequest;
+  const f=$('ataReqFriend'),t=$('ataReqTitle'),c=$('ataReqCategory'),ty=$('ataReqType'),ct=$('ataReqContent'),sc=$('ataReqSecure');
+  if(f)f.oninput=()=>{if(ataModal)ataModal.request.friend=f.value;};
+  if(t)t.oninput=()=>{if(ataModal)ataModal.request.title=t.value;};
+  if(c)c.onchange=()=>{if(ataModal)ataModal.request.category=c.value;};
+  if(ty)ty.onchange=()=>{if(ataModal)ataModal.request.type=ty.value;};
+  if(ct)ct.oninput=()=>{if(ataModal)ataModal.request.content=ct.value;const cnt=$('ataReqCount');if(cnt)cnt.textContent=Array.from(ct.value).length+'자 / 1,000자';};
+  if(sc)sc.onchange=()=>{if(ataModal)ataModal.request.secureYN=sc.checked;};
+  root.querySelectorAll('[data-ata-var]').forEach(b=>b.onclick=()=>ataInsertVar(b.dataset.ataVar));
+}
+function ataInsertVar(v){
+  const ta=$('ataReqContent');if(!ta)return;
+  const token='#{'+v+'}';
+  const start=ta.selectionStart==null?ta.value.length:ta.selectionStart,end=ta.selectionEnd==null?start:ta.selectionEnd;
+  ta.value=ta.value.slice(0,start)+token+ta.value.slice(end);
+  try{ta.selectionStart=ta.selectionEnd=start+token.length;}catch(e){}
+  ta.focus();
+  if(ataModal)ataModal.request.content=ta.value;
+  const cnt=$('ataReqCount');if(cnt)cnt.textContent=Array.from(ta.value).length+'자 / 1,000자';
+}
+function ataApplySelected(){
+  const m=ataModal;if(!m||!m.selected)return;
+  const t=ataFind(m.selected);
+  if(!t){toast('선택한 템플릿 정보를 찾을 수 없어요. 목록을 새로고침해 주세요.');return;}
+  const host=$('msgContent');
+  const el=host?[...host.querySelectorAll('.msg-auto-rule')].find(x=>x.dataset.rule===m.ruleId):null;
+  if(el){
+    const code=el.querySelector('[data-field="ataTemplateCode"]'),txt=el.querySelector('[data-field="ataText"]');
+    if(code)code.value=t.templateCode;
+    if(txt)txt.value=t.template||'';
+    el.dataset.ataName=t.templateName||'';el.dataset.ataFriend=t.plusFriendID||'';
+  }
+  const done=m.onChanged;
+  ataCloseModal();
+  if(done)done();
+  toast('알림톡 템플릿을 골랐어요. 저장 버튼을 누르면 적용돼요.');
+}
+async function ataSubmitRequest(){
+  const m=ataModal;if(!m||m.submitting)return;
+  const r=m.request||{};
+  const friend=String(r.friend||'').trim(),title=String(r.title||'').trim(),content=String(r.content||'').trim();
+  if(!friend){toast('발신 채널(검색용 아이디)을 입력해 주세요.');return;}
+  if(!title){toast('템플릿 제목을 입력해 주세요.');return;}
+  if(!content){toast('발송 문구를 입력해 주세요.');return;}
+  if(Array.from(content).length>1000){toast('발송 문구는 1,000자 이내로 입력해 주세요.');return;}
+  const cloud=ataCloud();if(!cloud||!cloud.requestAlimtalkTemplate){toast('로그인 후 승인 신청을 보낼 수 있어요.');return;}
+  m.submitting=true;ataRenderModal();
+  try{
+    const res=await cloud.requestAlimtalkTemplate({plusFriendID:friend,templateName:title,category:r.category||'예약',type:r.type||'텍스트',content,secureYN:r.secureYN===true});
+    if(res&&res.request)ataRequests.unshift(res.request);
+    ataSaveCache();
+    if(ataModal){ataModal.submitting=false;ataModal.mode='pending';ataModal.selected='';ataRenderModal();if(ataModal.onChanged)ataModal.onChanged();}
+    toast('새 알림톡 승인을 신청했어요. 심사 결과는 보통 영업일 기준 최대 3일 걸려요.');
+  }catch(e){
+    if(ataModal){ataModal.submitting=false;ataRenderModal();}
+    toast('승인 신청을 보내지 못했어요. '+String((e&&e.message)||'').slice(0,80));
+  }
+}
+
 function renderMessageQueue(s){
  const jobs=s.jobs.filter(j=>['scheduled','needs_review'].includes(j.status)).sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt));
  let syncedJobs={};try{syncedJobs=JSON.parse(localStorage.getItem('assifit.messaging.synced.v1')||'null')?.jobs||{};}catch(e){}
@@ -1335,7 +1625,7 @@ html[data-bk-theme="dark"] .msg-test-button{background:#23262D!important;border-
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
-<script src="/hwajang-suri/H8/server-sync-v2.js?v=server5"></script>
+<script src="/hwajang-suri/H8/server-sync-v2.js?v=server6"></script>
 <script src="/hwajang-suri/H8/edition-loader.js?v=edition33"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang14"></script><script src="/hwajang-suri/general-assets/i18n/dict-home.js?v=lang10"></script><script src="/hwajang-suri/general-assets/i18n/dict-booking.js?v=4"></script><script src="/hwajang-suri/H8/assifit-bottom-bar.js?v=bar8"></script><script src="/hwajang-suri/H8/assifit-onboarding.js?v=onboard2"></script>
 <script id="homeBookingDate">
 (function(){
