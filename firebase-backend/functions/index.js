@@ -118,6 +118,15 @@ function toReserveDT(value) {
   return `${parts.year}${parts.month}${parts.day}${parts.hour}${parts.minute}${parts.second}`;
 }
 
+function seoulStamp(value) {
+  const date = value ? new Date(value) : new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).formatToParts(date).reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+  return `${parts.year}${parts.month}${parts.day}${parts.hour}${parts.minute}${parts.second}`;
+}
+
 function makeRequestNum(uid, seed) {
   const hash = crypto.createHash('sha256').update(`${uid}:${seed}:${Date.now()}`).digest('hex').slice(0, 18);
   return `asf_${uid.slice(0, 8)}_${hash}`.slice(0, 36);
@@ -201,9 +210,12 @@ exports.scheduleAssifitReminder = onCall(messagingOptions, async (request) => {
   const rules = Array.isArray(request.data?.rules) ? request.data.rules : [request.data || {}];
   const old = await admin.firestore().collection('scheduledMessages')
     .where('uid', '==', request.auth.uid).where('bookingId', '==', bookingId).get();
+  const stampNow = seoulStamp();
   for (const doc of old.docs) {
     const previous = doc.data();
-    if (previous.status === 'accepted' && previous.requestNum) {
+    // 예약 시각이 이미 지난 건은 팝빌이 발송했거나 취소할 수 없으므로 취소 호출을 건너뛰고 기록만 정리한다.
+    const reservePassed = Boolean(previous.reserveDT) && String(previous.reserveDT) <= stampNow;
+    if (previous.status === 'accepted' && previous.requestNum && !reservePassed) {
       try { await cancelPopbill(previous.channel, previous.requestNum); }
       catch (error) { throw new HttpsError('failed-precondition', '기존 예약발송 취소에 실패했습니다.', { code: error.code || null }); }
       await saveMessageLog(previous.requestNum, { status: 'cancelled', cancelReason: '예약 정보 변경' });
@@ -241,6 +253,10 @@ exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
   try {
     const result = await cancelPopbill(channel, requestNum);
     await saveMessageLog(requestNum, { uid: request.auth.uid, status: 'cancelled', result });
+    // 예약발송 추적 문서도 지워야 같은 bookingId를 다시 접수할 때 이미 취소된 건을 또 취소하려 하지 않는다.
+    const tracked = await admin.firestore().collection('scheduledMessages')
+      .where('uid', '==', request.auth.uid).where('requestNum', '==', requestNum).get();
+    for (const doc of tracked.docs) await doc.ref.delete();
     return { ok: true, result };
   } catch (error) {
     throw new HttpsError('internal', '예약발송 취소에 실패했습니다.', { code: error.code || null });

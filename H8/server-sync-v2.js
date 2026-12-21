@@ -37,7 +37,7 @@
   async function collect(){
     const items=localItems(), get=(k,d)=>items.find(x=>x.key===k)?.value??d;
     const booking=get('suri.booking.data.v2',{});
-    const settings=get('suri.booking.settings.v1',booking?.settings||{});
+    const settings=(booking&&booking.settings&&Object.keys(booking.settings).length)?booking.settings:get('suri.booking.settings.v1',{});
     let templates=[];
     try{if(window.CustomDocuments?.all)templates=await window.CustomDocuments.all();}catch(_){}
     const customers=Array.isArray(booking?.customers)?booking.customers:[];
@@ -160,6 +160,7 @@
         }
         sessionStorage.removeItem('assifit.serverDataV2.reload.'+user.uid);
         loading=false;ready=true;
+        setTimeout(()=>window.assifitCloud?.rescheduleAll?.(),300);
         return;
       }
       loading=false;ready=true;await saveAll();
@@ -167,14 +168,131 @@
     }catch(e){loading=false;ready=false;console.warn('어시핏 서버 자동 복구 실패',e);}
   }
   function installStorageHook(){
-    Storage.prototype.setItem=function(k,v){nativeSet.call(this,k,v);if(this===localStorage&&KEYS.includes(k))scheduleSave();};
+    if(Storage.prototype.setItem&&Storage.prototype.setItem.__assifitSyncV2Hook)return;
+    const prev=Storage.prototype.setItem;
+    const hooked=function(k,v){prev.call(this,k,v);if(this===localStorage&&KEYS.includes(k))scheduleSave();};
+    hooked.__assifitSyncV2Hook=true;
+    Storage.prototype.setItem=hooked;
   }
   const cloudButton=document.getElementById('asfCloud'),gate=document.getElementById('asfAuth'),form=document.getElementById('asfAuthForm'),msg=document.getElementById('asfAuthMsg');
   const cfg={apiKey:'AIzaSyD-qWYZltsXn7gfuElWByJZr_0by6oeadQ',authDomain:'makeupsuri-auth-test-16e83.firebaseapp.com',projectId:'makeupsuri-auth-test-16e83',storageBucket:'makeupsuri-auth-test-16e83.firebasestorage.app',messagingSenderId:'181043915599',appId:'1:181043915599:web:51804e8066d2d73a1ab33a'};
   const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg),auth=firebase.auth(),db=firebase.firestore();
-  window.assifitCloud={auth,db,push:saveAll,signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),rescheduleAll:async()=>{}};
-  cloudButton.onclick=()=>auth.currentUser?auth.signOut():(gate.hidden=false);
-  auth.onAuthStateChanged(async user=>{if(!user){loading=false;ready=false;gate.hidden=false;cloudButton.textContent='로그인';return;}gate.hidden=true;cloudButton.textContent='로그아웃';installStorageHook();await onLogin(user);});
-  form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=x.message||'로그인 처리 중 오류가 발생했습니다.';}});
-  document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=x.message||'계정 등록에 실패했습니다.';}};
+  /* ── 자동문자발송 → 서버 예약 발송(팝빌) 동기화 ──────────────────────
+   * 로컬 자동발송 잡(status==='scheduled' & 미래 시각)을 예약(bookingId) 단위로 묶어
+   * scheduleAssifitReminder로 접수하고, 취소·제외된 잡은 cancelAssifitMessage로 취소한다.
+   * 같은 잡을 반복 등록하지 않도록 예약별 fingerprint와 잡별 requestNum을
+   * localStorage(assifit.messaging.synced.v1)에 보관한다.
+   */
+  const MSG_SYNC_KEY='assifit.messaging.synced.v1';
+  const msgChannel=v=>String(v||'LMS').toUpperCase()==='ATA'?'ATA':'LMS';
+  const phoneDigits=v=>String(v||'').replace(/\D/g,'');
+  function readMsgSync(){
+    try{const v=safeJson(localStorage.getItem(MSG_SYNC_KEY)||'null');if(v&&typeof v==='object'&&v.jobs&&typeof v.jobs==='object'&&v.bookings&&typeof v.bookings==='object')return {jobs:v.jobs,bookings:v.bookings};}catch(_){}
+    return {jobs:{},bookings:{}};
+  }
+  function writeMsgSync(v){try{nativeSet.call(localStorage,MSG_SYNC_KEY,JSON.stringify(v));}catch(_){}}
+  function messagingForScheduler(){
+    let v2=null,v1=null;
+    try{const b=safeJson(localStorage.getItem('suri.booking.data.v2')||'null');if(b&&b.settings)v2=b.settings.messaging||null;}catch(_){}
+    try{const s=safeJson(localStorage.getItem('suri.booking.settings.v1')||'null');if(s)v1=s.messaging||null;}catch(_){}
+    const has=m=>m&&Array.isArray(m.jobs)&&m.jobs.length>0;
+    const score=m=>m?Math.max(0,...(Array.isArray(m.history)?m.history:[]).map(h=>Date.parse(h&&h.at)||0),...(Array.isArray(m.jobs)?m.jobs:[]).map(j=>Date.parse(j&&(j.createdAt||j.scheduledAt))||0)):0;
+    let pick;
+    if(has(v2)&&has(v1))pick=score(v1)>score(v2)?v1:v2;
+    else if(has(v2))pick=v2;else if(has(v1))pick=v1;else pick=v2||v1||{};
+    return {jobs:Array.isArray(pick.jobs)?pick.jobs:[]};
+  }
+  let reschedulePromise=null,rescheduleQueued=false;
+  function rescheduleAll(){
+    if(reschedulePromise){rescheduleQueued=true;return reschedulePromise;}
+    reschedulePromise=(async()=>{
+      const result={ok:true,scheduled:0,cancelled:0,skipped:0,errors:[],at:now()};
+      try{await runReschedule(result);}catch(e){result.ok=false;result.errors.push(String(e&&e.message||e).slice(0,200));console.warn('자동발송 일정 동기화 실패',e);}
+      return result;
+    })().finally(()=>{reschedulePromise=null;if(rescheduleQueued){rescheduleQueued=false;setTimeout(rescheduleAll,150);}});
+    return reschedulePromise;
+  }
+  async function runReschedule(result){
+    const user=window.assifitCloud?.auth?.currentUser;
+    if(!user)return;
+    const call=name=>firebase.app().functions('asia-northeast3').httpsCallable(name);
+    const scheduleFn=call('scheduleAssifitReminder'),cancelFn=call('cancelAssifitMessage');
+    const jobs=messagingForScheduler().jobs,sync=readMsgSync(),nowMs=Date.now();
+    const isFuture=j=>{const t=Date.parse(j&&j.scheduledAt);return Number.isFinite(t)&&t>nowMs;};
+    const isActive=j=>j&&j.status==='scheduled'&&j.kind!=='manual'&&isFuture(j)&&phoneDigits(j.phone)&&String(j.text||'').trim();
+    const active=new Map();
+    for(const j of jobs){if(!isActive(j))continue;const bid=String(j.reservationId||'');if(!bid)continue;if(!active.has(bid))active.set(bid,[]);active.get(bid).push(j);}
+    for(const list of active.values())list.sort((a,b)=>String(a.scheduledAt).localeCompare(String(b.scheduledAt))||String(a.id).localeCompare(String(b.id)));
+    const jobById=new Map(jobs.map(j=>[String(j.id),j]));
+    const touched=new Set([...active.keys(),...Object.keys(sync.bookings)]);
+    for(const info of Object.values(sync.jobs))if(info&&info.bookingId)touched.add(String(info.bookingId));
+    for(const bookingId of touched){
+      const act=active.get(bookingId)||[];
+      const fp=act.length?JSON.stringify(act.map(j=>[String(j.id),msgChannel(j.channel),String(j.scheduledAt),String(j.text||''),String(j.templateCode||''),j.fallbackSms!==false,phoneDigits(j.phone)])):'';
+      const prev=sync.bookings[bookingId];
+      if(prev&&!prev.pending&&prev.fingerprint===fp)continue;
+      const activeIds=new Set(act.map(j=>String(j.id)));
+      /* 1) 더 이상 활성 목록에 없는(취소·제외·변경) 잡은 서버 예약 취소 */
+      for(const [jobId,info] of Object.entries(sync.jobs)){
+        if(!info||String(info.bookingId)!==bookingId||activeIds.has(jobId))continue;
+        const oldJob=jobById.get(jobId);
+        const passed=oldJob&&Number.isFinite(Date.parse(oldJob.scheduledAt))&&Date.parse(oldJob.scheduledAt)<=nowMs;
+        if(!passed){
+          try{await cancelFn({requestNum:info.requestNum,channel:msgChannel(info.channel)});result.cancelled+=1;}
+          catch(e){result.errors.push('cancel:'+String(e&&e.message||e).slice(0,120));console.warn('예약발송 취소 실패',jobId,e);}
+        }
+        delete sync.jobs[jobId];
+      }
+      /* 2) 서버가 받지 못하는 잡은 건너뛰고 보낼 수 있는 잡만 접수 */
+      const sendable=[],skipped=[];
+      for(const j of act){
+        const channel=msgChannel(j.channel),receiver=phoneDigits(j.phone),message=String(j.text||'').trim();
+        let reason='';
+        if(!/^01[016789]\d{7,8}$/.test(receiver))reason='휴대폰번호 확인 필요';
+        else if(!message)reason='문구 없음';
+        else if(message.length>(channel==='ATA'?1300:1000))reason='문구 길이 초과';
+        else if(channel==='ATA'&&!String(j.templateCode||'').trim())reason='알림톡 템플릿 코드 필요';
+        if(reason)skipped.push({jobId:String(j.id),reason});else sendable.push({job:j,channel,receiver,message});
+      }
+      result.skipped+=skipped.length;
+      if(!sendable.length){
+        const hadServer=prev&&Array.isArray(prev.jobIds)&&prev.jobIds.length>0;
+        if(hadServer){try{await scheduleFn({bookingId,autoSend:false});}catch(e){result.errors.push('disable:'+String(e&&e.message||e).slice(0,120));}}
+        delete sync.bookings[bookingId];
+        for(const [jobId,info] of Object.entries(sync.jobs))if(info&&String(info.bookingId)===bookingId)delete sync.jobs[jobId];
+        writeMsgSync(sync);
+        continue;
+      }
+      const rules=sendable.map(x=>({channel:x.channel,receiver:x.receiver,receiverName:String(x.job.name||'').slice(0,70),message:x.message,templateCode:x.channel==='ATA'?String(x.job.templateCode||'').trim():'',fallbackSms:x.job.fallbackSms!==false,reserveAt:x.job.scheduledAt}));
+      try{
+        const res=await scheduleFn({bookingId,autoSend:true,receiver:sendable[0].receiver,rules});
+        const accepted=res&&res.data&&Array.isArray(res.data.accepted)?res.data.accepted:[];
+        const keep=new Set();
+        sendable.forEach((x,i)=>{
+          const requestNum=accepted[i]&&accepted[i].requestNum;
+          if(requestNum){sync.jobs[String(x.job.id)]={requestNum,channel:x.channel,bookingId,scheduledAt:x.job.scheduledAt,syncedAt:now()};keep.add(String(x.job.id));result.scheduled+=1;}
+        });
+        for(const [jobId,info] of Object.entries(sync.jobs))if(info&&String(info.bookingId)===bookingId&&!keep.has(jobId))delete sync.jobs[jobId];
+        sync.bookings[bookingId]={fingerprint:fp,jobIds:[...keep],skipped,at:now()};
+        writeMsgSync(sync);
+      }catch(e){
+        sync.bookings[bookingId]={fingerprint:fp,pending:true,jobIds:[],skipped,error:String(e&&e.message||e).slice(0,200),at:now()};
+        writeMsgSync(sync);
+        result.errors.push('schedule:'+String(e&&e.message||e).slice(0,160));
+        console.warn('자동발송 예약 접수 실패',bookingId,e);
+      }
+    }
+  }
+  window.assifitCloud={auth,db,push:saveAll,signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),rescheduleAll};
+  /* 일반(베이직·스탠다드) 홈은 basic-account-auth가 #asfAuth 로그인 UI를 다시 그리므로
+     그때는 로그인 폼 이벤트를 서버 동기화가 직접 잡지 않는다(로그인 상태만 받아서 동기화). */
+  const externalAuthUi=Boolean(window.ASSIFIT_CONFIG&&window.ASSIFIT_CONFIG.mode==='general-web');
+  if(!externalAuthUi&&cloudButton)cloudButton.onclick=()=>auth.currentUser?auth.signOut():(gate.hidden=false);
+  auth.onAuthStateChanged(async user=>{
+    if(!user){loading=false;ready=false;if(!externalAuthUi&&gate)gate.hidden=false;if(cloudButton)cloudButton.textContent='로그인';return;}
+    if(!externalAuthUi){if(gate)gate.hidden=true;if(cloudButton)cloudButton.textContent='로그아웃';}
+    installStorageHook();await onLogin(user);
+  });
+  if(!externalAuthUi&&form)form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='로그인 중…';try{await auth.signInWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=x.message||'로그인 처리 중 오류가 발생했습니다.';}});
+  if(!externalAuthUi)document.getElementById('asfJoin').onclick=async()=>{msg.textContent='계정 등록 중…';try{await auth.createUserWithEmailAndPassword(document.getElementById('asfEmail').value.trim(),document.getElementById('asfPassword').value);msg.textContent='';}catch(x){msg.textContent=x.message||'계정 등록에 실패했습니다.';}};
 })();

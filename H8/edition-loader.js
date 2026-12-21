@@ -96,13 +96,16 @@
   }
 
   async function loadPremium(){
-    const scripts=[
+    /* 페이지에 이미 Firebase SDK와 server-sync-v2가 붙어 있으면 다시 불러오지 않는다(중복 초기화 방지). */
+    const sdkReady=Boolean(window.firebase&&firebase.apps&&firebase.auth&&firebase.firestore&&firebase.functions);
+    const scripts=[];
+    if(!sdkReady)scripts.push(
       'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
       'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
       'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
-      'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js',
-      '/hwajang-suri/H8/server-sync-v2.js?v=server4'
-    ];
+      'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js'
+    );
+    if(!window.assifitCloud)scripts.push('/hwajang-suri/H8/server-sync-v2.js?v=server5');
     for(const src of scripts)await load(src);
   }
 
@@ -185,7 +188,8 @@
     document.documentElement.dataset.assifitEdition=config.premium?'premium':'general';
     if(!config.premium){
       addLocalNotice();
-      loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js')).then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account19')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>loadScript('/hwajang-suri/H8/operator-console.js?v=op4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
+      const sdk=Boolean(window.firebase&&firebase.apps&&firebase.auth&&firebase.functions)?Promise.resolve():loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js'));
+      sdk.then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account19')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>loadScript('/hwajang-suri/H8/operator-console.js?v=op4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
         if(!target)return;

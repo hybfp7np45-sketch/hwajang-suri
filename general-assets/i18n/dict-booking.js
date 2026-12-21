@@ -2564,6 +2564,81 @@
 "en": "For a rule that sends Alimtalk, enter the Alimtalk template code.",
 "ja": "アリムトークを選んだルールはアリムトークテンプレートコードを入力してください。",
 "zh": "选择通知消息的规则请输入通知消息模板代码。"
+},
+"발송 예약": {
+"en": "Scheduled",
+"ja": "送信予約",
+"zh": "发送预约"
+},
+"미표시": {
+"en": "Not shown",
+"ja": "非表示",
+"zh": "不显示"
+},
+"팝빌 연동 · 자동문자발송": {
+"en": "Popbill linked · Auto-send messages",
+"ja": "ポップビル連携・自動メッセージ送信",
+"zh": "Popbill 联动 · 自动短信发送"
+},
+"로그인한 상태에서는 예약과 자동문자발송 설정을 저장할 때 예약된 일정이 팝빌 예약 발송으로 접수돼요. 예약 시각이 되면 문자·알림톡이 실제로 발송돼요.": {
+"en": "When signed in, saving a booking or auto-send settings registers the scheduled messages as Popbill reserved sends. At the scheduled time, the text or Alimtalk is actually sent.",
+"ja": "ログイン中は予約や自動送信設定を保存すると、予定されたお知らせがポップビルの予約送信として受け付けられます。予約時刻になるとメッセージ・アリムトークが実際に送信されます。",
+"zh": "登录状态下保存预约或自动发送设置时，已排期的通知会以 Popbill 预约发送受理。到预约时间后，短信或通知消息会实际发送。"
+},
+"직접 보내기와 테스트 버튼은 아직 실제 발송 없이 이 기기에서 흐름만 확인해요.": {
+"en": "Direct send and test buttons still only check the flow on this device without sending anything.",
+"ja": "直接送信とテストボタンはまだ実際の送信はせず、この端末で流れだけを確認します。",
+"zh": "直接发送和测试按钮目前不会实际发送，只在本设备上确认流程。"
+},
+"예약·설정은 이 기기 브라우저에 저장되고, 로그인하면 같은 계정의 기기와 서버에 동기화돼요. 자동문자발송은 로그인 상태에서만 팝빌 예약 발송으로 접수되고, 예약을 취소·변경하면 서버 예약도 함께 취소돼요.": {
+"en": "Bookings and settings are saved in this browser and, when signed in, synced to the server and other devices on the same account. Auto-send is registered as a Popbill reserved send only while signed in, and changing or cancelling a booking cancels the server reservation too.",
+"ja": "予約・設定はこの端末のブラウザに保存され、ログインすると同じアカウントの端末とサーバーに同期されます。自動メッセージ送信はログイン中のみポップビルの予約送信として受け付けられ、予約を変更・キャンセルするとサーバーの予約も取り消されます。",
+"zh": "预约·设置保存在本设备浏览器中，登录后会同步到同一账号的设备和服务器。自动短信发送仅在登录状态下以 Popbill 预约发送受理，更改或取消预约时服务器预约也会一并取消。"
+},
+"로그인 상태에서는 예약된 시각에 팝빌 예약 발송으로 실제 발송돼요. 예약 정보가 바뀌거나 취소하면 이전 일정을 취소하고 새 일정으로 반영해요.": {
+"en": "While signed in, messages are actually sent via Popbill at the scheduled time. If the booking changes or is cancelled, the old schedule is cancelled and the new one applied.",
+"ja": "ログイン中は予約された時刻にポップビルの予約送信として実際に送信されます。予約内容が変わったりキャンセルされたりすると、以前の予定を取り消して新しい予定に反映します。",
+"zh": "登录状态下会在预约时间通过 Popbill 实际发送。预约内容变更或取消时，会取消原日程并反映新日程。"
+},
+"이 기기에 남는 일정·처리 기록이에요. 실제 팝빌 접수·취소 결과는 서버 기록에 남고, 최근 500개까지 이 기기에 보관해요.": {
+"en": "These are schedule and processing records kept on this device. Actual Popbill acceptance/cancellation results are stored on the server; this device keeps the latest 500.",
+"ja": "この端末に残る予定・処理記録です。実際のポップビル受付・取消結果はサーバー記録に残り、この端末には最新500件まで保管します。",
+"zh": "这是保存在本设备的日程·处理记录。实际 Popbill 受理·取消结果保存在服务器记录中，本设备最多保存最近 500 条。"
+},
+"예약 발송 대기": {
+"en": "Reserved send pending",
+"ja": "予約送信待ち",
+"zh": "等待预约发送"
+},
+"팝빌 예약 접수됨": {
+"en": "Popbill reservation accepted",
+"ja": "ポップビル予約受付済み",
+"zh": "Popbill 预约已受理"
+},
+"예약 발송 취소": {
+"en": "Cancel reserved send",
+"ja": "予約送信を取消",
+"zh": "取消预约发送"
+},
+"예약 일정을 취소했어요. 팝빌 예약 발송도 함께 취소돼요.": {
+"en": "Cancelled the scheduled message. The Popbill reserved send is cancelled too.",
+"ja": "予約日程を取り消しました。ポップビルの予約送信も一緒に取り消されます。",
+"zh": "已取消预约日程。Popbill 预约发送也会一并取消。"
+},
+"예정된 일정이 없어요.": {
+"en": "No scheduled messages.",
+"ja": "予定された通知はありません。",
+"zh": "没有已排期的通知。"
+},
+"자동발송 설정에서 켠 뒤 예약을 등록해 보세요.": {
+"en": "Turn it on in Auto-send settings, then add a booking.",
+"ja": "自動送信設定でオンにしてから予約を登録してみてください。",
+"zh": "请在自动发送设置中开启后添加预约。"
+},
+"직접 취소한 예약 일정": {
+"en": "Scheduled message cancelled manually",
+"ja": "手動で取り消した予約日程",
+"zh": "手动取消的预约日程"
 }
 });
 
