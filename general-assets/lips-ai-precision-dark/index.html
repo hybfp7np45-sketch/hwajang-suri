@@ -1394,9 +1394,16 @@ function paintLips(){
   else if(paintMap&&paintMap[key]){const pl=typeof lipPaintLayerByKey==='function'?lipPaintLayerByKey(key):null;seq.push({pd:paintMap[key],clipped:!pl||pl.clip!==false})}
  }
  const paintEdge=seq.some(s=>s.pd)?softOuter:null;
+ // 레이어 스택을 투명 바탕 위에 아래→위 순서로 source-over 합성한다(프리멀티플라이드 알파).
+ //   화면에 보이는 픽셀 = 원본 × (1 − 누적 알파) + 프리멀티 RGB.
+ //   · 컬러 레이어의 유효 알파 = 공간 마스크(alpha) × 진하기(amount).
+ //     → 브러시 없이 컬러만 올릴 때의 발색은 예전(진하기만큼 RGB를 섞고 진하기와 무관하게 불투명하게 덮던 방식)과 같다.
+ //   · 직접 페인팅(브러시) 레이어의 유효 알파 = a² (a = 브러시 알파 × 클립).
+ //     → 예전에는 브러시의 a가 RGB와 오버레이 알파(topAlpha)에 이중 적용돼 화면에 a² 세기로 보였고, 그 '연하게 칠해진 톤업'이 기준이 됐다.
+ //        이제 그 세기를 레이어 자체의 알파로 고정해, 위에 컬러 레이어를 어떤 진하기(0% 포함)로 올려도 톤업 세기가 변하지 않고 진하기만큼만 자연스럽게 얹힌다.
  for(let i=0;i<data.length;i+=4){
   const innerAlpha=softInner[i+3]/255;
-  let topAlpha=0;
+  let accA=0,accR=0,accG=0,accB=0;
   const px=x0+(i/4)%rw,py=y0+Math.floor(i/4/rw);
   for(const item of seq){
    if(item.color){
@@ -1406,25 +1413,24 @@ function paintLips(){
     let amount=layerStrength*lipLayerVisibility(kind,px,py,w,h);
     if(kind==='포인트')amount*=item.color.pointMask?item.color.pointMask[i/4]:0;
     else if(kind==='톤업'&&item.color.toneCut)amount*=Math.max(0,1-item.color.toneCut[i/4]);
+    // 진하기 0%(또는 포인트 양·톤업 컷으로 amount=0)인 레이어는 색도 알파도 보태지 않는다.
     if(amount>0){
-     const target=shade(lightness[i/4]);
-     for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
-     // 진하기 0%(또는 포인트 양·톤업 컷으로 amount=0)인 레이어는 RGB뿐 아니라 알파도 내보내지 않는다.
-     // 예전에는 amount=0이어도 아래 레이어(브러시로 연하게 칠한 톤업) 픽셀 위에 이 레이어의 불투명 마스크 알파를 씌워
-     // 톤업이 진하고 뽀얗게 바뀌었다.
-     if(alpha>topAlpha)topAlpha=alpha;
+     const e=Math.min(1,alpha*amount),inv=1-e,target=shade(lightness[i/4]);
+     accR=target[0]*e+accR*inv;accG=target[1]*e+accG*inv;accB=target[2]*e+accB*inv;accA=e+accA*inv;
     }
    }else{
     const pd=item.pd,pa=pd[i+3]/255;if(pa<=0)continue;
     // ‘입술 안만’은 현재 입술 경계(입술 영역 조정 포함)로 자르고, ‘전체 영역’은 그대로 칠한다.
     const a=item.clipped?pa*(paintEdge[i+3]/255)*innerAlpha:pa;if(a<=0)continue;
+    const e=Math.min(1,a*a),inv=1-e;
     // 입술 결(음영)을 살려 칠한 색이 스티커처럼 보이지 않게 한다.
     const tex=Math.max(.82,Math.min(1.18,1+(lightness[i/4]/Math.max(.05,sourceMid)-1)*.5));
-    for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-a)+Math.min(255,pd[i+k]*tex)*a);
-    if(a>topAlpha)topAlpha=a;
+    accR=Math.min(255,pd[i]*tex)*e+accR*inv;accG=Math.min(255,pd[i+1]*tex)*e+accG*inv;accB=Math.min(255,pd[i+2]*tex)*e+accB*inv;accA=e+accA*inv;
    }
   }
-  data[i+3]=Math.round(topAlpha*255);
+  if(accA<=0){data[i+3]=0;continue}
+  const invA=1/accA;
+  data[i]=Math.round(accR*invA);data[i+1]=Math.round(accG*invA);data[i+2]=Math.round(accB*invA);data[i+3]=Math.round(accA*255);
  }
  ctx.putImageData(pixels,x0,y0);out.style.visibility=lipState.compare?'hidden':'visible';
  // 레이어 추가/색 변경 안내가 있으면 그 문구를 잠깐 그대로 둔다.
