@@ -1409,8 +1409,11 @@ function paintLips(){
     if(amount>0){
      const target=shade(lightness[i/4]);
      for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-amount)+target[k]*amount);
+     // 진하기 0%(또는 포인트 양·톤업 컷으로 amount=0)인 레이어는 RGB뿐 아니라 알파도 내보내지 않는다.
+     // 예전에는 amount=0이어도 아래 레이어(브러시로 연하게 칠한 톤업) 픽셀 위에 이 레이어의 불투명 마스크 알파를 씌워
+     // 톤업이 진하고 뽀얗게 바뀌었다.
+     if(alpha>topAlpha)topAlpha=alpha;
     }
-    if(alpha>topAlpha)topAlpha=alpha;
    }else{
     const pd=item.pd,pa=pd[i+3]/255;if(pa<=0)continue;
     // ‘입술 안만’은 현재 입술 경계(입술 영역 조정 포함)로 자르고, ‘전체 영역’은 그대로 칠한다.
