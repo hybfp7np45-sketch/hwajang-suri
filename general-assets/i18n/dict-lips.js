@@ -344,6 +344,14 @@
   '확대·이동을 처음 상태로': { en: 'Reset zoom and pan', ja: '拡大・移動を初期状態に', zh: '重置缩放和移动' }
 });
 
+/* ── 2026-12-22: 입술 편집 초기화 버튼 ── */
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
+  '초기화': { en: 'Reset', ja: 'リセット', zh: '重置' },
+  '편집한 내용을 모두 초기화할까요?': { en: 'Reset all edits?', ja: '編集した内容をすべてリセットしますか？', zh: '要重置所有编辑内容吗？' },
+  '사진과 입술 영역은 유지됩니다.': { en: 'The photo and lip area will be kept.', ja: '写真と唇エリアは保持されます。', zh: '照片和唇部区域将保留。' },
+  '편집 내용을 초기화했어요': { en: 'Edits reset.', ja: '編集内容をリセットしました。', zh: '已重置编辑内容。' }
+});
+
 /* ── 2026-12-20 전수 점검: 색상명(한글 병기) · 내 컬러 · 상태 안내 규칙 ── */
 (window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({
   '내 컬러': { en: 'My color', ja: 'マイカラー', zh: '我的颜色' }
