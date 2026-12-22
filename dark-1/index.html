@@ -1247,7 +1247,7 @@ function renderMessagingPanel(){
 .ata-check input{width:18px;height:18px;accent-color:#328fb9;margin:0}
 @media(max-width:360px){.ata-sheet-head h2{font-size:17px}.ata-sheet-body{padding:2px 12px 12px}.ata-sheet-foot{padding:10px 12px 18px}}
  `;document.head.append(style);}
- panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>팝빌 연동 · 자동문자발송</strong>로그인한 상태에서는 예약과 자동문자발송 설정을 저장할 때 예약된 일정이 팝빌 예약 발송으로 접수돼요. 예약 시각이 되면 문자·알림톡이 실제로 발송돼요.<br>직접 보내기와 테스트 버튼은 아직 실제 발송 없이 이 기기에서 흐름만 확인해요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>미표시</b></div><div class="msg-stat">발송 대기<b>${msgPendingCount(s)}건</b></div><div class="msg-stat">미발송·실패<b>${msgProblemCount(s)}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 보내기</button><button role="tab" data-msg-page="auto" aria-selected="${messagePage==='auto'}">자동문자발송</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">예약·설정은 이 기기 브라우저에 저장되고, 로그인하면 같은 계정의 기기와 서버에 동기화돼요. 자동문자발송은 로그인 상태에서만 팝빌 예약 발송으로 접수되고, 예약을 취소·변경하면 서버 예약도 함께 취소돼요.</p></div>`;
+ panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>팝빌 연동 · 자동문자발송</strong>로그인한 상태에서는 예약과 자동문자발송 설정을 저장할 때 예약된 일정이 팝빌 예약 발송으로 접수돼요. 예약 시각이 되면 문자·알림톡이 실제로 발송돼요.<br>직접 보내기와 테스트 버튼은 아직 실제 발송 없이 이 기기에서 흐름만 확인해요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>미표시</b></div><div class="msg-stat">발송 대기<b id="msgStatPending">${msgPendingCount(s)}건</b></div><div class="msg-stat">미발송·실패<b id="msgStatProblem">${msgProblemCount(s)}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 보내기</button><button role="tab" data-msg-page="auto" aria-selected="${messagePage==='auto'}">자동문자발송</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">예약·설정은 이 기기 브라우저에 저장되고, 로그인하면 같은 계정의 기기와 서버에 동기화돼요. 자동문자발송은 로그인 상태에서만 팝빌 예약 발송으로 접수되고, 예약을 취소·변경하면 서버 예약도 함께 취소돼요.</p></div>`;
  panel.querySelectorAll('[data-msg-page]').forEach(b=>b.onclick=()=>{const next=b.dataset.msgPage;if(next!==messagePage&&(next==='history'||next==='queue'))msgStatusCache=null;messagePage=next;renderMessagingPanel();});
  if(messagePage==='compose')renderMessageCompose(s);else if(messagePage==='auto')renderMessageAuto(s);else if(messagePage==='queue')renderMessageQueue(s);else renderMessageHistory(s);
 }
@@ -1612,12 +1612,16 @@ function computeMessageRow(j,ctx){
  row.status='not_sent';row.note='미발송 · '+msgNotSentReason(j);return row;
 }
 function msgBadge(row){if(row.status==='sent'&&row.altSent)return MSG_BADGE.alt;return MSG_BADGE[row.status]||{text:row.status||'',cls:''};}
+function msgLogSlot(log){return [(log&&log.bookingId)||'',String((log&&log.channel)||'').toUpperCase(),String((log&&log.reserveDT)||'').slice(0,12)].join('|');}
 function buildMessageRows(s){
- const ctx=msgContext(),rows=s.jobs.map(j=>computeMessageRow(j,ctx)),seen=new Set();
- for(const r of rows)if(r.log&&r.log.requestNum)seen.add(r.log.requestNum);
+ const ctx=msgContext(),rows=s.jobs.map(j=>computeMessageRow(j,ctx)),seen=new Set(),seenSlots=new Set();
+ for(const r of rows)if(r.log&&r.log.requestNum){seen.add(r.log.requestNum);if(r.log.status==='cancelled')seenSlots.add(msgLogSlot(r.log));}
+ const norm=v=>String(v||'').toUpperCase()==='ATA'?'ATA':(String(v||'').toUpperCase()==='SMS'?'SMS':'LMS');
  for(const log of ctx.logsAll){
   if(!log||seen.has(log.requestNum))continue;
-  const iso=msgStampIso(log.reserveDT),pseudo={id:'log:'+log.requestNum,kind:'automation',label:'자동 안내',name:log.receiverName||('수신번호 '+(log.receiver||'')),phone:log.receiver||'',channel:log.channel||'LMS',text:'',scheduledAt:iso,createdAt:log.createdAt||iso,reservationId:log.bookingId||'',status:log.status==='cancelled'?'cancelled':(log.status==='accepted'?'scheduled':'needs_review'),note:log.cancelReason||log.errorMessage||''};
+  if(log.status==='cancelled'&&seenSlots.has(msgLogSlot(log))){seen.add(log.requestNum);continue;}
+  const local=s.jobs.find(j=>String(j.reservationId||'')===String(log.bookingId||'')&&norm(j.channel)===norm(log.channel));
+  const iso=msgStampIso(log.reserveDT),pseudo={id:'log:'+log.requestNum,kind:'automation',label:'자동 안내',name:log.receiverName||((local&&local.name)||('수신번호 '+(log.receiver||''))),phone:log.receiver||'',channel:log.channel||'LMS',text:'',scheduledAt:iso,createdAt:log.createdAt||iso,reservationId:log.bookingId||'',status:log.status==='cancelled'?'cancelled':(log.status==='accepted'?'scheduled':'needs_review'),note:log.cancelReason||log.errorMessage||''};
   rows.push(computeMessageRow(pseudo,ctx));seen.add(log.requestNum);
  }
  return rows.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
@@ -1625,6 +1629,7 @@ function buildMessageRows(s){
 function msgCounts(s){const rows=buildMessageRows(s);return {pending:rows.filter(r=>r.status==='pending'||r.status==='checking').length,problem:rows.filter(r=>r.status==='not_sent'||r.status==='failed').length};}
 function msgPendingCount(s){return msgCounts(s).pending;}
 function msgProblemCount(s){return msgCounts(s).problem;}
+function msgUpdateStats(){const c=msgCounts(messageState()),p=$('msgStatPending'),pr=$('msgStatProblem');if(p)p.textContent=c.pending+'건';if(pr)pr.textContent=c.problem+'건';}
 function msgBuildStatusQuery(){
  const items=[],seen=new Set(),sync=msgSyncMap();
  for(const info of Object.values(sync)){
@@ -1658,6 +1663,7 @@ async function refreshMessageStatuses(force){
   if(res&&res.ok!==false){
    msgStatusCache={uid:user.uid,at:Date.now(),checkedAt:res.checkedAt||new Date().toISOString(),items:Array.isArray(res.items)?res.items:[],logs:Array.isArray(res.logs)?res.logs:[]};
    msgApplyFinalStatuses();
+   msgUpdateStats();
    return true;
   }
  }catch(e){console.warn('발송 상태 조회 실패',e&&e.message||e);}
