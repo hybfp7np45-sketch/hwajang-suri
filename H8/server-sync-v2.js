@@ -2,6 +2,9 @@
  * Login-first restore from serverDataV2/v2.
  * Existing appState/h8 is intentionally not read.
  *
+ * 2026-12-22 수정:
+ *  - getMessageStatuses: 팝빌 실제 발송 결과(완료·실패·미발송·대기·취소) 조회 Cloud Function(getAssifitMessageStatuses) 연결.
+ *
  * 2026-12-21 수정:
  *  - onLogin에서 복구 후 ready=false로 고착되어 저장이 영구 차단되던 문제 수정(복구 후 1회만 새로고침).
  *  - 로그인 시 서버 스냅샷과 로컬을 비교해, 서버에 없는 로컬 최신 데이터(예약·설정·고객 등)를 덮어쓰지 않고 먼저 올린다.
@@ -796,7 +799,9 @@
   async function listAlimtalkTemplates(){return callCloud('listAssifitAlimtalkTemplates',{});}
   async function listAlimtalkRequests(){return callCloud('listAssifitAlimtalkRequests',{});}
   async function requestAlimtalkTemplate(payload){return callCloud('requestAssifitAlimtalkTemplate',payload||{});}
-  window.assifitCloud={auth,db,push:saveAll,syncState:()=>({ready,loading,uid:currentUid,busy:Boolean(syncPromise)}),signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),listAlimtalkTemplates,listAlimtalkRequests,requestAlimtalkTemplate,rescheduleAll};
+  /* 팝빌 실제 발송 결과(발송 완료·실패·대기·취소·미확인) 조회 — messageLogs/scheduledMessages 에 delivery* 필드 반영 후 내역 반환 */
+  async function getMessageStatuses(payload){return callCloud('getAssifitMessageStatuses',payload||{});}
+  window.assifitCloud={auth,db,push:saveAll,syncState:()=>({ready,loading,uid:currentUid,busy:Boolean(syncPromise)}),signOut:()=>auth.signOut(),schedule:async p=>firebase.app().functions('asia-northeast3').httpsCallable('scheduleAssifitReminder')(p),cancelMessage:async p=>firebase.app().functions('asia-northeast3').httpsCallable('cancelAssifitMessage')(p),listAlimtalkTemplates,listAlimtalkRequests,requestAlimtalkTemplate,getMessageStatuses,rescheduleAll};
   /* 일반(베이직·스탠다드) 홈은 basic-account-auth가 #asfAuth 로그인 UI를 다시 그리므로
      그때는 로그인 폼 이벤트를 서버 동기화가 직접 잡지 않는다(로그인 상태만 받아서 동기화). */
   const externalAuthUi=Boolean(window.ASSIFIT_CONFIG&&window.ASSIFIT_CONFIG.mode==='general-web');

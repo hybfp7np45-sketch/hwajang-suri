@@ -50,7 +50,7 @@ exports.sendAssifitSms = onCall(
         message: String(message), templateCode: '', fallbackSms: false, reserveDT,
       }, stableRequestNum);
       await admin.firestore().collection('messageLogs').doc(stableRequestNum).set({
-        uid: request.auth.uid, type: 'xms', receiver: normalized, reserveDT: reserveDT || null,
+        uid: request.auth.uid, type: 'xms', receiver: normalized, receiverName: '', reserveDT: reserveDT || null,
         status: 'accepted', result, createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
       return { ok: true, requestNum: stableRequestNum, result };
@@ -187,6 +187,7 @@ async function sendMessageHandler(request) {
     const result = await dispatchPopbill(payload, requestNum);
     await saveMessageLog(requestNum, {
       uid: request.auth.uid, type: payload.channel, receiver: payload.receiver,
+      receiverName: payload.receiverName || '',
       reserveDT: payload.reserveDT || null, status: 'accepted', result,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
@@ -232,7 +233,8 @@ exports.scheduleAssifitReminder = onCall(messagingOptions, async (request) => {
     try {
       const result = await dispatchPopbill(payload, requestNum);
       const record = { uid: request.auth.uid, bookingId, ruleIndex: i, requestNum,
-        channel: payload.channel, receiver: payload.receiver, reserveDT: payload.reserveDT,
+        channel: payload.channel, receiver: payload.receiver, receiverName: payload.receiverName || '',
+        reserveDT: payload.reserveDT,
         status: 'accepted', result, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
       await admin.firestore().collection('scheduledMessages').doc(requestNum).set(record);
       await saveMessageLog(requestNum, { ...record, type: payload.channel, createdAt: admin.firestore.FieldValue.serverTimestamp() });
@@ -261,6 +263,179 @@ exports.cancelAssifitMessage = onCall(messagingOptions, async (request) => {
   } catch (error) {
     throw new HttpsError('internal', '예약발송 취소에 실패했습니다.', { code: error.code || null });
   }
+});
+
+/* ------------------------------------------------------------------
+ * 발송 결과 조회 — 팝빌 실제 상태(발송 완료·실패·대기·취소·미확인)
+ *  - getAssifitMessageStatuses: 로그인한 uid의 messageLogs/scheduledMessages 와
+ *    클라이언트가 넘긴 본인 요청번호(prefix asf_<uid8>_ 검증 또는 내 문서에 존재)를
+ *    iwinv /v1/status 로 조회해 delivery* 필드를 안전하게 반영하고 내역 목록을 돌려준다.
+ *  - 기존 status(accepted/cancelled) 필드는 건드리지 않고 deliveryStatus 로 결과를 남긴다.
+ * ------------------------------------------------------------------ */
+const MSG_STATUS_RECHECK_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+const MSG_STATUS_MAX_ITEMS = 30;
+
+function isoFromAny(value) {
+  if (!value) return null;
+  if (typeof value === 'string') return value;
+  if (typeof value.toDate === 'function') return value.toDate().toISOString();
+  return null;
+}
+function timeMsOf(value) {
+  if (!value) return 0;
+  if (typeof value === 'string') return Date.parse(value) || 0;
+  if (typeof value.toDate === 'function') return value.toDate().getTime();
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  return 0;
+}
+function sanitizeRequestNum(v) {
+  const s = String(v || '').trim();
+  return /^[A-Za-z0-9_-]{1,36}$/.test(s) ? s : '';
+}
+function sanitizeReceiptNum(v) {
+  const s = String(v || '').replace(/\D/g, '').slice(0, 18);
+  return s || '';
+}
+function statusChannel(v) {
+  const c = String(v || '').toUpperCase();
+  if (c === 'ATA') return 'ATA';
+  if (c === 'SMS') return 'SMS';
+  return 'LMS';
+}
+function logReserveToIso(reserveDT) {
+  const s = String(reserveDT || '').replace(/\D/g, '');
+  if (s.length < 12) return '';
+  return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:${s.slice(12, 14) || '00'}+09:00`;
+}
+
+exports.getAssifitMessageStatuses = onCall(messagingOptions, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const uid = request.auth.uid;
+  const db = admin.firestore();
+  const ownPrefix = `asf_${uid.slice(0, 8)}_`;
+  const [logSnap, schedSnap] = await Promise.all([
+    db.collection('messageLogs').where('uid', '==', uid).limit(200).get(),
+    db.collection('scheduledMessages').where('uid', '==', uid).limit(200).get(),
+  ]);
+  const logDocs = logSnap.docs.map((doc) => ({ doc, ...(doc.data() || {}) }));
+  const schedDocs = schedSnap.docs.map((doc) => ({ doc, ...(doc.data() || {}) }));
+  const logByRequest = new Map();
+  const logByReceipt = new Map();
+  for (const d of logDocs) {
+    const rn = sanitizeRequestNum(d.requestNum || d.id);
+    if (rn) logByRequest.set(rn, d);
+    const rc = sanitizeReceiptNum(d.result && d.result.receiptNum);
+    if (rc) logByReceipt.set(rc, d);
+  }
+  const schedByRequest = new Map();
+  for (const d of schedDocs) {
+    const rn = sanitizeRequestNum(d.requestNum || d.id);
+    if (rn) schedByRequest.set(rn, d);
+  }
+
+  // 1) 조회 항목: 최근 3일 내 기록·아직 결과가 없는 내 발송 기록 + 클라이언트가 넘긴 본인 요청번호
+  const candidates = new Map();
+  const pushCandidate = (channel, requestNum, receiptNum, date) => {
+    const rn = sanitizeRequestNum(requestNum);
+    const rc = sanitizeReceiptNum(receiptNum);
+    if (!rn && !rc) return;
+    const key = rn || `rc:${rc}`;
+    if (candidates.has(key) || candidates.size >= MSG_STATUS_MAX_ITEMS) return;
+    candidates.set(key, { channel: statusChannel(channel), requestNum: rn, receiptNum: rc, date: date || '' });
+  };
+  const nowMs = Date.now();
+  const orderedLogs = logDocs.slice().sort((a, b) => {
+    const byReserve = String(b.reserveDT || '').localeCompare(String(a.reserveDT || ''));
+    return byReserve !== 0 ? byReserve : timeMsOf(b.createdAt) - timeMsOf(a.createdAt);
+  });
+  for (const d of orderedLogs) {
+    if (candidates.size >= MSG_STATUS_MAX_ITEMS) break;
+    const rn = sanitizeRequestNum(d.requestNum || d.id);
+    const rc = sanitizeReceiptNum(d.result && d.result.receiptNum);
+    const reserveIso = logReserveToIso(d.reserveDT);
+    const reserveMs = reserveIso ? Date.parse(reserveIso) : 0;
+    const recent = Boolean(reserveMs) && (nowMs - reserveMs) <= MSG_STATUS_RECHECK_WINDOW_MS;
+    const needsCheck = d.status === 'accepted' && !['sent', 'failed', 'canceled'].includes(String(d.deliveryStatus || ''));
+    if (!recent && !needsCheck) continue;
+    pushCandidate(d.channel || d.type, rn, rc, String(d.reserveDT || '').slice(0, 8));
+  }
+  const clientItems = Array.isArray(request.data && request.data.items) ? request.data.items.slice(0, 60) : [];
+  for (const raw of clientItems) {
+    const rn = sanitizeRequestNum(raw && raw.requestNum);
+    const rc = sanitizeReceiptNum(raw && raw.receiptNum);
+    const known = (rn && logByRequest.get(rn)) || (rc && logByReceipt.get(rc)) || null;
+    // 내 요청번호(prefix)가 아니고 내 발송 문서에도 없는 항목은 조회하지 않는다.
+    if (!known && !(rn && rn.startsWith(ownPrefix))) continue;
+    const channel = (raw && raw.channel) || (known && (known.channel || known.type)) || 'LMS';
+    const date = (raw && raw.date) || (known && String(known.reserveDT || '').slice(0, 8)) || '';
+    pushCandidate(channel, rn || (known && known.requestNum), rc || (known && known.result && known.result.receiptNum), date);
+  }
+
+  let queried = { items: [] };
+  if (candidates.size) {
+    try {
+      queried = await callRelay('/v1/status', { ...relayCredentials(), items: Array.from(candidates.values()) });
+    } catch (error) {
+      throw new HttpsError('internal', '팝빌 발송 결과를 조회하지 못했습니다.', { code: error.code || null });
+    }
+  }
+  const results = Array.isArray(queried && queried.items) ? queried.items : [];
+  const checkedAt = new Date().toISOString();
+  const batch = db.batch();
+  const touched = new Set();
+  for (const it of results) {
+    const rn = sanitizeRequestNum(it.requestNum);
+    const rc = sanitizeReceiptNum(it.receiptNum);
+    const logDoc = (rn && logByRequest.get(rn)) || (rc && logByReceipt.get(rc)) || null;
+    const schedDoc = rn ? schedByRequest.get(rn) : null;
+    if (!logDoc && !schedDoc) continue;
+    const deliveryStatus = ['sent', 'failed', 'scheduled', 'canceled', 'not_found'].includes(String(it.status)) ? String(it.status) : 'unknown';
+    const values = {
+      deliveryStatus,
+      deliveryReason: it.reason ? String(it.reason).slice(0, 200) : null,
+      deliveryState: it.state == null ? null : Number(it.state),
+      deliveryResult: it.result == null ? null : Number(it.result),
+      deliverySendDT: it.sendDT ? String(it.sendDT).slice(0, 14) : null,
+      deliveryResultDT: it.resultDT ? String(it.resultDT).slice(0, 14) : null,
+      deliveryReceiptNum: rc || null,
+      deliveryRequestNum: rn || null,
+      altSent: it.altSent === true,
+      deliveryCheckedAt: checkedAt,
+    };
+    for (const target of [logDoc, schedDoc]) {
+      if (!target || touched.has(target.doc.ref.path)) continue;
+      touched.add(target.doc.ref.path);
+      batch.set(target.doc.ref, values, { merge: true });
+      Object.assign(target, values);
+    }
+  }
+  if (touched.size) await batch.commit();
+
+  const logs = orderedLogs.map((d) => ({
+    id: d.id,
+    requestNum: sanitizeRequestNum(d.requestNum || d.id),
+    channel: statusChannel(d.channel || d.type),
+    receiptNum: sanitizeReceiptNum(d.result && d.result.receiptNum) || d.deliveryReceiptNum || '',
+    status: d.status || null,
+    receiver: d.receiver || null,
+    receiverName: d.receiverName || null,
+    reserveDT: d.reserveDT || null,
+    bookingId: d.bookingId || null,
+    ruleIndex: d.ruleIndex == null ? null : d.ruleIndex,
+    deliveryStatus: d.deliveryStatus || null,
+    deliveryReason: d.deliveryReason || null,
+    deliveryState: d.deliveryState == null ? null : d.deliveryState,
+    deliveryResult: d.deliveryResult == null ? null : d.deliveryResult,
+    deliverySendDT: d.deliverySendDT || null,
+    deliveryResultDT: d.deliveryResultDT || null,
+    altSent: d.altSent === true,
+    deliveryCheckedAt: d.deliveryCheckedAt || null,
+    cancelReason: d.cancelReason || null,
+    errorMessage: d.errorMessage || null,
+    createdAt: isoFromAny(d.createdAt),
+  }));
+
+  return { ok: true, checkedAt, requested: results.length, items: results, logs };
 });
 
 /* ------------------------------------------------------------------

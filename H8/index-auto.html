@@ -819,7 +819,7 @@ function importIssues(plan,parsed){const issues=[...plan.duplicates,...parsed.er
 // Provider-neutral messaging workspace. All operations are local simulations.
 let messagePage='compose',messageSelected=new Set(),messageSearch='',messageHistoryFilter='all';
 const M=globalThis.SuriMessageCore;
-const messageStatus={scheduled:'발송 예약',needs_review:'확인 필요',cancelled:'일정 취소',simulated:'테스트 완료',failed_test:'테스트 실패'};
+const messageStatus={scheduled:'발송 대기',needs_review:'결과 확인 중',cancelled:'일정 취소',simulated:'테스트 완료',failed_test:'테스트 실패',sent:'발송 완료',failed:'발송 실패',not_sent:'미발송',pending:'발송 대기',checking:'결과 확인 중'};
 const messageChannel={SMS:'짧은 문자',LMS:'긴 문자',ATA:'알림톡'};
 function channelOf(v){return String(v||'').toUpperCase()==='ATA'?'ATA':'LMS';}
 function messageState(){return M.init(settings.messaging,settings.messageDraft);}
@@ -832,6 +832,8 @@ function renderMessagingPanel(){
  if(!$('suriMessageStyle')){const style=document.createElement('style');style.id='suriMessageStyle';style.textContent=`
  .msg-banner{background:#eaf5fc;border:1px solid #cde6f4;border-radius:14px;padding:14px;margin:12px 0;font-size:13px;line-height:1.65}.msg-banner strong{display:block;color:#37647e}.msg-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:16px 0}.msg-nav button{padding:11px 2px;border:1px solid #dce8ef;border-radius:10px;background:white;color:#647886;font:inherit;font-size:12px;cursor:pointer}.msg-nav button[aria-selected=true]{background:#417894;color:white;border-color:#417894}.msg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.msg-stat{background:#f5f9fb;border-radius:12px;padding:12px 6px;text-align:center;font-size:11px;color:#647886}.msg-stat b{display:block;font-size:18px;color:#314f62;margin-top:4px}.msg-form label{display:block;font-size:13px;margin:12px 0}.msg-form input:not([type=checkbox]),.msg-form select,.msg-form textarea{width:100%;padding:11px;border:1px solid #d5e2eb;border-radius:9px;background:#fff;color:#283b4b;font:inherit;margin-top:6px}.msg-form textarea{resize:vertical;min-height:130px}.msg-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f7fa;border-radius:12px;padding:15px;font-size:13px;line-height:1.7}.msg-muted{font-size:12px!important;color:#70828e;line-height:1.6!important}.msg-list{max-height:230px;overflow:auto;margin-top:8px}.msg-recipient{display:flex!important;gap:10px;align-items:center;border-bottom:1px solid #edf2f6;padding:10px 0;margin:0!important}.msg-recipient input{width:18px;height:18px;flex-shrink:0}.msg-recipient span{flex:1}.msg-recipient small{display:block;color:#718493;font-size:11px;margin-top:4px}.msg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.msg-actions button{flex:1;padding:11px;min-height:42px}.msg-chip{display:inline-block;padding:4px 7px;border-radius:7px;background:#edf4f8;color:#48718a;font-size:11px}.msg-chip.warn{background:#fff3e7;color:#936029}.msg-item{padding:14px 0;border-bottom:1px solid #e9eff4}.msg-item summary{font-size:13px;cursor:pointer;line-height:1.8}.msg-item .msg-preview{margin:10px 0}.msg-rule-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.msg-rule-head label{display:flex;gap:6px;align-items:center;font-size:12px}.msg-rule-head input{width:18px;height:18px}.msg-empty{padding:22px 12px;text-align:center;color:#718391;font-size:13px;line-height:1.8}.msg-test-button{border:1px solid #ccdde8;background:#fff;border-radius:9px;color:#456779;cursor:pointer}.msg-form button:disabled{opacity:.45;cursor:not-allowed}
 .msg-chip.ok{background:#e5f5ec;color:#24704f}
+.msg-chip.fail{background:#fdecec;color:#b23b3b}
+.msg-chip.mute{background:#eef1f5;color:#6a7686}
 .ata-box{border:1px solid #d5e2eb;background:#f5f9fb;border-radius:12px;padding:12px;margin-top:6px}
 .ata-box.sel{border-color:#9fc4d8;background:#f0f8fc}
 .ata-top{display:flex;align-items:center;gap:7px}
@@ -899,8 +901,8 @@ function renderMessagingPanel(){
 .ata-check input{width:18px;height:18px;accent-color:#328fb9;margin:0}
 @media(max-width:360px){.ata-sheet-head h2{font-size:17px}.ata-sheet-body{padding:2px 12px 12px}.ata-sheet-foot{padding:10px 12px 18px}}
  `;document.head.append(style);}
- panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>팝빌 연동 · 자동문자발송</strong>로그인한 상태에서는 예약과 자동문자발송 설정을 저장할 때 예약된 일정이 팝빌 예약 발송으로 접수돼요. 예약 시각이 되면 문자·알림톡이 실제로 발송돼요.<br>직접 보내기와 테스트 버튼은 아직 실제 발송 없이 이 기기에서 흐름만 확인해요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>미표시</b></div><div class="msg-stat">발송 예약<b>${s.jobs.filter(j=>j.status==='scheduled').length}건</b></div><div class="msg-stat">확인 필요<b>${s.jobs.filter(j=>['needs_review','failed_test'].includes(j.status)).length}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 보내기</button><button role="tab" data-msg-page="auto" aria-selected="${messagePage==='auto'}">자동문자발송</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">예약·설정은 이 기기 브라우저에 저장되고, 로그인하면 같은 계정의 기기와 서버에 동기화돼요. 자동문자발송은 로그인 상태에서만 팝빌 예약 발송으로 접수되고, 예약을 취소·변경하면 서버 예약도 함께 취소돼요.</p></div>`;
- panel.querySelectorAll('[data-msg-page]').forEach(b=>b.onclick=()=>{messagePage=b.dataset.msgPage;renderMessagingPanel();});
+ panel.innerHTML=`<div class="bk-panel-content"><h1>문자 · 알림톡</h1><div class="msg-banner" role="note"><strong>팝빌 연동 · 자동문자발송</strong>로그인한 상태에서는 예약과 자동문자발송 설정을 저장할 때 예약된 일정이 팝빌 예약 발송으로 접수돼요. 예약 시각이 되면 문자·알림톡이 실제로 발송돼요.<br>직접 보내기와 테스트 버튼은 아직 실제 발송 없이 이 기기에서 흐름만 확인해요.</div><div class="msg-stats"><div class="msg-stat">사용 가능 잔액<b>미표시</b></div><div class="msg-stat">발송 대기<b>${msgPendingCount(s)}건</b></div><div class="msg-stat">미발송·실패<b>${msgProblemCount(s)}건</b></div></div><div class="msg-nav" role="tablist" aria-label="문자 관리"><button role="tab" data-msg-page="compose" aria-selected="${messagePage==='compose'}">직접 보내기</button><button role="tab" data-msg-page="auto" aria-selected="${messagePage==='auto'}">자동문자발송</button><button role="tab" data-msg-page="queue" aria-selected="${messagePage==='queue'}">예정 일정</button><button role="tab" data-msg-page="history" aria-selected="${messagePage==='history'}">처리 내역</button></div><div id="msgContent"></div><p class="bk-storage">예약·설정은 이 기기 브라우저에 저장되고, 로그인하면 같은 계정의 기기와 서버에 동기화돼요. 자동문자발송은 로그인 상태에서만 팝빌 예약 발송으로 접수되고, 예약을 취소·변경하면 서버 예약도 함께 취소돼요.</p></div>`;
+ panel.querySelectorAll('[data-msg-page]').forEach(b=>b.onclick=()=>{const next=b.dataset.msgPage;if(next!==messagePage&&(next==='history'||next==='queue'))msgStatusCache=null;messagePage=next;renderMessagingPanel();});
  if(messagePage==='compose')renderMessageCompose(s);else if(messagePage==='auto')renderMessageAuto(s);else if(messagePage==='queue')renderMessageQueue(s);else renderMessageHistory(s);
 }
 function renderMessageCompose(s){
@@ -1176,18 +1178,175 @@ async function ataSubmitRequest(){
   }
 }
 
+/* ── 발송 결과(팝빌 실제 상태) ──────────────────────────────────────
+ * 내역·예정 일정 화면은 기기 기록만 믿지 않고, 로그인 상태면
+ * getAssifitMessageStatuses 로 팝빌 실제 결과를 받아 배지를 정한다.
+ * 받아온 결과는 메모리에만 둔다(localStorage 5MB 한도 보호).
+ */
+let msgStatusCache=null,msgStatusFetching=false;
+const MSG_SYNC_KEY='assifit.messaging.synced.v1';
+const MSG_BADGE={
+ sent:{text:'발송 완료',cls:'ok'},alt:{text:'대체문자 발송 완료',cls:'ok'},failed:{text:'발송 실패',cls:'fail'},
+ not_sent:{text:'미발송',cls:'warn'},pending:{text:'발송 대기',cls:''},checking:{text:'결과 확인 중',cls:''},
+ cancelled:{text:'일정 취소',cls:'mute'},simulated:{text:'테스트 완료',cls:''},failed_test:{text:'테스트 실패',cls:'warn'}
+};
+function msgSeoulStamp(v){
+ const d=v instanceof Date?v:new Date(v);if(!d||Number.isNaN(d.getTime()))return '';
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(d).reduce((o,x)=>(o[x.type]=x.value,o),{});
+ return p.year+p.month+p.day+p.hour+p.minute+p.second;
+}
+function msgStampIso(s){
+ const v=String(s||'').replace(/\D/g,'');if(v.length<12)return '';
+ return `${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}T${v.slice(8,10)}:${v.slice(10,12)}:${v.slice(12,14)||'00'}+09:00`;
+}
+function msgStampText(s,seconds){
+ const iso=msgStampIso(s);if(!iso)return '';
+ return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',...(seconds?{second:'2-digit'}:{}),hour12:false}).format(new Date(iso));
+}
+function msgSyncMap(){try{const v=JSON.parse(localStorage.getItem(MSG_SYNC_KEY)||'null');if(v&&v.jobs&&typeof v.jobs==='object')return v.jobs;}catch(e){}return {};}
+function msgContext(){
+ const cache=msgStatusCache||{items:[],logs:[]};
+ const items=new Map(),logsAll=Array.isArray(cache.logs)?cache.logs:[],byReq=new Map();
+ for(const it of (cache.items||[])){if(it&&it.requestNum)items.set(it.requestNum,it);if(it&&it.receiptNum)items.set('rc:'+it.receiptNum,it);}
+ for(const lg of logsAll)if(lg&&lg.requestNum)byReq.set(lg.requestNum,lg);
+ return {items,logsAll,byReq,sync:msgSyncMap(),cache};
+}
+function msgDeliveryOf(src){
+ if(!src)return null;
+ if(src.deliveryStatus)return {status:src.deliveryStatus,reason:src.deliveryReason||'',sendDT:src.deliverySendDT||'',result:src.deliveryResult??null,state:src.deliveryState??null,altSent:src.altSent===true};
+ if(['sent','failed','scheduled','canceled','not_found','unknown','error'].includes(src.status))return {status:src.status,reason:src.reason||'',sendDT:src.sendDT||'',result:src.result??null,state:src.state??null,altSent:src.altSent===true};
+ return null;
+}
+function msgNotSentReason(j){
+ const ch=String(j.channel||'LMS').toUpperCase();
+ if(/매장명/.test(String(j.note||'')))return '매장명 미설정';
+ if(ch==='ATA'&&!String(j.templateCode||'').trim())return '알림톡 템플릿 미선택';
+ const phone=C.digits(j.phone||'');
+ if(!/^01[016789]\d{7,8}$/.test(phone))return '수신번호 없음';
+ const text=String(j.text||'').trim();
+ if(!text)return '문구 없음';
+ if(text.length>(ch==='ATA'?1300:1000))return '문구 길이 초과';
+ if((msgSeoulStamp(j.scheduledAt)||'')<=(msgSeoulStamp(new Date())))return '발송 시각 경과';
+ return '팝빌 예약 미접수';
+}
+function msgFindLog(j,ctx,requestNum){
+ if(requestNum&&ctx.byReq.has(requestNum))return ctx.byReq.get(requestNum);
+ const bid=String(j.reservationId||'');if(!bid)return null;
+ const norm=v=>String(v||'').toUpperCase()==='ATA'?'ATA':(String(v||'').toUpperCase()==='SMS'?'SMS':'LMS');
+ const ch=norm(j.channel),stamp=(msgSeoulStamp(j.scheduledAt)||'').slice(0,12);
+ return ctx.logsAll.find(l=>l&&String(l.bookingId||'')===bid&&norm(l.channel)===ch&&String(l.reserveDT||'').slice(0,12)===stamp)||null;
+}
+function computeMessageRow(j,ctx){
+ const synced=ctx.sync[j.id],syncedReq=synced&&synced.requestNum?synced.requestNum:'';
+ const log=msgFindLog(j,ctx,syncedReq);
+ const rn=(log&&log.requestNum)||syncedReq||'',rc=(log&&log.receiptNum)||'';
+ let fresh=rn?ctx.items.get(rn):null;if(!fresh&&rc)fresh=ctx.items.get('rc:'+rc);
+ const delivery=msgDeliveryOf(fresh)||msgDeliveryOf(log);
+ const iso=msgStampIso(msgSeoulStamp(j.scheduledAt||j.createdAt));
+ const row={key:'job:'+j.id,job:j,name:j.name||'',channel:j.channel||'LMS',channelLabel:messageChannel[j.channel]||'긴 문자',kindLabel:j.label||M.labels[j.kind]||'직접 작성',phone:j.phone||'',text:j.text||'',requestNum:rn,receiptNum:rc,at:iso,scheduledIso:iso,log,note:j.note||'',sendDT:''};
+ if(j.status==='cancelled'){row.status='cancelled';row.at=iso||j.createdAt||'';row.note=j.note||'일정 취소';return row;}
+ if(j.kind==='manual'&&j.status==='simulated'){row.status='simulated';row.at=j.createdAt||iso;row.note=j.note||'발송 흐름 테스트 완료 · 실제 발송 없음';return row;}
+ if(j.kind==='manual'&&j.status==='failed_test'){row.status='failed_test';row.at=j.createdAt||iso;row.note=j.note||'테스트 실패 · 실제 발송 없음';return row;}
+ const due=(msgSeoulStamp(j.scheduledAt)||'')<=(msgSeoulStamp(new Date()));
+ if(delivery){
+  if(delivery.status==='sent'){row.status='sent';row.altSent=delivery.altSent===true;row.sendDT=delivery.sendDT||'';row.at=msgStampIso(delivery.sendDT)||iso;row.note=(row.altSent?'대체문자로 발송 완료':'발송 완료')+(row.sendDT?' · '+msgStampText(row.sendDT,true):'')+(row.altSent&&delivery.reason?' · '+delivery.reason:'');return row;}
+  if(delivery.status==='failed'){row.status='failed';row.note='발송 실패'+(delivery.reason?' · '+delivery.reason:'');return row;}
+  if(delivery.status==='canceled'){row.status='cancelled';row.note='일정 취소'+(delivery.reason&&delivery.reason!=='예약 취소'?' · '+delivery.reason:'');return row;}
+  if(delivery.status==='scheduled'||delivery.status==='not_found'||delivery.status==='unknown'||delivery.status==='error'){
+   if(!due&&delivery.status!=='error'){row.status='pending';row.note='발송 대기 · 팝빌 예약 접수됨'+(delivery.status==='not_found'?' · 접수 확인 중':'');return row;}
+   row.status='checking';row.note='결과 확인 중 · 팝빌 발송 결과를 아직 받지 못했어요'+(delivery.reason?' ('+delivery.reason+')':'');return row;
+  }
+ }
+ if(log&&log.status==='accepted'){
+  if(!due){row.status='pending';row.note='발송 대기 · 팝빌 예약 접수됨';}
+  else{row.status='checking';row.note='결과 확인 중 · 팝빌 발송 결과를 확인하고 있어요';}
+  return row;
+ }
+ if(log&&log.status==='failed'){row.status='not_sent';row.note='미발송 · 팝빌 접수 실패'+(log.errorMessage||log.deliveryReason?' · '+(log.errorMessage||log.deliveryReason):'');return row;}
+ row.status='not_sent';row.note='미발송 · '+msgNotSentReason(j);return row;
+}
+function msgBadge(row){if(row.status==='sent'&&row.altSent)return MSG_BADGE.alt;return MSG_BADGE[row.status]||{text:row.status||'',cls:''};}
+function buildMessageRows(s){
+ const ctx=msgContext(),rows=s.jobs.map(j=>computeMessageRow(j,ctx)),seen=new Set();
+ for(const r of rows)if(r.log&&r.log.requestNum)seen.add(r.log.requestNum);
+ for(const log of ctx.logsAll){
+  if(!log||seen.has(log.requestNum))continue;
+  const iso=msgStampIso(log.reserveDT),pseudo={id:'log:'+log.requestNum,kind:'automation',label:'자동 안내',name:log.receiverName||('수신번호 '+(log.receiver||'')),phone:log.receiver||'',channel:log.channel||'LMS',text:'',scheduledAt:iso,createdAt:log.createdAt||iso,reservationId:log.bookingId||'',status:log.status==='cancelled'?'cancelled':(log.status==='accepted'?'scheduled':'needs_review'),note:log.cancelReason||log.errorMessage||''};
+  rows.push(computeMessageRow(pseudo,ctx));seen.add(log.requestNum);
+ }
+ return rows.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+}
+function msgCounts(s){const rows=buildMessageRows(s);return {pending:rows.filter(r=>r.status==='pending'||r.status==='checking').length,problem:rows.filter(r=>r.status==='not_sent'||r.status==='failed').length};}
+function msgPendingCount(s){return msgCounts(s).pending;}
+function msgProblemCount(s){return msgCounts(s).problem;}
+function msgBuildStatusQuery(){
+ const items=[],seen=new Set(),sync=msgSyncMap();
+ for(const info of Object.values(sync)){
+  if(!info||!info.requestNum||seen.has(info.requestNum))continue;seen.add(info.requestNum);
+  const ch=String(info.channel||'LMS').toUpperCase();
+  items.push({channel:ch==='ATA'?'ATA':(ch==='SMS'?'SMS':'LMS'),requestNum:info.requestNum,date:(msgSeoulStamp(info.scheduledAt)||'').slice(0,8)});
+ }
+ return items.slice(0,60);
+}
+function msgApplyFinalStatuses(){
+ const ctx=msgContext(),st=messageState();let changed=false;
+ for(const j of st.jobs){
+  if(j.kind==='manual')continue;
+  const row=computeMessageRow(j,ctx);
+  if(row.status==='sent'||row.status==='failed'){
+   const patch=row.status==='sent'?{status:'sent',deliveryStatus:'sent',deliverySendDT:row.sendDT||'',altSent:row.altSent===true,note:row.note}:{status:'failed',deliveryStatus:'failed',note:row.note};
+   for(const k of Object.keys(patch))if(j[k]!==patch[k]){j[k]=patch[k];changed=true;}
+  }else if(row.status==='cancelled'&&j.status!=='cancelled'){j.status='cancelled';j.note=row.note;changed=true;}
+ }
+ if(changed)saveMessageState(st);
+}
+async function refreshMessageStatuses(force){
+ const cloud=window.assifitCloud;
+ if(!cloud||typeof cloud.getMessageStatuses!=='function')return false;
+ const user=cloud.auth&&cloud.auth.currentUser;if(!user)return false;
+ if(msgStatusFetching)return false;
+ if(!force&&msgStatusCache&&msgStatusCache.uid===user.uid&&Date.now()-msgStatusCache.at<15000)return false;
+ msgStatusFetching=true;
+ try{
+  const res=await cloud.getMessageStatuses({items:msgBuildStatusQuery()});
+  if(res&&res.ok!==false){
+   msgStatusCache={uid:user.uid,at:Date.now(),checkedAt:res.checkedAt||new Date().toISOString(),items:Array.isArray(res.items)?res.items:[],logs:Array.isArray(res.logs)?res.logs:[]};
+   msgApplyFinalStatuses();
+   return true;
+  }
+ }catch(e){console.warn('발송 상태 조회 실패',e&&e.message||e);}
+ finally{msgStatusFetching=false;}
+ return false;
+}
 function renderMessageQueue(s){
- const jobs=s.jobs.filter(j=>['scheduled','needs_review'].includes(j.status)).sort((a,b)=>a.scheduledAt.localeCompare(b.scheduledAt));
- let syncedJobs={};try{syncedJobs=JSON.parse(localStorage.getItem('assifit.messaging.synced.v1')||'null')?.jobs||{};}catch(e){}
- $('msgContent').innerHTML=`<div class="bk-card"><h2>예정 일정 <small>${jobs.length}건</small></h2><p class="msg-muted">로그인 상태에서는 예약된 시각에 팝빌 예약 발송으로 실제 발송돼요. 예약 정보가 바뀌거나 취소하면 이전 일정을 취소하고 새 일정으로 반영해요.</p>${jobs.map((j,i)=>{const synced=Boolean(syncedJobs[j.id]&&syncedJobs[j.id].requestNum);return `<details class="msg-item"><summary><span class="msg-chip ${j.status==='needs_review'?'warn':''}">${messageStatus[j.status]}</span> ${esc(j.name)} · ${j.label||M.labels[j.kind]||'자동 안내'}<br>${messageDate(j.scheduledAt)} · ${messageChannel[j.channel]}</summary><p class="msg-muted">${esc(j.phone||'번호 없음')}<br>${esc(j.note)}${synced?'<br>팝빌 예약 접수됨':''}</p><div class="msg-preview">${esc(j.text)}</div><div class="msg-actions">${synced?'':`<button data-msg-test="${i}" class="msg-test-button">지금 흐름 테스트</button>`}<button data-msg-cancel="${i}" class="msg-test-button">${synced?'예약 발송 취소':'일정 취소'}</button></div></details>`;}).join('')||'<div class="msg-empty">예정된 일정이 없어요.<br>자동발송 설정에서 켠 뒤 예약을 등록해 보세요.</div>'}</div>`;
- $('msgContent').querySelectorAll('[data-msg-test]').forEach(b=>b.onclick=()=>{const j=jobs[Number(b.dataset.msgTest)];if(saveMessageState(M.simulate(messageState(),[j.id]))){renderMessagingPanel();toast('발송 흐름만 테스트했어요. 실제 발송 없음');}});
- $('msgContent').querySelectorAll('[data-msg-cancel]').forEach(b=>b.onclick=()=>{const state=messageState(),j=state.jobs.find(j=>j.id===jobs[Number(b.dataset.msgCancel)].id);j.status='cancelled';j.note='직접 취소한 예약 일정';j.userCancelled=true;state.history.push({id:uid(),at:new Date().toISOString(),name:j.name,phone:j.phone,kind:j.kind,channel:j.channel,text:j.text,status:j.status,note:j.note});if(saveMessageState(state)){renderMessagingPanel();toast('예약 일정을 취소했어요. 팝빌 예약 발송도 함께 취소돼요.');}});
+ const ctx=msgContext(),nowMs=Date.now();
+ const rows=s.jobs.map(j=>computeMessageRow(j,ctx)).filter(r=>{
+  if(r.status==='pending'||r.status==='checking')return true;
+  if(r.status==='not_sent'){const t=Date.parse(r.scheduledIso||'');return Number.isFinite(t)&&t>=nowMs-24*3600*1000;}
+  return false;
+ }).sort((a,b)=>String(a.scheduledIso||'').localeCompare(String(b.scheduledIso||'')));
+ const html=rows.map(r=>{
+  const b=msgBadge(r),j=r.job;
+  return `<details class="msg-item"><summary><span class="msg-chip ${b.cls}">${b.text}</span> ${esc(r.name)} · ${esc(r.kindLabel)}<br>${messageDate(r.scheduledIso||r.at)} · ${esc(r.channelLabel)}</summary><p class="msg-muted">${esc(r.phone||'번호 없음')}<br>${esc(r.note)}</p><div class="msg-preview">${esc(r.text)}</div><div class="msg-actions">${r.status==='not_sent'?`<button data-msg-test-id="${esc(j.id)}" class="msg-test-button">지금 흐름 테스트</button>`:''}<button data-msg-cancel-id="${esc(j.id)}" class="msg-test-button">${r.status==='pending'?'예약 발송 취소':'일정 취소'}</button></div></details>`;
+ }).join('');
+ $('msgContent').innerHTML=`<div class="bk-card"><h2>예정 일정 <small>${rows.length}건</small></h2><p class="msg-muted">팝빌에 실제로 접수된 예약만 <b>발송 대기</b>로 보여줘요. 접수되지 않은 건은 <b>미발송</b>과 사유를 표시해요.</p>${html||'<div class="msg-empty">예정된 일정이 없어요.<br>자동발송 설정에서 켠 뒤 예약을 등록해 보세요.</div>'}</div>`;
+ $('msgContent').querySelectorAll('[data-msg-test-id]').forEach(b=>b.onclick=()=>{if(saveMessageState(M.simulate(messageState(),[b.dataset.msgTestId]))){renderMessagingPanel();toast('발송 흐름만 테스트했어요. 실제 발송 없음');}});
+ $('msgContent').querySelectorAll('[data-msg-cancel-id]').forEach(b=>b.onclick=()=>{const state=messageState(),j=state.jobs.find(x=>x.id===b.dataset.msgCancelId);if(!j)return;j.status='cancelled';j.note='직접 취소한 예약 일정';j.userCancelled=true;state.history.push({id:uid(),at:new Date().toISOString(),name:j.name,phone:j.phone,kind:j.kind,channel:j.channel,text:j.text,status:j.status,note:j.note});if(saveMessageState(state)){msgStatusCache=null;renderMessagingPanel();toast('예약 일정을 취소했어요. 팝빌 예약 발송도 함께 취소돼요.');}});
+ refreshMessageStatuses(false).then(changed=>{if(changed&&messagePage==='queue')renderMessageQueue(messageState());});
 }
 function renderMessageHistory(s){
- const rows=[...s.history].reverse().filter(h=>messageHistoryFilter==='all'||(messageHistoryFilter==='failed'?['failed_test','needs_review'].includes(h.status):h.status===messageHistoryFilter));
- $('msgContent').innerHTML=`<div class="bk-card msg-form"><h2>처리 내역</h2><label>내역 종류<select id="msgHistoryFilter"><option value="all">전체 테스트 내역</option><option value="simulated">테스트 완료</option><option value="failed">실패 · 확인 필요</option><option value="cancelled">일정 취소</option></select></label><p class="msg-muted">이 기기에 남는 일정·처리 기록이에요. 실제 팝빌 접수·취소 결과는 서버 기록에 남고, 최근 500개까지 이 기기에 보관해요.</p>${rows.map(h=>`<details class="msg-item"><summary><span class="msg-chip ${['failed_test','needs_review'].includes(h.status)?'warn':''}">${messageStatus[h.status]||h.status}</span> ${esc(h.name)} · ${messageChannel[h.channel]}<br>${messageDate(h.at)} · ${M.labels[h.kind]||'직접 작성'}</summary><p class="msg-muted">${esc(h.phone||'번호 없음')}<br>${esc(h.note)}</p><div class="msg-preview">${esc(h.text)}</div></details>`).join('')||'<div class="msg-empty">아직 해당 테스트 내역이 없어요.</div>'}</div>`;
- $('msgHistoryFilter').value=messageHistoryFilter;$('msgHistoryFilter').onchange=e=>{messageHistoryFilter=e.target.value;renderMessageHistory(messageState());};
+ const allRows=buildMessageRows(s),filter=messageHistoryFilter||'all';
+ const match=row=>filter==='all'||(filter==='pending'?(row.status==='pending'||row.status==='checking'):(filter==='test'?(row.status==='simulated'||row.status==='failed_test'):row.status===filter));
+ const rows=allRows.filter(match);
+ const list=rows.map(r=>{
+  const b=msgBadge(r),when=(r.status==='sent'&&r.sendDT)?msgStampText(r.sendDT,false):messageDate(r.at||r.scheduledIso);
+  return `<details class="msg-item"><summary><span class="msg-chip ${b.cls}">${b.text}</span> ${esc(r.name)} · ${esc(r.channelLabel)}<br>${r.status==='sent'?when+' 발송':when} · ${esc(r.kindLabel)}</summary><p class="msg-muted">${esc(r.phone||'번호 없음')}<br>${esc(r.note||'')}${r.receiptNum?`<br>접수번호 ${esc(r.receiptNum)}${r.requestNum?' · 요청번호 '+esc(r.requestNum):''}`:''}</p><div class="msg-preview">${esc(r.text)}</div></details>`;
+ }).join('');
+ $('msgContent').innerHTML=`<div class="bk-card msg-form"><h2>발송 내역</h2><label>내역 종류<select id="msgHistoryFilter"><option value="all">전체 발송 내역</option><option value="sent">발송 완료</option><option value="failed">발송 실패</option><option value="not_sent">미발송</option><option value="pending">발송 대기 · 결과 확인 중</option><option value="cancelled">일정 취소</option><option value="test">테스트 기록</option></select></label><p class="msg-muted">팝빌 실제 발송 결과(완료·실패·미발송 사유)를 보여줘요.</p>${list||'<div class="msg-empty">아직 해당 발송 내역이 없어요.</div>'}</div>`;
+ const sel=$('msgHistoryFilter');sel.value=filter;sel.onchange=e=>{messageHistoryFilter=e.target.value;renderMessageHistory(messageState());};
+ refreshMessageStatuses(false).then(changed=>{if(changed&&messagePage==='history')renderMessageHistory(messageState());});
 }
+
 
 
 const hhDays = Array.from(document.querySelectorAll('.hh-days input'));
@@ -1256,7 +1415,7 @@ window.addEventListener('focus',renderHomeReservation);
 <input id="asfPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" minlength="6" required>
 <p id="asfAuthMsg"></p><div class="row"><button type="submit">로그인</button><button type="button" class="secondary" id="asfJoin">처음 등록</button></div>
 </form></div><button id="asfCloud" type="button">로그인</button>
-<script src="/hwajang-suri/H8/server-sync-v2.js?v=server9"></script></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-home.js?v=lang10"></script><script src="/hwajang-suri/general-assets/i18n/dict-booking.js?v=4"></script><script id="asfBrandReload">
+<script src="/hwajang-suri/H8/server-sync-v2.js?v=server10"></script></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-home.js?v=lang10"></script><script src="/hwajang-suri/general-assets/i18n/dict-booking.js?v=4"></script><script id="asfBrandReload">
 /* 상단 브랜드 글씨(assifit/ASSIFIT)·내 예약 상단 '화장수리 내예약'을 누르면 페이지를 새로고침합니다. */
 (function(){
   'use strict';
