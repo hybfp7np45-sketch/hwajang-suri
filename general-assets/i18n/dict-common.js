@@ -208,11 +208,11 @@
   '홈 바로가기': { en: 'Home shortcuts', ja: 'ホームショートカット', zh: '主页快捷入口' },
 
   /* 시술자 정보 */
-  '시술자 정보': { en: 'Practitioner info', ja: '施術者情報', zh: '施术者信息' },
-  '시술자 이름': { en: 'Practitioner name', ja: '施術者名', zh: '施术者姓名' },
+  '시술자 정보': { en: 'Practitioner info', ja: '担当者情報', zh: '操作者信息' },
+  '시술자 이름': { en: 'Practitioner name', ja: '担当者名', zh: '操作者姓名' },
   '상호명': { en: 'Studio name', ja: '店舗名', zh: '店铺名称' },
   '연락처': { en: 'Contact', ja: '連絡先', zh: '联系方式' },
-  '시술자 사인': { en: 'Practitioner signature', ja: '施術者サイン', zh: '施术者签名' },
+  '시술자 사인': { en: 'Practitioner signature', ja: '担当者サイン', zh: '操作者签名' },
   '눌러서 사인하기': { en: 'Tap to sign', ja: '押してサインする', zh: '点击签名' },
   '이 기기·브라우저에 저장되며, 동의서의 해당 항목에 자동으로 들어갑니다.': {
     en: 'Saved on this device and browser, and filled into the matching consent form fields automatically.',
@@ -368,8 +368,8 @@
 },
 "담당 시술자": {
 "en": "Assigned practitioner",
-"ja": "担当施術者",
-"zh": "负责施术者"
+"ja": "担当者",
+"zh": "负责操作者"
 },
 "도움말": {
 "en": "Help",
@@ -488,23 +488,23 @@
 },
 "시술에 쓰는 동의서를 묶어 두고 바로 꺼내 써요.": {
 "en": "Group the consent forms you use and open them right away.",
-"ja": "施術で使う同意書をまとめて、すぐに取り出せます。",
-"zh": "把施术用的同意书组合起来，随时取用。"
+"ja": "半永久メイクで使う同意書をまとめて、すぐに取り出せます。",
+"zh": "把半永久妆用的同意书组合起来，随时取用。"
 },
 "시술자": {
 "en": "Practitioner",
-"ja": "施術者",
-"zh": "施术者"
+"ja": "担当者",
+"zh": "操作者"
 },
 "시술자 서명": {
 "en": "Practitioner signature",
-"ja": "施術者署名",
-"zh": "施术者签名"
+"ja": "担当者署名",
+"zh": "操作者签名"
 },
 "시술자 정보를 저장했어요.": {
 "en": "Practitioner info saved.",
-"ja": "施術者情報を保存しました。",
-"zh": "已保存施术者信息。"
+"ja": "担当者情報を保存しました。",
+"zh": "已保存操作者信息。"
 },
 "시작하기": {
 "en": "Get started",
@@ -653,8 +653,8 @@
 },
 "저장할 시술자 사인": {
 "en": "Practitioner signature to save",
-"ja": "保存する施術者サイン",
-"zh": "要保存的施术者签名"
+"ja": "保存する担当者サイン",
+"zh": "要保存的操作者签名"
 },
 "정보를 처리하는 업소명": {
 "en": "Studio name responsible for the data",
@@ -1889,7 +1889,7 @@
 ]);
 
 /* 추가 보강 2 */
-(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"내 예약 테마: 라이트 (누르면 다크 그레이로 바꿔요)": {"en": "My bookings theme: Light (tap to switch to dark gray)", "ja": "「予約」テーマ: ライト（押すとダークグレーに切り替え）", "zh": "我的预约主题：浅色（点击切换到深灰色）"}, "일간 주간 월간 보기": {"en": "Day / Week / Month view", "ja": "日間・週間・月間表示", "zh": "日·周·月视图"}, "일간": {"en": "Day", "ja": "日間", "zh": "日"}, "주간": {"en": "Week", "ja": "週間", "zh": "周"}, "월간": {"en": "Month", "ja": "月間", "zh": "月"}, "시간표 크기 조절": {"en": "Timetable size", "ja": "Timetableの大きさ調整", "zh": "时间表大小调整"}, "칸 가로": {"en": "Cell width", "ja": "枠の幅", "zh": "格宽"}, "시간표 칸 가로 크기": {"en": "Timetable cell width", "ja": "時間表の枠幅", "zh": "时间表格宽度"}, "더 작게 · 50%": {"en": "Smaller · 50%", "ja": "もっと小さく・50%", "zh": "更小 · 50%"}, "작게 · 75%": {"en": "Small · 75%", "ja": "小さく・75%", "zh": "小 · 75%"}, "기본 · 100%": {"en": "Default · 100%", "ja": "標準・100%", "zh": "默认 · 100%"}, "크게 · 125%": {"en": "Large · 125%", "ja": "大きく・125%", "zh": "大 · 125%"}, "더 크게 · 150%": {"en": "Larger · 150%", "ja": "もっと大きく・150%", "zh": "更大 · 150%"}, "최대 · 200%": {"en": "Max · 200%", "ja": "最大・200%", "zh": "最大 · 200%"}, "칸 세로": {"en": "Cell height", "ja": "枠の高さ", "zh": "格高"}, "시간표 한 시간 칸 높이": {"en": "Timetable one-hour cell height", "ja": "時間表の1時間枠の高さ", "zh": "时间表一小时格高"}, "더 작게": {"en": "Smaller", "ja": "もっと小さく", "zh": "更小"}, "작게": {"en": "Small", "ja": "小さく", "zh": "小"}, "조금 작게": {"en": "Slightly smaller", "ja": "少し小さく", "zh": "稍小"}, "기본": {"en": "Default", "ja": "標準", "zh": "默认"}, "크게": {"en": "Large", "ja": "大きく", "zh": "大"}, "더 크게": {"en": "Larger", "ja": "もっと大きく", "zh": "更大"}, "기본 크기": {"en": "Default size", "ja": "標準サイズ", "zh": "默认大小"}, "종료 시간이 지난 예약은 자동으로 시술완료가 돼요. 취소·노쇼는 제외하며, 결제 기록은 바뀌지 않아요.": {"en": "Bookings past their end time are marked Completed automatically. Cancelled/no-show bookings are excluded, and payment records do not change.", "ja": "終了時間を過ぎた予約は自動的に施術完了になります。キャンセル・無断は除外され、決済記録は変わりません。", "zh": "超过结束时间的预约会自动变为施术完成。取消·未到不包含在内，结算记录不会改变。"}, "접수자": {"en": "Receptionist", "ja": "受付者", "zh": "登记人"}, "시술완료와 기록지 작성완료는 따로 관리돼요.": {"en": "Completed status and record completion are managed separately.", "ja": "施術完了と記録書作成完了は別々に管理されます。", "zh": "施术完成和记录表填写完成分别管理。"}, "예약 사진 추가": {"en": "Add booking photo", "ja": "予約写真を追加", "zh": "添加预约照片"}, "예약 안내 발송": {"en": "Send booking notice", "ja": "予約案内を送信", "zh": "发送预约通知"}, "자동발송 여부와 문자/알림톡을 이번 예약에 맞게 선택하세요. 발송 시각과 문구는 환경설정에서 변경할 수 있어요.": {"en": "Choose auto-send and text/Alimtalk for this booking. The time and message can be changed in Settings.", "ja": "この予約に合わせて自動送信の有無とメッセージ・アリムトークを選んでください。送信時刻と文面は環境設定で変更できます。", "zh": "请为此预约选择是否自动发送及短信/通知消息。发送时间和文案可在设置中更改。"}, "일정 분류": {"en": "Schedule type", "ja": "予定の分類", "zh": "日程分类"}, "일정 제목": {"en": "Schedule title", "ja": "予定タイトル", "zh": "日程标题"}, "예: 서울 눈썹 교육": {"en": "e.g. Seoul eyebrow training", "ja": "例：ソウル眉研修", "zh": "例：首尔眉毛培训"}, "상세 메모": {"en": "Details memo", "ja": "詳細メモ", "zh": "详细备注"}, "스케줄 저장": {"en": "Save schedule", "ja": "スケジュールを保存", "zh": "保存日程"}, "스케줄 삭제": {"en": "Delete schedule", "ja": "スケジュールを削除", "zh": "删除日程"}, "예약 삭제": {"en": "Delete booking", "ja": "予約を削除", "zh": "删除预约"}, "이 예약을 삭제할까요? 취소 이력을 남기려면 예약 상태를 ‘취소’로 바꾸세요.": {"en": "Delete this booking? To keep a cancellation history, change the booking status to ‘Cancelled’.", "ja": "この予約を削除しますか？キャンセル履歴を残すには予約ステータスを「キャンセル」に変えてください。", "zh": "要删除此预约吗？若要保留取消记录，请将预约状态改为“取消”。"}, "돌아가기": {"en": "Back", "ja": "戻る", "zh": "返回"}, "삭제하기": {"en": "Delete", "ja": "削除", "zh": "删除"}, "시술 카테고리": {"en": "Treatment category", "ja": "施術カテゴリ", "zh": "施术分类"}, "회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함에서 인증 링크를 누른 뒤 아래": {"en": "The verification email sent at sign-up is not confirmed yet. Tap the link in your inbox, then", "ja": "新規登録時に送信した認証メールがまだ確認されていません。受信箱で認証リンクを押した後、", "zh": "注册时发送的验证邮件尚未确认。请在邮箱中点击验证链接后，"}, "버튼을 눌러 주세요.": {"en": "tap the button below.", "ja": "下のボタンを押してください。", "zh": "请点击下方按钮。"}, "스포이드": {"en": "Eyedropper", "ja": "スポイト", "zh": "取色器"}, "완료": {"en": "Done", "ja": "完了", "zh": "完成"}, "브러시 크기": {"en": "Brush size", "ja": "ブラシサイズ", "zh": "笔刷大小"}, "가장자리 강도": {"en": "Edge strength", "ja": "境界の強さ", "zh": "边缘强度"}, "투명도": {"en": "Opacity", "ja": "透明度", "zh": "透明度"}, "복원": {"en": "Restore", "ja": "復元", "zh": "还原"}, "카메라 전환": {"en": "Switch camera", "ja": "カメラ切替", "zh": "切换摄像头"}, "입술 레이어": {"en": "Lip layers", "ja": "唇レイヤー", "zh": "唇部图层"}, "입술 옵션": {"en": "Lip options", "ja": "唇オプション", "zh": "唇部选项"}});
+(window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"내 예약 테마: 라이트 (누르면 다크 그레이로 바꿔요)": {"en": "My bookings theme: Light (tap to switch to dark gray)", "ja": "「予約」テーマ: ライト（押すとダークグレーに切り替え）", "zh": "我的预约主题：浅色（点击切换到深灰色）"}, "일간 주간 월간 보기": {"en": "Day / Week / Month view", "ja": "日間・週間・月間表示", "zh": "日·周·月视图"}, "일간": {"en": "Day", "ja": "日間", "zh": "日"}, "주간": {"en": "Week", "ja": "週間", "zh": "周"}, "월간": {"en": "Month", "ja": "月間", "zh": "月"}, "시간표 크기 조절": {"en": "Timetable size", "ja": "Timetableの大きさ調整", "zh": "时间表大小调整"}, "칸 가로": {"en": "Cell width", "ja": "枠の幅", "zh": "格宽"}, "시간표 칸 가로 크기": {"en": "Timetable cell width", "ja": "時間表の枠幅", "zh": "时间表格宽度"}, "더 작게 · 50%": {"en": "Smaller · 50%", "ja": "もっと小さく・50%", "zh": "更小 · 50%"}, "작게 · 75%": {"en": "Small · 75%", "ja": "小さく・75%", "zh": "小 · 75%"}, "기본 · 100%": {"en": "Default · 100%", "ja": "標準・100%", "zh": "默认 · 100%"}, "크게 · 125%": {"en": "Large · 125%", "ja": "大きく・125%", "zh": "大 · 125%"}, "더 크게 · 150%": {"en": "Larger · 150%", "ja": "もっと大きく・150%", "zh": "更大 · 150%"}, "최대 · 200%": {"en": "Max · 200%", "ja": "最大・200%", "zh": "最大 · 200%"}, "칸 세로": {"en": "Cell height", "ja": "枠の高さ", "zh": "格高"}, "시간표 한 시간 칸 높이": {"en": "Timetable one-hour cell height", "ja": "時間表の1時間枠の高さ", "zh": "时间表一小时格高"}, "더 작게": {"en": "Smaller", "ja": "もっと小さく", "zh": "更小"}, "작게": {"en": "Small", "ja": "小さく", "zh": "小"}, "조금 작게": {"en": "Slightly smaller", "ja": "少し小さく", "zh": "稍小"}, "기본": {"en": "Default", "ja": "標準", "zh": "默认"}, "크게": {"en": "Large", "ja": "大きく", "zh": "大"}, "더 크게": {"en": "Larger", "ja": "もっと大きく", "zh": "更大"}, "기본 크기": {"en": "Default size", "ja": "標準サイズ", "zh": "默认大小"}, "종료 시간이 지난 예약은 자동으로 시술완료가 돼요. 취소·노쇼는 제외하며, 결제 기록은 바뀌지 않아요.": {"en": "Bookings past their end time are marked Completed automatically. Cancelled/no-show bookings are excluded, and payment records do not change.", "ja": "終了時間を過ぎた予約は自動的に施術完了になります。キャンセル・無断は除外され、決済記録は変わりません。", "zh": "超过结束时间的预约会自动变为施术完成。取消·未到不包含在内，结算记录不会改变。"}, "접수자": {"en": "Receptionist", "ja": "受付者", "zh": "登记人"}, "시술완료와 기록지 작성완료는 따로 관리돼요.": {"en": "Completed status and record completion are managed separately.", "ja": "完了と記録書作成完了は別々に管理されます。", "zh": "完成和记录表填写完成分别管理。"}, "예약 사진 추가": {"en": "Add booking photo", "ja": "予約写真を追加", "zh": "添加预约照片"}, "예약 안내 발송": {"en": "Send booking notice", "ja": "予約案内を送信", "zh": "发送预约通知"}, "자동발송 여부와 문자/알림톡을 이번 예약에 맞게 선택하세요. 발송 시각과 문구는 환경설정에서 변경할 수 있어요.": {"en": "Choose auto-send and text/Alimtalk for this booking. The time and message can be changed in Settings.", "ja": "この予約に合わせて自動送信の有無とメッセージ・アリムトークを選んでください。送信時刻と文面は環境設定で変更できます。", "zh": "请为此预约选择是否自动发送及短信/通知消息。发送时间和文案可在设置中更改。"}, "일정 분류": {"en": "Schedule type", "ja": "予定の分類", "zh": "日程分类"}, "일정 제목": {"en": "Schedule title", "ja": "予定タイトル", "zh": "日程标题"}, "예: 서울 눈썹 교육": {"en": "e.g. Seoul eyebrow training", "ja": "例：ソウル眉研修", "zh": "例：首尔眉毛培训"}, "상세 메모": {"en": "Details memo", "ja": "詳細メモ", "zh": "详细备注"}, "스케줄 저장": {"en": "Save schedule", "ja": "スケジュールを保存", "zh": "保存日程"}, "스케줄 삭제": {"en": "Delete schedule", "ja": "スケジュールを削除", "zh": "删除日程"}, "예약 삭제": {"en": "Delete booking", "ja": "予約を削除", "zh": "删除预约"}, "이 예약을 삭제할까요? 취소 이력을 남기려면 예약 상태를 ‘취소’로 바꾸세요.": {"en": "Delete this booking? To keep a cancellation history, change the booking status to ‘Cancelled’.", "ja": "この予約を削除しますか？キャンセル履歴を残すには予約ステータスを「キャンセル」に変えてください。", "zh": "要删除此预约吗？若要保留取消记录，请将预约状态改为“取消”。"}, "돌아가기": {"en": "Back", "ja": "戻る", "zh": "返回"}, "삭제하기": {"en": "Delete", "ja": "削除", "zh": "删除"}, "시술 카테고리": {"en": "Treatment category", "ja": "施術カテゴリ", "zh": "施术分类"}, "회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함에서 인증 링크를 누른 뒤 아래": {"en": "The verification email sent at sign-up is not confirmed yet. Tap the link in your inbox, then", "ja": "新規登録時に送信した認証メールがまだ確認されていません。受信箱で認証リンクを押した後、", "zh": "注册时发送的验证邮件尚未确认。请在邮箱中点击验证链接后，"}, "버튼을 눌러 주세요.": {"en": "tap the button below.", "ja": "下のボタンを押してください。", "zh": "请点击下方按钮。"}, "스포이드": {"en": "Eyedropper", "ja": "スポイト", "zh": "取色器"}, "완료": {"en": "Done", "ja": "完了", "zh": "完成"}, "브러시 크기": {"en": "Brush size", "ja": "ブラシサイズ", "zh": "笔刷大小"}, "가장자리 강도": {"en": "Edge strength", "ja": "境界の強さ", "zh": "边缘强度"}, "투명도": {"en": "Opacity", "ja": "透明度", "zh": "透明度"}, "복원": {"en": "Restore", "ja": "復元", "zh": "还原"}, "카메라 전환": {"en": "Switch camera", "ja": "カメラ切替", "zh": "切换摄像头"}, "입술 레이어": {"en": "Lip layers", "ja": "唇レイヤー", "zh": "唇部图层"}, "입술 옵션": {"en": "Lip options", "ja": "唇オプション", "zh": "唇部选项"}});
 
 /* 추가 보강 3 */
 (window.ASFIT_DICT_ADD||function(o){var d=window.ASFIT_I18N_DICT=window.ASFIT_I18N_DICT||{};for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))d[k]=o[k];})({"고객 이름 또는 연락처 검색": {"en": "Search customer name or phone", "ja": "顧客名または連絡先で検索", "zh": "搜索客户姓名或联系方式"}, "설정 목록": {"en": "Settings list", "ja": "設定リスト", "zh": "设置列表"}, "설정 목록 닫기": {"en": "Close settings list", "ja": "設定リストを閉じる", "zh": "关闭设置列表"}, "끝 · 개월 미만": {"en": "End · under (months)", "ja": "終了・ヶ月未満", "zh": "结束 · 少于（个月）"}, "시작 · 개월 이상": {"en": "Start · (months) or more", "ja": "開始・ヶ月以上", "zh": "开始 · （个月）以上"}, "담당자 전체": {"en": "All staff", "ja": "担当者全員", "zh": "全部负责人"}, "설정 목록 열기": {"en": "Open settings list", "ja": "設定リストを開く", "zh": "打开设置列表"}, "예약하기로 돌아가기": {"en": "Back to booking", "ja": "予約に戻る", "zh": "返回预约"}, "왼쪽 설정 목록에서 항목을 골라 주세요.": {"en": "Choose an item from the settings list on the left.", "ja": "左の設定リストから項目を選んでください。", "zh": "请从左侧设置列表中选择项目。"}, "항목을 누르면 그 설정 화면이 열려요.": {"en": "Tap an item to open that settings screen.", "ja": "項目を押すとその設定画面が開きます。", "zh": "点击项目即可打开该设置页面。"}, "고객 탭에서 등록하거나 엑셀로 불러와 주세요.": {"en": "Register from the Customers tab or import from Excel.", "ja": "「顧客」タブで登録するか、Excelから読み込んでください。", "zh": "请在客户标签中登记或从 Excel 导入。"}, "고객이 없어요.": {"en": "No customers.", "ja": "顧客がいません。", "zh": "没有客户。"}, "#{매장명} · #{이름} · #{날짜} · #{시간} · #{시술} 사용 가능": {"en": "#{매장명} · #{이름} · #{날짜} · #{시간} · #{시술} available", "ja": "#{매장명} · #{이름} · #{날짜} · #{시간} · #{시술} 使用可能", "zh": "#{매장명} · #{이름} · #{날짜} · #{시간} · #{시술} 可用"}, "#{매장명} · #{이름}을 넣으면 고객별로 바뀌어요. 알림톡은 연결 후 승인된 템플릿으로 발송해야 해요.": {"en": "When #{매장명} · #{이름} are included, they change per customer. Alimtalk must be sent with an approved template after connection.", "ja": "#{매장명} · #{이름} を入れると顧客ごとに変わります。アリムトークは接続後に承認済みテンプレートで送信する必要があります。", "zh": "填入 #{매장명} · #{이름} 后会按客户变化。通知消息需在连接后使用已审核模板发送。"}, "[#매장명] 예약 안내 #{이름}님, #{날짜} #{시간} #{시술} 예약이 있습니다. 변경이 필요하시면 매장으로 연락해 주세요.": {"en": "[#{매장명}] Booking notice — #{이름}, you have an appointment on #{날짜} #{시간} for #{시술}. Please contact the studio if you need to change it.", "ja": "[#{매장명}] 予約案内 #{이름}様、#{날짜} #{시간} #{시술} の予約があります。変更が必要な場合は店舗までご連絡ください。", "zh": "[#{매장명}] 预约通知 #{이름}，您有 #{날짜} #{시간} #{시술} 的预约。如需变更请联系店铺。"}});

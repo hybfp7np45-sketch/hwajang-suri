@@ -57,7 +57,7 @@
 
   /* 문서 목록 */
   '테스트 눈썹': { en: 'Test eyebrow', ja: 'テスト眉', zh: '测试眉毛' },
-  '시술 동의서': { en: 'Procedure consent', ja: '施術同意書', zh: '施术同意书' },
+  '시술 동의서': { en: 'Semi-permanent makeup consent', ja: '半永久メイク同意書', zh: '半永久同意书' },
   '건강상태 확인서': { en: 'Health questionnaire', ja: '健康状態確認書', zh: '健康状况确认书' },
   '개인정보 수집·이용 동의서 1': { en: 'Privacy consent 1', ja: '個人情報の収集・利用同意書 1', zh: '个人信息收集·使用同意书 1' },
   '개인정보 수집·이용 동의서 2': { en: 'Privacy consent 2', ja: '個人情報の収集・利用同意書 2', zh: '个人信息收集·使用同意书 2' },
@@ -66,7 +66,7 @@
   '할인 조건 교육·홍보 활용 동의서': { en: 'Discount-condition promotion use consent', ja: '割引条件の教育・広告活用同意書', zh: '折扣条件教育·宣传使用同意书' },
   '촬영 및 초상권 활용 동의서': { en: 'Photography & likeness use consent', ja: '撮影・肖像権活用同意書', zh: '拍摄及肖像权使用同意书' },
   '촬영 및 초상권 활용 동의서 (촬영 동의 할인 행사)': { en: 'Photography & likeness use consent (photo-consent discount)', ja: '撮影・肖像権活用同意書（撮影同意割引キャンペーン）', zh: '拍摄及肖像权使用同意书（拍摄同意折扣活动）' },
-  '시술 기록지': { en: 'Procedure record', ja: '施術記録書', zh: '施术记录表' },
+  '시술 기록지': { en: 'Semi-permanent makeup record', ja: '半永久メイク記録書', zh: '半永久记录表' },
   '미성년자 동의서': { en: 'Minor consent', ja: '未成年者同意書', zh: '未成年人同意书' },
   '눈썹 상담차트': { en: 'Eyebrow consultation chart', ja: '眉カウンセリングチャート', zh: '眉毛咨询图表' },
   '두피 · 헤어라인 상담차트': { en: 'Scalp · hairline consultation chart', ja: '頭皮・ヘアラインカウンセリングチャート', zh: '头皮·发际线咨询图表' },

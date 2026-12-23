@@ -1178,11 +1178,11 @@ body.area-editbar-open #automaticStatus{display:none!important}
 .area-panel .ap-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#262124;margin-bottom:4px}
 .area-panel .ap-close{border:0;background:transparent;font-size:15px;color:#9d9095;padding:2px 6px}
 .area-panel .ap-hint{font-size:11px;line-height:1.45;color:#7c6f74;margin-bottom:7px}
-.area-panel .ap-row{display:flex;gap:5px;margin-top:5px;flex-wrap:nowrap}
-.area-panel .ap-row button{flex:1 1 0;min-width:0;height:34px;border:1px solid #d9eef8;background:#f4fbfe;color:#4caedc;border-radius:10px;font-size:12px;font-weight:700;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:clip}
-/* 하단 4버튼(원본복원·원본비교·가이드제거·완료)은 390px 한 줄에 들어가게 */
+.area-panel .ap-row{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.area-panel .ap-row button{flex:1 0 auto;min-width:0;height:34px;border:1px solid #d9eef8;background:#f4fbfe;color:#4caedc;border-radius:10px;font-size:12px;font-weight:700;padding:0 8px;white-space:nowrap}
+/* 하단 4버튼(원본복원·원본비교·가이드제거·완료)은 390px 한 줄에 들어가게. 버튼 폭은 글자 길이에 맞추고, 좁은 화면·긴 번역은 다음 줄로 넘긴다. */
 .area-panel .ap-row.ap-row-4{gap:4px}
-.area-panel .ap-row.ap-row-4 button{font-size:11.5px;padding:0 2px;letter-spacing:-0.2px;touch-action:none;-webkit-user-select:none;user-select:none}
+.area-panel .ap-row.ap-row-4 button{font-size:11.5px;padding:0 5px;letter-spacing:0;touch-action:none;-webkit-user-select:none;user-select:none}
 /* 하단 4버튼(원본복원·원본비교·가이드제거·완료)은 앱 기본 하늘색 버튼 한 가지 색으로 통일한다. */
 .area-panel .ap-row .ap-reset,.area-panel .ap-row .ap-compare,.area-panel .ap-row .ap-guide,.area-panel .ap-row .ap-done{border:1px solid #d9eef8;background:#e8f7fd;color:#4caedc}
 /* 누르고 있는 동안(원본비교·가이드제거의 on 포함)은 살짝 진해지는 피드백. */

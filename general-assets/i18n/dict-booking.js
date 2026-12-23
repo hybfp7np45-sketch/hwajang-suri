@@ -547,8 +547,8 @@
 },
 "담당 시술자를 확인해 주세요.": {
 "en": "Please check the assigned practitioner.",
-"ja": "担当施術者を確認してください。",
-"zh": "请确认负责施术者。"
+"ja": "担当者を確認してください。",
+"zh": "请确认负责操作者。"
 },
 "담당자": {
 "en": "Staff",
@@ -1131,34 +1131,34 @@
 "zh": "施术后 6 个月"
 },
 "시술기록을 임시저장했어요.": {
-"en": "Treatment record saved as draft.",
-"ja": "施術記録を一時保存しました。",
-"zh": "施术记录已临时保存。"
+"en": "Record saved as draft.",
+"ja": "記録を一時保存しました。",
+"zh": "记录已临时保存。"
 },
 "시술기록을 작성완료로 저장했어요.": {
-"en": "Treatment record saved as complete.",
-"ja": "施術記録を作成完了として保存しました。",
-"zh": "施术记录已保存为完成。"
+"en": "Record saved as complete.",
+"ja": "記録を作成完了として保存しました。",
+"zh": "记录已保存为完成。"
 },
 "시술기록지": {
-"en": "Treatment record",
-"ja": "施術記録書",
-"zh": "施术记录表"
+"en": "Semi-permanent makeup record",
+"ja": "半永久メイク記録書",
+"zh": "半永久记录表"
 },
 "시술기록지 닫기": {
-"en": "Close treatment record",
-"ja": "施術記録書を閉じる",
-"zh": "关闭施术记录表"
+"en": "Close record",
+"ja": "記録書を閉じる",
+"zh": "关闭记录表"
 },
 "시술기록지 열기": {
-"en": "Open treatment record",
-"ja": "施術記録書を開く",
-"zh": "打开施术记录表"
+"en": "Open record",
+"ja": "記録書を開く",
+"zh": "打开记录表"
 },
 "시술기록지 작성": {
-"en": "Write treatment record",
-"ja": "施術記録書を作成",
-"zh": "填写施术记录表"
+"en": "Write record",
+"ja": "記録書を作成",
+"zh": "填写记录表"
 },
 "시술명": {
 "en": "Treatment name",
@@ -1207,8 +1207,8 @@
 },
 "시술자 *": {
 "en": "Practitioner *",
-"ja": "施術者 *",
-"zh": "施术者 *"
+"ja": "担当者 *",
+"zh": "操作者 *"
 },
 "시작 분": {
 "en": "Start minute",
@@ -1441,9 +1441,9 @@
 "zh": "预约·客户备份"
 },
 "예약 · 시술 기록": {
-"en": "Bookings · treatment records",
-"ja": "予約・施術記録",
-"zh": "预约·施术记录"
+"en": "Bookings · records",
+"ja": "予約・記録",
+"zh": "预约·记录"
 },
 "예약 관리": {
 "en": "Booking management",
@@ -1726,14 +1726,14 @@
 "zh": "下午"
 },
 "완료된 시술 기록 없음": {
-"en": "No completed treatment records",
-"ja": "完了した施術記録なし",
-"zh": "无已完成的施术记录"
+"en": "No completed records",
+"ja": "完了した記録なし",
+"zh": "无已完成的记录"
 },
 "완료된 시술 기록이 없어요.": {
-"en": "No completed treatment records.",
-"ja": "完了した施術記録がありません。",
-"zh": "没有已完成的施术记录。"
+"en": "No completed records.",
+"ja": "完了した記録がありません。",
+"zh": "没有已完成的记录。"
 },
 "요일": {
 "en": "Day",
@@ -2026,14 +2026,14 @@
 "zh": "因储存空间或浏览器设置无法保存。"
 },
 "저장된 시술기록지": {
-"en": "Saved treatment records",
-"ja": "保存された施術記録書",
-"zh": "已保存的施术记录表"
+"en": "Saved records",
+"ja": "保存された記録書",
+"zh": "已保存的记录表"
 },
 "저장된 시술기록지가 없어요.": {
-"en": "No saved treatment records.",
-"ja": "保存された施術記録書がありません。",
-"zh": "没有已保存的施术记录表。"
+"en": "No saved records.",
+"ja": "保存された記録書がありません。",
+"zh": "没有已保存的记录表。"
 },
 "저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.": {
 "en": "Could not save. Please check your browser storage.",
@@ -2041,9 +2041,9 @@
 "zh": "保存失败。请检查浏览器储存空间。"
 },
 "저장하지 않은 시술기록이 있어요. 닫을까요?": {
-"en": "There is an unsaved treatment record. Close anyway?",
-"ja": "保存していない施術記録があります。閉じますか？",
-"zh": "有未保存的施术记录。要关闭吗？"
+"en": "There is an unsaved record. Close anyway?",
+"ja": "保存していない記録があります。閉じますか？",
+"zh": "有未保存的记录。要关闭吗？"
 },
 "적용 금액 (원)": {
 "en": "Applied amount (KRW)",
