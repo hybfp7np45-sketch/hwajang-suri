@@ -1231,7 +1231,7 @@ const POINT_AMOUNT_UP=[0.28,0.39,0.49,0.60,0.70];
 const POINT_AMOUNT_DN=[0.36,0.47,0.57,0.68,0.78];
 const POINT_GRAD_FEATHER=[0.10,0.22,0.36,0.52,0.70];
 /* 포인트 가로폭(입꼬리) 비율: 1단계 74% ~ 5단계 88% (수리 님 확정 IMG_8005) */
-const POINT_WIDTH_SCALE=[0.74,0.775,0.81,0.845,0.88];
+const POINT_WIDTH_SCALE=[0.78,0.83,0.88,0.93,0.97];
 const LIP_TONE_CUT_FADE=[[.35,.35,.65,3],[.5,.28,.78,2],[.65,.18,.9,1.35],[.82,.1,.97,.9],[1,.03,1,.55]];
 const LIP_KIND_LIST=['톤업','베이스','포인트'];
 let lipSteps={baseEdge:3,pointAmount:2,pointGrad:2,toneArea:'all',toneGrad:2};
@@ -1360,7 +1360,7 @@ function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,amountIdx=lipSteps.pointAmoun
  const cf=new Float32Array(rw);
  for(let x=0;x<rw;x++){
   const q=Math.abs(x0+x+.5-cx)/Math.max(.001,halfW*sx);
-  if(q<1)cf[x]=Math.pow(Math.max(0,1-Math.pow(q,2.3)),1.15);
+  if(q<1)cf[x]=Math.pow(Math.max(0,1-Math.pow(q,4.2)),0.85);
  }
  const from=Math.max(0,Math.floor(oMin-x0)-1),to=Math.min(rw-1,Math.ceil(oMax-x0)+1);
  let any=false;
