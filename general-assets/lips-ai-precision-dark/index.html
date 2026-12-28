@@ -2000,14 +2000,34 @@ function lipPaintCompositeStroke(layer,st,bx,by,bw,bh){
  if(rw<1||rh<1)return;
  lipPaintEnsureBuffers(w,h);
  const img=lipPaint.strokeCtx.getImageData(x0,y0,rw,rh),d=img.data,rgb=lipPaintRGB(st.mode==='erase'?'#000000':st.hex),op=Math.max(0,Math.min(1,st.alpha));
- for(let i=0;i<d.length;i+=4){const cov=d[i];d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=Math.round(cov*op)}
- lipPaintEnsureScratch(rw,rh);
- lipPaint.scratchCtx.putImageData(img,0,0);
  const ctx=layer.ctx;
- ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
- ctx.globalCompositeOperation=st.mode==='erase'?'destination-out':'source-over';
- ctx.drawImage(lipPaint.scratch,0,0,rw,rh,x0,y0,rw,rh);
- ctx.restore();
+ if(st.mode==='erase'){
+  for(let i=0;i<d.length;i+=4){const cov=d[i];d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2];d[i+3]=Math.round(cov*op)}
+  lipPaintEnsureScratch(rw,rh);
+  lipPaint.scratchCtx.putImageData(img,0,0);
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='destination-out';
+  ctx.drawImage(lipPaint.scratch,0,0,rw,rh,x0,y0,rw,rh);
+  ctx.restore();
+  return;
+ }
+ /* 겹칠 때 갑자기 확 진해지지 않도록: 이미 브러시 농도만큼 칠해진 픽셀일수록 덜 더해진다(빈 곳은 설정 투명도 그대로, 겹친 곳은 40% 속도로 누적). */
+ const dst=ctx.getImageData(x0,y0,rw,rh).data,base=Math.max(0.05,op);
+ for(let i=0;i<d.length;i+=4){
+  const cov=d[i]/255;
+  if(cov<=0)continue;
+  const srcA=cov*op,dstA=dst[i+3]/255;
+  const overlap=Math.min(1,dstA/base);
+  const effA=srcA*(1-0.60*overlap);
+  const outA=dstA+effA*(1-dstA);
+  if(outA<=0){d[i+3]=0;continue}
+  const wSrc=effA,wDst=dstA*(1-effA);
+  d[i]=Math.round((rgb[0]*wSrc+dst[i]*wDst)/outA);
+  d[i+1]=Math.round((rgb[1]*wSrc+dst[i+1]*wDst)/outA);
+  d[i+2]=Math.round((rgb[2]*wSrc+dst[i+2]*wDst)/outA);
+  d[i+3]=Math.round(outA*255);
+ }
+ ctx.putImageData(img,x0,y0);
 }
 /* 합성용 임시 캔버스는 필요한 영역만큼만 키운다(큰 사진에서 메모리 절약) */
 function lipPaintEnsureScratch(w,h){
