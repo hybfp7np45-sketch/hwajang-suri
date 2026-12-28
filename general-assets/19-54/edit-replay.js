@@ -4,17 +4,30 @@ function installEditReplay(photo, paint) {
   const supported = typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream;
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
+  // Dark pages use :root{color-scheme:dark}; follow it so the save dialog stays readable
+  // in both themes (the button/select colors are inline, so swap the palette here).
+  const darkTheme = /dark/i.test(getComputedStyle(document.documentElement).colorScheme || '');
+  const palette = darkTheme
+    ? {dialog:'background:#0B0B0D;color:#EDEDEF;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 46px rgba(0,0,0,.55)', status:'color:#A0A6B0', field:'background:#1C1C1E;border:1px solid rgba(255,255,255,.14);color:#EDEDEF', button:'border:1px solid rgba(255,255,255,.12);background:#1C1C1E;color:#EDEDEF', ring:'#F06292'}
+    : {dialog:'color:#25394a;box-shadow:0 8px 40px #0003', status:'', field:'border:1px solid #cadee9;background:white;color:#295772', button:'border:1px solid #cadee9;background:#f4faff;color:#295772', ring:'#72c7f2'};
+  if (!document.getElementById('suriSaveDialogStyle')) {
+    const style = document.createElement('style');
+    style.id = 'suriSaveDialogStyle';
+    style.textContent = 'dialog.suri-save-dialog button:focus,dialog.suri-save-dialog select:focus{outline:none}dialog.suri-save-dialog button:focus-visible,dialog.suri-save-dialog select:focus-visible{outline:2px solid ' + palette.ring + ';outline-offset:2px}' + (darkTheme ? 'dialog.suri-save-dialog::backdrop{background:rgba(0,0,0,.72)}' : '');
+    document.head.append(style);
+  }
   const dialog = document.createElement('dialog');
+  dialog.classList.add('suri-save-dialog');
   dialog.setAttribute('aria-label', '저장');
-  dialog.style.cssText = 'width:min(240px,88vw);border:0;border-radius:18px;padding:14px;font-size:12px;color:#25394a;box-shadow:0 8px 40px #0003';
-  dialog.innerHTML = '<strong>저장</strong><p role="status" style="line-height:1.5;font-size:10.5px"></p><div style="display:grid;gap:5px"></div>';
+  dialog.style.cssText = 'width:min(240px,88vw);border:0;border-radius:18px;padding:14px;font-size:12px;' + palette.dialog;
+  dialog.innerHTML = '<strong>저장</strong><p role="status" style="line-height:1.5;font-size:10.5px;' + palette.status + '"></p><div style="display:grid;gap:5px"></div>';
   document.body.append(dialog);
   const status = dialog.querySelector('p');
   const buttons = dialog.querySelector('div');
   const quality=document.createElement('select');
   quality.setAttribute('aria-label','영상 저장 크기');
   quality.innerHTML='<option value="full">영상 크기 · 고화질</option><option value="compact">작은 파일 · 최대 1280px</option>';
-  quality.style.cssText='display:block;width:100%;margin-bottom:5px;font:inherit;font-size:10.5px;padding:3px;border:1px solid #cadee9;border-radius:7px;background:white;color:#295772';
+  quality.style.cssText='display:block;width:100%;margin-bottom:5px;font:inherit;font-size:10.5px;padding:3px;border-radius:7px;' + palette.field;
   status.after(quality);
   let frames = [], bytes = 0, interval = 125, last = 0, awakeUntil = 0;
   const clock=createReplayClock();
@@ -27,7 +40,7 @@ function installEditReplay(photo, paint) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    b.style.cssText = 'position:static;width:100%;height:auto;min-height:30px;padding:4px 6px;border:1px solid #cadee9;border-radius:12px;background:#f4faff;color:#295772;font:inherit;font-size:10.5px';
+    b.style.cssText = 'position:static;width:100%;height:auto;min-height:30px;padding:4px 6px;border-radius:12px;' + palette.button + ';font:inherit;font-size:10.5px';
     b.onclick = action;
     buttons.append(b);
     return b;

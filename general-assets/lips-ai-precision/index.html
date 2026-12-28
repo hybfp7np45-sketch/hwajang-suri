@@ -1064,8 +1064,11 @@ const lipStepKey='suri.L1.lipStepOptions.v1',lipLayerKey='suri.L1.lipLayerOption
 const LIP_STEP_BAND=[.28,.45,.65,1,1.5,2.2,3.2,4.6];
 const LIP_TONE_BAND=[.3,.6,1,2,3.4];
 const LIP_BASE_EDGE_MIGRATE=[0,2,3,5,6];
-const LIP_POINT_AMOUNT=[.45,.7,1,1.35,1.7];
-const LIP_POINT_FADE=[[.35,.35,.65,3],[.5,.28,.78,2],[.65,.18,.9,1.35],[.82,.1,.97,.9],[1,.03,1,.55]];
+/* 포인트 2축: 안쪽 포인트 양(경계 기준선 50% 농도 위치) · 그라데이션(경계선 안팎 대칭 번짐 전체 폭) */
+const POINT_AMOUNT_UP=[0.28,0.39,0.49,0.60,0.70];
+const POINT_AMOUNT_DN=[0.36,0.47,0.57,0.68,0.78];
+const POINT_GRAD_FEATHER=[0.10,0.22,0.36,0.52,0.70];
+const LIP_TONE_CUT_FADE=[[.35,.35,.65,3],[.5,.28,.78,2],[.65,.18,.9,1.35],[.82,.1,.97,.9],[1,.03,1,.55]];
 const LIP_KIND_LIST=['톤업','베이스','포인트'];
 let lipSteps={baseEdge:3,pointAmount:2,pointGrad:2,toneArea:'all',toneGrad:2};
 let lipLayerOptions={order:['톤업','베이스','포인트'],hidden:[]};
@@ -1137,7 +1140,7 @@ function lipDisplayColorName(name){
  return String(name||'');
 }
 window.lipColorLayerAPI={isColorKey:k=>String(k||'').indexOf(LIP_COLOR_PREFIX)===0,layerByKey:lipColorLayerByKey,displayName:lipDisplayColorName,layersOfKind:lipLayersOfKind,layers:()=>lipState.layers,remove:key=>{pushLipUndo();const layer=lipRemoveColorLayer(key);if(layer)lipStatus('레이어를 지웠어요.');return layer},select:key=>{const layer=lipColorLayerByKey(key);if(!layer)return null;group=layer.kind;panelOpen=true;const cp=$('color-panel');if(cp)cp.hidden=false;const idx=myColors.findIndex(c=>String(c.hex||'').toLowerCase()===String(layer.hex||'').toLowerCase());selected[layer.kind]=idx>=0?idx:-1;lipState.activeLayer[layer.kind]=layer.id;lipState.session=true;if(layer.strength!=null)lipState.strength=layer.strength;render();syncLipLayerWindow();return layer}};
-function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,fade=LIP_POINT_FADE[lipSteps.pointGrad]){
+function lipAccentDepthMap(points,w,h,x0,y0,rw,rh){
  // Follow the curved mouth seam and the local upper/lower lip thickness.
  const bounds=ids=>{
   const top=new Float32Array(rw).fill(Infinity),bottom=new Float32Array(rw).fill(-Infinity);
@@ -1155,8 +1158,36 @@ function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,fade=LIP_POINT_FADE[lipSteps.
   }
   return {top,bottom};
  };
- const outer=bounds(LIP_OUTER),inner=bounds(LIP_INNER),mask=new Float32Array(rw*rh);
+ const outer=bounds(LIP_OUTER),inner=bounds(LIP_INNER);
  const left=Math.min(...LIP_INNER.map(i=>points[i].x))*w,right=Math.max(...LIP_INNER.map(i=>points[i].x))*w;
+ return {outer,inner,left,right};
+}
+function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,amountIdx=lipSteps.pointAmount,gradIdx=lipSteps.pointGrad){
+ const {outer,inner,left,right}=lipAccentDepthMap(points,w,h,x0,y0,rw,rh);
+ const mask=new Float32Array(rw*rh);
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ const ai=Math.max(0,Math.min(POINT_AMOUNT_UP.length-1,Number(amountIdx)||0));
+ const gi=Math.max(0,Math.min(POINT_GRAD_FEATHER.length-1,Number(gradIdx)||0));
+ const halfF=POINT_GRAD_FEATHER[gi]*0.5;
+ for(let x=0;x<rw;x++){
+  if(!Number.isFinite(inner.top[x])||!Number.isFinite(outer.top[x]))continue;
+  const side=smooth(Math.min(x0+x+.5-left,right-x0-x-.5)/Math.max(1,(right-left)*.15));
+  for(let y=0;y<rh;y++){
+   const py=y0+y+.5,above=py<(inner.top[x]+inner.bottom[x])/2,seam=above?inner.top[x]:inner.bottom[x],edge=above?outer.top[x]:outer.bottom[x];
+   const depth=Math.max(0,(above?seam-py:py-seam)/Math.max(1,Math.abs(edge-seam)));
+   // 경계 기준선(ext)을 50% 농도로 두고, 그라데이션 폭(±halfF)만큼 경계선 안팎으로 대칭으로 번진다.
+   const ext=above?POINT_AMOUNT_UP[ai]:POINT_AMOUNT_DN[ai];
+   const start=Math.max(0,ext-halfF),end=ext+halfF;
+   const pointFade=depth<=start?1:(depth>=end?0:1-smooth((depth-start)/Math.max(1e-4,end-start)));
+   mask[y*rw+x]=side*pointFade;
+  }
+ }
+ return mask;
+}
+/* 톤업 '포인트 뺀 바깥만'이 쓰는 컷 마스크 — 기존 모양(LIP_TONE_CUT_FADE)을 그대로 유지한다. */
+function makeInnerLipToneCut(points,w,h,x0,y0,rw,rh,fade=LIP_TONE_CUT_FADE[lipSteps.toneGrad]){
+ const {outer,inner,left,right}=lipAccentDepthMap(points,w,h,x0,y0,rw,rh);
+ const mask=new Float32Array(rw*rh);
  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
  const fadeUp=Math.max(.05,Number(fade[0])||.65),fadeCore=Number(fade[1])||0,fadeDown=Math.max(fadeCore+.02,Number(fade[2])||.9),fadePower=Number(fade[3])||1.35;
  for(let x=0;x<rw;x++){
@@ -1165,9 +1196,6 @@ function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,fade=LIP_POINT_FADE[lipSteps.
   for(let y=0;y<rh;y++){
    const py=y0+y+.5,above=py<(inner.top[x]+inner.bottom[x])/2,seam=above?inner.top[x]:inner.bottom[x],edge=above?outer.top[x]:outer.bottom[x];
    const depth=Math.max(0,(above?seam-py:py-seam)/Math.max(1,Math.abs(edge-seam)));
-   // Upper accent stays narrow; the thicker lower lip carries pigment farther down.
-   // Upper lip: no solid band; spread the fade across the entire 65% extent.
-   // Lower lip retains its approved 18% core and 90% extent.
    const pointFade=above?Math.pow(Math.max(0,1-depth/fadeUp),fadePower):1-smooth((depth-fadeCore)/(fadeDown-fadeCore));
    mask[y*rw+x]=side*pointFade;
   }
@@ -1232,7 +1260,9 @@ function paintLips(){
   layerStrength:0.70*Math.max(0,Math.min(1,(o.layer.strength??lipStrengths[o.kind]??lipState.strength)/100))}));
  // 레이어마다 그때 고른 옵션(stepOptions)으로 테두리·포인트 마스크를 따로 만든다.
  const accentCache=new Map();
- const accentFor=grad=>{const idx=Math.max(0,Math.min(LIP_POINT_FADE.length-1,Number(grad)||0));if(!accentCache.has(idx))accentCache.set(idx,makeInnerLipAccent(points,w,h,x0,y0,rw,rh,LIP_POINT_FADE[idx]));return accentCache.get(idx)};
+ const accentFor=(amount,grad)=>{const a=Math.max(0,Math.min(POINT_AMOUNT_UP.length-1,Number(amount)||0)),g=Math.max(0,Math.min(POINT_GRAD_FEATHER.length-1,Number(grad)||0)),key=a+'-'+g;if(!accentCache.has(key))accentCache.set(key,makeInnerLipAccent(points,w,h,x0,y0,rw,rh,a,g));return accentCache.get(key)};
+ const toneCutCache=new Map();
+ const toneCutFor=grad=>{const idx=Math.max(0,Math.min(LIP_TONE_CUT_FADE.length-1,Number(grad)||0));if(!toneCutCache.has(idx))toneCutCache.set(idx,makeInnerLipToneCut(points,w,h,x0,y0,rw,rh,LIP_TONE_CUT_FADE[idx]));return toneCutCache.get(idx)};
  const edgeCache=new Map();
  for(const layer of layers){
   const steps=layer.layer.steps||lipSteps;layer.steps=steps;
@@ -1240,10 +1270,8 @@ function paintLips(){
   if(!edgeCache.has(edgeKey))edgeCache.set(edgeKey,outerAlphaFor(factor));
   layer.edgeMask=edgeCache.get(edgeKey);
   if(layer.kind==='포인트'){
-   const accent=accentFor(steps.pointGrad),amountScale=LIP_POINT_AMOUNT[Math.max(0,Math.min(LIP_POINT_AMOUNT.length-1,Number(steps.pointAmount)||0))];
-   layer.pointMask=new Float32Array(accent.length);
-   for(let i=0;i<accent.length;i++)layer.pointMask[i]=Math.min(1,accent[i]*amountScale);
-  }else if(layer.kind==='톤업'&&steps.toneArea==='outer'){layer.toneCut=accentFor(steps.toneGrad)}
+   layer.pointMask=accentFor(steps.pointAmount,steps.pointGrad);
+  }else if(layer.kind==='톤업'&&steps.toneArea==='outer'){layer.toneCut=toneCutFor(steps.toneGrad)}
  }
  // 직접 페인팅 레이어는 #lipLayers 순서 그대로, 컬러 레이어와 같은 자리에서 합성한다.
  const paintMap=(typeof lipPaintCompositeData==='function')?lipPaintCompositeData(x0,y0,rw,rh):null;
@@ -2628,7 +2656,7 @@ function renderSheet(){
   sheet.append(segRow('포인트 그라데이션',(lipSteps.pointGrad+1)+'단계 · 현재',GRAD_WORDS.map(function(word,i){return {label:String(i+1),caption:word,value:i,on:i===lipSteps.pointGrad}}),function(v){
    lipSteps.pointGrad=v;saveLipStepOptions();lipApplyStepsToLayers('포인트');renderSheet();paintLips();status('포인트 그라데이션 단계를 바꿨어요.');
   }));
-  note='양은 입술 안쪽에 차는 컬러의 정도, 그라데이션은 안쪽 경계가 번지는 넓이예요.';
+  note='양은 안쪽 포인트가 차오르는 범위, 그라데이션은 경계선 안팎으로 번지는 폭이에요.';
  }else{
   sheet.append(segRow('영역',lipSteps.toneArea==='all'?'전체':'포인트 뺀 버깔만',[
    {label:'전체',caption:'입술 전체',value:'all',on:lipSteps.toneArea==='all'},
@@ -2738,6 +2766,6 @@ window.addEventListener('resize',schedule);
 schedule();
 })();
 </script>
-<script src="../edit-replay.js"></script><script>installEditReplay(P,canvas=>{const ctx=canvas.getContext('2d');ctx.drawImage(P,0,0,canvas.width,canvas.height);if(lipState.points)ctx.drawImage($('lipOverlay'),0,0,canvas.width,canvas.height)});</script><script src="../../H3/consult-history.js?v=history6"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-lips.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-lip-guide.js?v=4"></script><script src="lip-photo-controls-v1.js?v=4"></script><script src="lip-coachmark-v1.js?v=5"></script></body></html>
+<script src="../19-49/html2canvas.min.js"></script><script src="../19-49/mp4-muxer.js"></script><script src="../19-49/replay-time.js"></script><script src="../19-54/app-replay.js?v=drag1"></script><script src="../19-54/edit-replay.js?v=save1"></script><script>installEditReplay(P,canvas=>{const ctx=canvas.getContext('2d');ctx.drawImage(P,0,0,canvas.width,canvas.height);if(lipState.points)ctx.drawImage($('lipOverlay'),0,0,canvas.width,canvas.height)});</script><script src="../../H3/consult-history.js?v=history6"></script><script src="/hwajang-suri/general-assets/i18n/assifit-i18n.js?v=lang6"></script><script src="/hwajang-suri/general-assets/i18n/dict-common.js?v=lang13"></script><script src="/hwajang-suri/general-assets/i18n/dict-lips.js?v=lang14"></script><script src="/hwajang-suri/general-assets/i18n/dict-lip-guide.js?v=4"></script><script src="lip-photo-controls-v1.js?v=4"></script><script src="lip-coachmark-v1.js?v=5"></script></body></html>
 
 

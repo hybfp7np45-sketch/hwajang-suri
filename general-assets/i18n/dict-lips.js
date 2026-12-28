@@ -175,6 +175,11 @@
     ja: '量は唇の内側に満ちる色の程度、グラデーションは内側の境目がにじむ広さです。',
     zh: '量是唇内侧填充颜色的程度，渐变是内侧边界晕开的宽度。'
   },
+  '양은 안쪽 포인트가 차오르는 범위, 그라데이션은 경계선 안팎으로 번지는 폭이에요.': {
+    en: 'Amount sets how far the inner point fills; gradient sets how far it feathers on both sides of the boundary.',
+    ja: '量は内側ポイントが満ちる範囲、グラデーションは境界線の内外へにじむ幅です。',
+    zh: '量是内侧点缀填充的范围，渐变是沿边界线向内、向外晕开的宽度。'
+  },
   '포인트 뺀 버깔만은 안쪽 포인트 자리를 비우고 바깥만 톤업해요. 경계는 딱 끊기지 않고 부드럽게 이어져요.': {
     en: 'Outer only leaves the inner point area empty and tone-ups the outer part, with a soft boundary.',
     ja: 'ポイント以外の外側のみは内側を空けて外側だけトーンアップします。境目は柔らかく繋がります。',
