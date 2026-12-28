@@ -1,4 +1,5 @@
-function installEditReplay(photo, paint) {
+function installEditReplay(photo, paint, options) {
+  const disableAppReplay = !!(options && options.disableAppReplay) || window.ASSIFIT_DISABLE_APP_REPLAY === true;
   const save = document.getElementById('save');
   const savePhoto = save.onclick;
   const supported = typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream;
@@ -31,7 +32,7 @@ function installEditReplay(photo, paint) {
   status.after(quality);
   let frames = [], bytes = 0, interval = 125, last = 0, awakeUntil = 0;
   const clock=createReplayClock();
-  const screenReplay=createAppReplay(dialog,clock);
+  const screenReplay=disableAppReplay?{begin(){},schedule(){},captureControl(){},touch(){},endTouch(){},finish(){return Promise.resolve([])}}:createAppReplay(dialog,clock);
   let frozen=null;
   let base, baseSource;
   let job, result, captureFailed = false;
@@ -140,9 +141,9 @@ function installEditReplay(photo, paint) {
     status.textContent=supported?'사진이나 편집 과정을 저장하세요.':'이 브라우저에서는 사진 저장을 사용할 수 있어요.';
     button('사진 저장',()=>{close(); savePhoto.call(save)});
     if(supported){
-      button('앱 전체 영상 저장',()=>encode(1,true));
+      if(!disableAppReplay)button('앱 전체 영상 저장',()=>encode(1,true));
       button('사진만 영상 저장',()=>encode(1,false));
-      button('앱 전체 타임랩스 저장',()=>encode(4,true));
+      if(!disableAppReplay)button('앱 전체 타임랩스 저장',()=>encode(4,true));
       button('사진만 타임랩스 저장',()=>encode(4,false));
     }
     button('닫기',close);
