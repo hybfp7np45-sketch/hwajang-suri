@@ -1,6 +1,6 @@
-// 입술 라이트/다크 페이지는 iOS Safari 메모리 핫픽스(e2c4e4e)로 app-replay.js를 더 이상
-// 로드하지 않는다. app-replay.js에 정의되어 있던 아래 전역 함수는 그대로 내장하고,
-// 눈썹 페이지(20-7)처럼 app-replay.js가 먼저 로드된 경우에는 중복 정의하지 않는다.
+// 입술 라이트/다크 페이지는 app-replay.js를 경량 모드(liteAppReplay:true)로 다시 로드한다.
+// app-replay.js가 로드되지 않는 경우에도 동작하도록 아래 전역 함수를 내장하고,
+// app-replay.js가 먼저 로드된 경우에는 중복 정의하지 않는다.
 if (typeof window.trimReplayFrames !== 'function') {
   window.trimReplayFrames = function trimReplayFrames(frames, bytes, limit){
     if(bytes<=limit || frames.length<=2)return bytes;
@@ -54,7 +54,7 @@ function installEditReplay(photo, paint, options) {
   status.after(quality);
   let frames = [], bytes = 0, interval = 125, last = 0, awakeUntil = 0;
   const clock=createReplayClock();
-  const screenReplay=disableAppReplay?{begin(){},schedule(){},captureControl(){},touch(){},endTouch(){},finish(){return Promise.resolve([])}}:createAppReplay(dialog,clock);
+  const screenReplay=disableAppReplay?{begin(){},schedule(){},captureControl(){},touch(){},endTouch(){},finish(){return Promise.resolve([])}}:createAppReplay(dialog,clock,options);
   let frozen=null;
   let base, baseSource;
   let job, result, captureFailed = false;

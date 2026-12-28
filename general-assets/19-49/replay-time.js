@@ -1,7 +1,7 @@
 // One editing clock for photo frames, app frames and touches.
 function createReplayClock(now = () => performance.now()) {
   let elapsed = 0, anchor = now(), paused = false;
-  function read() { return elapsed + (paused ? 0 : Math.min(1200, Math.max(0, now() - anchor))); }
+  function read() { return elapsed + (paused ? 0 : Math.min(400, Math.max(0, now() - anchor))); }
   return {
     read,
     reset() { elapsed = 0; anchor = now(); paused = false; },
@@ -14,7 +14,7 @@ function createReplayClock(now = () => performance.now()) {
 // Sampling density, memory thinning and touch counts cannot change its length.
 function replaySequence(frames, end, speed) {
   const fps = 24;
-  const normalTicks = Math.max(4, 4 * Math.ceil((end + 1200) * fps / 4000));
+  const normalTicks = Math.max(4, 4 * Math.ceil((end + 250) * fps / 4000));
   const count = normalTicks / speed;
   const ordered = frames.slice().sort((a, b) => a.time - b.time);
   if (!ordered.length) throw Error('No editing frames');

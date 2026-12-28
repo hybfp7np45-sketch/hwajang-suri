@@ -220,11 +220,18 @@ function replayTileRenderer(){
   };
 }
 // Capture the touch and the controls it belongs to in the same image.
-function createAppReplay(dialog, clock) {
+// options.liteAppReplay (lips page, reel recordings): smaller captures, no capture
+// during a touch/drag, at least 700ms between captures, and hard caps of 60 frames
+// or 8MB so iOS Safari doesn't run out of memory. Default behaviour is unchanged.
+function createAppReplay(dialog, clock, options) {
   let session, pending, timer;
   const transitions=new Set();
+  const lite=options?.liteAppReplay===true;
+  const LITE_MAX_FRAMES=60, LITE_MAX_BYTES=8*1024*1024, LITE_DEBOUNCE=700;
+  let liteLastAt=-Infinity;
   function begin() {
     clearTimeout(timer);timer=0;
+    liteLastAt=-Infinity;
     session={tileState:{},shots:[],press:null,serial:0,pointer:null,bytes:0,start:clock.read()};
     snap();
   }
@@ -233,16 +240,52 @@ function createAppReplay(dialog, clock) {
     if (!width || !height) return;
     const time=clock.read();
     const serial=++state.serial;
-    const canvas=await html2canvas(document.body,{
-      x:scrollX+left,y:scrollY+top,width,height,windowWidth:innerWidth,windowHeight:innerHeight,
-      onclone:replayControls(press),
-      scale:Math.min(devicePixelRatio||1,2,1920/Math.max(width,height)),
-      backgroundColor:'#ffffff',logging:false,useCORS:true,imageTimeout:3000,
-      ignoreElements:el=>el===dialog || el.tagName==='IFRAME' || el.tagName==='VIDEO'
-    });
-    if(session!==state)return;
-    const tiles=replayTiles(canvas,state.tileState);
-    state.shots.push({time,serial,tiles,w:canvas.width,h:canvas.height});
+    try {
+      const canvas=await html2canvas(document.body,{
+        x:scrollX+left,y:scrollY+top,width,height,windowWidth:innerWidth,windowHeight:innerHeight,
+        // Lite drops the touch marker overlay and caps the capture at 960px on the long
+        // side with scale <= 1 (about a quarter of the pixels of the 2x capture).
+        onclone:replayControls(lite?null:press),
+        scale:lite?Math.min(1,960/Math.max(width,height)):Math.min(devicePixelRatio||1,2,1920/Math.max(width,height)),
+        backgroundColor:'#ffffff',logging:false,useCORS:true,imageTimeout:3000,
+        ignoreElements:el=>el===dialog || el.tagName==='IFRAME' || el.tagName==='VIDEO'
+      });
+      if(session!==state)return;
+      const tiles=replayTiles(canvas,state.tileState);
+      const shot={time,serial,tiles,w:canvas.width,h:canvas.height};
+      if(lite)await weighLiteShot(state,shot);
+      state.shots.push(shot);
+      if(lite)trimLiteShots(state);
+    } catch(err) {
+      // In lite mode a failed capture (out of memory etc.) is skipped quietly so the
+      // editor keeps working; frames captured so far are still saved.
+      if(!lite)throw err;
+    }
+  }
+  // Lite memory accounting: only tiles that changed since the previous frame add bytes.
+  async function weighLiteShot(state, shot) {
+    const prev=state.shots.at(-1);
+    let size=0;
+    await Promise.all(shot.tiles.map(async(tile,i)=>{
+      if(prev && prev.tiles && prev.tiles[i]===tile)return;
+      try{const blob=await tile.blob;size+=(blob && blob.size)||0}catch(_){}
+    }));
+    shot.data={length:size+1024};
+    state.bytes=(state.bytes||0)+(size+1024);
+  }
+  function trimLiteShots(state) {
+    // Keep at most 60 frames, then trim middle frames until the byte total fits 8MB.
+    while(state.shots.length>LITE_MAX_FRAMES){
+      let index=1,min=Infinity;
+      for(let i=1;i<state.shots.length-1;i++){
+        const cost=state.shots[i+1].time-state.shots[i-1].time+1;
+        if(cost<min){min=cost;index=i;}
+      }
+      state.bytes-=state.shots[index].data?.length||0;
+      state.shots.splice(index,1);
+    }
+    state.bytes=trimReplayFrames(state.shots,state.bytes,LITE_MAX_BYTES);
+    if(state.bytes<0)state.bytes=0;
   }
   async function snap(){
     if(!session)return;
@@ -254,6 +297,20 @@ function createAppReplay(dialog, clock) {
     // Skip while a finger is down: this capture clones and paints the whole page and
     // is what made dragging feel heavy. It resumes as soon as the gesture ends.
     if(!session || dialog.open || timer || window.__suriHeavyDrag)return;
+    if(lite){
+      // Lite: never capture while a touch/drag is active or another capture is running,
+      // and keep at least 700ms between captures.
+      if(session.pointer!==null || pending)return;
+      const wait=Math.max(16,LITE_DEBOUNCE-(clock.read()-liteLastAt));
+      timer=setTimeout(async()=>{
+        timer=0;
+        if(dialog.open || session.pointer!==null)return;
+        if(pending){pending.finally(()=>schedule());return}
+        liteLastAt=clock.read();
+        await snap();
+      },wait);
+      return;
+    }
     timer=setTimeout(async()=>{
       timer=0;
       if(dialog.open)return;
@@ -264,6 +321,7 @@ function createAppReplay(dialog, clock) {
   // Clone the live DOM before the target click can replace the open panel.
   function captureControl(){
     if(!session || dialog.open)return;
+    if(lite){schedule();return}
     const task=capture(session).catch(()=>{}).finally(()=>transitions.delete(task));
     transitions.add(task);
   }
@@ -296,7 +354,7 @@ function createAppReplay(dialog, clock) {
   }
   async function finish(){
     clearTimeout(timer);timer=0;
-    const last=capture(session);
+    const last=lite?capture(session).catch(()=>{}):capture(session);
     await Promise.all([...transitions,pending,last]);
     const shots=session?.shots||[];
     if(!shots.length)throw Error('app capture');
