@@ -2176,7 +2176,7 @@ function lipPaintDotStyle(){
  if(!dot)return;
  dot.style.width=dot.style.height=dia+'px';
  dot.style.background='radial-gradient(circle closest-side,'+stops.join(',')+')';
- dot.style.border=lipPaint.mode==='erase'?'1.5px solid #d779a8':'none';
+ dot.style.border='none';
 }
 function lipPaintSyncAreaUI(){
  const lip=$('lpAreaLip'),all=$('lpAreaAll');
