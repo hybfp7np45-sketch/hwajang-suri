@@ -1,3 +1,25 @@
+// 입술 라이트/다크 페이지는 iOS Safari 메모리 핫픽스(e2c4e4e)로 app-replay.js를 더 이상
+// 로드하지 않는다. app-replay.js에 정의되어 있던 아래 전역 함수는 그대로 내장하고,
+// 눈썹 페이지(20-7)처럼 app-replay.js가 먼저 로드된 경우에는 중복 정의하지 않는다.
+if (typeof window.trimReplayFrames !== 'function') {
+  window.trimReplayFrames = function trimReplayFrames(frames, bytes, limit){
+    if(bytes<=limit || frames.length<=2)return bytes;
+    frames.sort((a,b)=>a.time-b.time||(a.serial||0)-(b.serial||0));
+    while(bytes>limit*.95 && frames.length>2){
+      let index=1,min=Infinity;
+      for(let i=1;i<frames.length-1;i++){
+        const prev=frames[i-1],cur=frames[i],next=frames[i+1];
+        const transition=cur.pressed!==prev.pressed || cur.base!==prev.base;
+        const cost=(next.time-prev.time+1)*(transition?4:1);
+        if(cost<min){min=cost;index=i;}
+      }
+      bytes-=frames[index].data.length;
+      frames.splice(index,1);
+    }
+    return bytes;
+  };
+}
+
 function installEditReplay(photo, paint, options) {
   const disableAppReplay = !!(options && options.disableAppReplay) || window.ASSIFIT_DISABLE_APP_REPLAY === true;
   const save = document.getElementById('save');
@@ -177,7 +199,7 @@ function installEditReplay(photo, paint, options) {
       output.width=Math.max(2,2*Math.round(output.width*ratio/2));
       output.height=Math.max(2,2*Math.round(output.height*ratio/2));
       const bitrate=Math.max(2200000,Math.min(small?7000000:32000000,output.width*output.height*(small?4:6)));
-      const renderTiles=replayTileRenderer();
+      const renderTiles=typeof replayTileRenderer==='function'?replayTileRenderer():null;
       let lastData,lastImage;
       async function prepare(frame){
         if(wholeApp){
