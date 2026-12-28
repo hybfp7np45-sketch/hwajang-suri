@@ -1061,7 +1061,7 @@ function softenInnerLipMask(rgba,w,h,lipWidth,lipHeight){
 }
 /* ── 탭 길게 누르기 옵션 (베이스 테두리 · 포인트 양/그라데이션 · 톤업 영역/그라데이션) ── */
 const lipStepKey='suri.L1.lipStepOptions.v1',lipLayerKey='suri.L1.lipLayerOptions.v1';
-const LIP_STEP_BAND=[.28,.45,.65,1,1.5,2.2,3.2,4.6];
+const LIP_STEP_BAND=[.28,.55,1,1.8,3.0,4.6,6.8,9.5];
 const LIP_TONE_BAND=[.3,.6,1,2,3.4];
 const LIP_BASE_EDGE_MIGRATE=[0,2,3,5,6];
 /* 포인트 2축: 안쪽 포인트 양(경계 기준선 50% 농도 위치) · 그라데이션(경계선 안팎 대칭 번짐 전체 폭) */
@@ -1257,7 +1257,11 @@ function paintLips(){
  for(const key of lipLayerOptions.order){const layer=lipColorLayerByKey(key);if(layer&&lipLayerVisible(key))active.push({key,layer,kind:layer.kind,rgb:hexRGB(layer.hex)})}
  if(!active.length&&!lipPaintLive){if(!(window.lipPaintAPI&&window.lipPaintAPI.on()))lipStatus(lipState.layers.some(l=>!lipLayerVisible(lipColorKey(l)))?'레이어가 숨김 상태예요 · 레이어 창에서 표시를 켜 주세요.':'입술 영역 준비 완료 · 위에서 컬러를 선택해 주세요.');return}
  const ps=LIP_OUTER.map(i=>points[i]),lipWidth=(Math.max(...ps.map(p=>p.x))-Math.min(...ps.map(p=>p.x)))*w,lipHeight=(Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y)))*h;
- const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2);
+ const outerMarker=outerMarkerRadius(points,w);
+ // 가장 넓은 베이스 테두리(LIP_STEP_BAND 최대값)의 블러 꼬리(3σ)+페더 밴드+외곽선이 캔버스 여백에 잘리지 않게 확보
+ const edgeMax=LIP_STEP_BAND[LIP_STEP_BAND.length-1];
+ const edgeReach=Math.ceil(3*Math.max(.45,outerMarker*(.12+.34*Math.max(0,edgeMax-.28)))+Math.max(1,outerMarker*(0.20+0.10*edgeMax))+outerMarker+2);
+ const pad=Math.max(8,Math.ceil(lipWidth*.08),Math.ceil(lipHeight*.08)+2,edgeReach);
  // ‘입술 안만’이면 입술 경계까지만 자르고, 합성 범위는 ‘전체 영역’에서 칠한 획까지 넓혀 모드를 바꿔도 이미 칠한 획이 그대로 보이게 한다.
  const paintClip=(typeof lipPaintAreaIsAll==='function')?!lipPaintAreaIsAll():true;
  let rx0=Math.floor(Math.min(...ps.map(p=>p.x))*w)-pad,ry0=Math.floor(Math.min(...ps.map(p=>p.y))*h)-pad,rx1=Math.ceil(Math.max(...ps.map(p=>p.x))*w)+pad,ry1=Math.ceil(Math.max(...ps.map(p=>p.y))*h)+pad;
@@ -1274,8 +1278,8 @@ function paintLips(){
  // 0.5*outerMarker (capped by Math.min(1,factor)), while an inward feather band
  // and a symmetric Gaussian blur (softenLipAlphaAgain) widen with the step:
  // 1 is a crisp lip line and 8 is a watercolour-soft edge that dissolves inside/out
- // of the lip line. 1.0 is the approved default edge.
- const outerMarker=outerMarkerRadius(points,w);
+ // of the lip line. Steps 1..8 spread the band/sigma from crisp (.28) to the
+ // old 8th-step look at 4.6, then two wider watercolour steps (6.8, 9.5).
  const bandMasks={};
  const outerAlphaFor=factor=>{
   const key=factor.toFixed(3);
@@ -1305,10 +1309,10 @@ function paintLips(){
  }
  let middle=0,total=0;for(;middle<255;middle++){total+=histogram[middle];if(total>=Math.max(1,count/2))break;}
  const sourceMid=count?middle/255:.5;
- // Full slider travel corresponds to 70% of the original pigment mix.
+ // Full slider travel corresponds to 50% of the original pigment mix.
  const layers=active.map(o=>({...o,shade:suriLipColor.createPigmentShader(o.rgb,sourceMid),
   tint:[o.rgb[0]/255,o.rgb[1]/255,o.rgb[2]/255],
-  layerStrength:0.70*Math.max(0,Math.min(1,(o.layer.strength??lipStrengths[o.kind]??lipState.strength)/100))}));
+  layerStrength:0.50*Math.max(0,Math.min(1,(o.layer.strength??lipStrengths[o.kind]??lipState.strength)/100))}));
  // 레이어마다 그때 고른 옵션(stepOptions)으로 테두리·포인트 마스크를 따로 만든다.
  const accentCache=new Map();
  const accentFor=(amount,grad)=>{const a=Math.max(0,Math.min(POINT_AMOUNT_UP.length-1,Number(amount)||0)),g=Math.max(0,Math.min(POINT_GRAD_FEATHER.length-1,Number(grad)||0)),key=a+'-'+g;if(!accentCache.has(key))accentCache.set(key,makeInnerLipAccent(points,w,h,x0,y0,rw,rh,a,g));return accentCache.get(key)};
@@ -1388,7 +1392,7 @@ function paintLips(){
        //    선택 컬러의 맑은 기(soft-tint)를 더한다. 소프트 보정은 원본 밝기에 비례(lumaGate)해 그림자를 들뜨지 않는다.
        const underR=baseR*(1-accA)+accR,underG=baseG*(1-accA)+accG,underB=baseB*(1-accA)+accB;
        const lumaGate=Math.max(0,Math.min(1.25,baseLuma/Math.max(.05,sourceMid)));
-       const soft=(kind==='톤업'?0.30:0.28)*e*lumaGate;
+       const soft=(kind==='톤업'?0.40:0.38)*e*lumaGate;
        const outR=Math.min(255,underR*(1-e*(1-tint[0]))+tint[0]*soft*255);
        const outG=Math.min(255,underG*(1-e*(1-tint[1]))+tint[1]*soft*255);
        const outB=Math.min(255,underB*(1-e*(1-tint[2]))+tint[2]*soft*255);
@@ -1412,7 +1416,7 @@ function paintLips(){
      const tint=[pd[i]/255,pd[i+1]/255,pd[i+2]/255];
      const underR=baseR*(1-accA)+accR,underG=baseG*(1-accA)+accG,underB=baseB*(1-accA)+accB;
      const lumaGate=Math.max(0,Math.min(1.25,baseLuma/Math.max(.05,sourceMid)));
-     const soft=0.26*e*lumaGate;
+     const soft=0.34*e*lumaGate;
      const outR=Math.min(255,underR*(1-e*(1-tint[0]))+tint[0]*soft*255);
      const outG=Math.min(255,underG*(1-e*(1-tint[1]))+tint[1]*soft*255);
      const outB=Math.min(255,underB*(1-e*(1-tint[2]))+tint[2]*soft*255);
