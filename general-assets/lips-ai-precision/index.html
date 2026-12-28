@@ -1068,6 +1068,8 @@ const LIP_BASE_EDGE_MIGRATE=[0,2,3,5,6];
 const POINT_AMOUNT_UP=[0.28,0.39,0.49,0.60,0.70];
 const POINT_AMOUNT_DN=[0.36,0.47,0.57,0.68,0.78];
 const POINT_GRAD_FEATHER=[0.10,0.22,0.36,0.52,0.70];
+/* 포인트 가로폭(입꼬리) 비율: 1단계 74% ~ 5단계 88% (수리 님 확정 IMG_8005) */
+const POINT_WIDTH_SCALE=[0.74,0.775,0.81,0.845,0.88];
 const LIP_TONE_CUT_FADE=[[.35,.35,.65,3],[.5,.28,.78,2],[.65,.18,.9,1.35],[.82,.1,.97,.9],[1,.03,1,.55]];
 const LIP_KIND_LIST=['톤업','베이스','포인트'];
 let lipSteps={baseEdge:3,pointAmount:2,pointGrad:2,toneArea:'all',toneGrad:2};
@@ -1163,25 +1165,54 @@ function lipAccentDepthMap(points,w,h,x0,y0,rw,rh){
  return {outer,inner,left,right};
 }
 function makeInnerLipAccent(points,w,h,x0,y0,rw,rh,amountIdx=lipSteps.pointAmount,gradIdx=lipSteps.pointGrad){
- const {outer,inner,left,right}=lipAccentDepthMap(points,w,h,x0,y0,rw,rh);
+ // 수리 님 확정(2026-12-28): 입술 외곽 라인(LIP_OUTER: 윗입술 산·아랫입술 곡선·입꼬리)을
+ // 안쪽 선(seam) 쪽으로 y축 축소(POINT_AMOUNT_UP/DN)하고, 동시에 입술 중앙 cx 쪽으로 입꼬리(x)도
+ // POINT_WIDTH_SCALE[ai] 비율만큼 축소한 폴리곤을 부드러운 그라데이션으로 채운다. 경계 기준선(축소된 외곽선)을 50% 농도로 두고
+ // 그라데이션 폭(±halfF)만큼 경계선 안팎으로 대칭으로 번진다.
+ const {outer,inner}=lipAccentDepthMap(points,w,h,x0,y0,rw,rh);
  const mask=new Float32Array(rw*rh);
- const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
  const ai=Math.max(0,Math.min(POINT_AMOUNT_UP.length-1,Number(amountIdx)||0));
  const gi=Math.max(0,Math.min(POINT_GRAD_FEATHER.length-1,Number(gradIdx)||0));
  const halfF=POINT_GRAD_FEATHER[gi]*0.5;
+ const tUp=POINT_AMOUNT_UP[ai],tDn=POINT_AMOUNT_DN[ai];
+ const sx=POINT_WIDTH_SCALE[Math.max(0,Math.min(POINT_WIDTH_SCALE.length-1,ai))];
+ const oxs=LIP_OUTER.map(i=>points[i].x*w);
+ const oMin=Math.min(...oxs),oMax=Math.max(...oxs),cx=(oMin+oMax)/2;
+ let iL=-1,iR=-1;
+ for(let x=0;x<rw;x++)if(Number.isFinite(inner.top[x])&&Number.isFinite(inner.bottom[x])){if(iL<0)iL=x;iR=x}
+ if(iL<0)return mask;
+ // 입술 안쪽 선(seam). 입꼬리 바깥 열은 안쪽 선 끝값을 연장하고, 중앙 값으로 둔다.
+ const seamT=new Float32Array(rw),seamB=new Float32Array(rw);
+ let lastT=inner.top[iL],lastB=inner.bottom[iL];
  for(let x=0;x<rw;x++){
-  if(!Number.isFinite(inner.top[x])||!Number.isFinite(outer.top[x]))continue;
-  const side=smooth(Math.min(x0+x+.5-left,right-x0-x-.5)/Math.max(1,(right-left)*.15));
-  for(let y=0;y<rh;y++){
-   const py=y0+y+.5,above=py<(inner.top[x]+inner.bottom[x])/2,seam=above?inner.top[x]:inner.bottom[x],edge=above?outer.top[x]:outer.bottom[x];
-   const depth=Math.max(0,(above?seam-py:py-seam)/Math.max(1,Math.abs(edge-seam)));
-   // 경계 기준선(ext)을 50% 농도로 두고, 그라데이션 폭(±halfF)만큼 경계선 안팎으로 대칭으로 번진다.
-   const ext=above?POINT_AMOUNT_UP[ai]:POINT_AMOUNT_DN[ai];
-   const start=Math.max(0,ext-halfF),end=ext+halfF;
-   const pointFade=depth<=start?1:(depth>=end?0:1-smooth((depth-start)/Math.max(1e-4,end-start)));
-   mask[y*rw+x]=side*pointFade;
-  }
+  const ix=Math.max(iL,Math.min(iR,x)),ok=Number.isFinite(inner.top[ix])&&Number.isFinite(inner.bottom[ix]);
+  if(ok){lastT=inner.top[ix];lastB=inner.bottom[ix]}
+  if(ok&&x>=iL&&x<=iR){seamT[x]=lastT;seamB[x]=lastB}
+  else{const mid=(lastT+lastB)/2;seamT[x]=mid;seamB[x]=mid}
  }
+ const cols=[];let thickSum=0;
+ const from=Math.max(0,Math.floor(oMin-x0)-1),to=Math.min(rw-1,Math.ceil(oMax-x0)+1);
+ for(let x=from;x<=to;x++){
+  const ot=outer.top[x],ob=outer.bottom[x];
+  if(!Number.isFinite(ot)||!Number.isFinite(ob))continue;
+  const topY=seamT[x]+(ot-seamT[x])*tUp,botY=seamB[x]+(ob-seamB[x])*tDn;
+  if(!(botY>topY))continue;
+  cols.push({x:cx+(x0+x+.5-cx)*sx,topY,botY});
+  thickSum+=(seamT[x]-ot)*tUp+(ob-seamB[x])*tDn;
+ }
+ if(cols.length<2)return mask;
+ const canvas=document.createElement('canvas');canvas.width=rw;canvas.height=rh;
+ const g=canvas.getContext('2d');
+ g.fillStyle='#fff';g.beginPath();
+ g.moveTo(cols[0].x-x0,cols[0].topY-y0);
+ for(let i=1;i<cols.length;i++)g.lineTo(cols[i].x-x0,cols[i].topY-y0);
+ for(let i=cols.length-1;i>=0;i--)g.lineTo(cols[i].x-x0,cols[i].botY-y0);
+ g.closePath();g.fill();
+ const img=g.getImageData(0,0,rw,rh);
+ // 그라데이션 폭: 축소된 입술 두께의 halfF 만큼 경계선 안팎 대칭(±2σ)으로 번지게 한다.
+ const sigma=halfF*Math.max(1,(thickSum/Math.max(1,cols.length))/2);
+ const alpha=sigma>0.35?softenLipAlphaAgain(img.data,rw,rh,sigma):img.data;
+ for(let i=0;i<rw*rh;i++)mask[i]=alpha[i*4+3]/255;
  return mask;
 }
 /* 톤업 '포인트 뺀 바깥만'이 쓰는 컷 마스크 — 기존 모양(LIP_TONE_CUT_FADE)을 그대로 유지한다. */
