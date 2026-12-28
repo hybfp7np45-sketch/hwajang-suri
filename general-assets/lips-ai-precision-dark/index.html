@@ -1431,22 +1431,26 @@ function paintLips(){
  // (the middle of the visible handles) and a smooth 100%->0% falloff that ends
  // exactly at the outside edge of the handles. The old 60% floor left a hard step
  // (a visible line) where the mask stopped.
- // Long-press base/tone steps scale both the outer stroke (how far the pigment
- // reaches past the lip line) and the feather band, so 1 is a crisp line and 5
- // is the widest, softest spread. 1.0 is the approved default edge.
+ // Long-press base/tone steps: the outer stroke no longer grows with the step
+ // (that bloated the mask onto the philtrum/skin). The outer reach stays fixed at
+ // 0.5*outerMarker (capped by Math.min(1,factor)), while an inward feather band
+ // and a symmetric Gaussian blur (softenLipAlphaAgain) widen with the step:
+ // 1 is a crisp lip line and 8 is a watercolour-soft edge that dissolves inside/out
+ // of the lip line. 1.0 is the approved default edge.
  const outerMarker=outerMarkerRadius(points,w);
- const baseEdgeBand=Math.max(2,outerMarker*1.75);
  const bandMasks={};
  const outerAlphaFor=factor=>{
   const key=factor.toFixed(3);
   if(bandMasks[key])return bandMasks[key];
-  const band=Math.max(1,baseEdgeBand*factor);
+  const expand=Math.min(1,factor);
+  const band=Math.max(1,outerMarker*(0.20+0.10*factor));
+  const sigma=Math.max(.45,outerMarker*(.12+.34*Math.max(0,factor-.28)));
   const canvas=makeMask(),mx=canvas.getContext('2d');
   mx.beginPath();lipPolygon(mx,LIP_OUTER,points,w,h,x0,y0);mx.fillStyle='#fff';mx.fill();
-  mx.strokeStyle='#fff';mx.lineWidth=2*outerMarker*Math.max(.35,factor);mx.lineJoin='round';mx.stroke();
+  mx.strokeStyle='#fff';mx.lineWidth=outerMarker*Math.max(.28,expand);mx.lineJoin='round';mx.stroke();
   const mask=featherLipMask(mx.getImageData(0,0,rw,rh).data,rw,rh,band,0);
-  softenLipAlphaInPlace(mask,rw,rh,Math.min(1.6,Math.max(.4,band*.28)));
-  return bandMasks[key]=mask;
+  const soft=softenLipAlphaAgain(mask,rw,rh,sigma);
+  return bandMasks[key]=soft;
  };
  const softOuter=outerAlphaFor(1);
  const inner=makeMask(),ic=inner.getContext('2d');ic.fillStyle='#fff';ic.fillRect(0,0,rw,rh);ic.globalCompositeOperation='destination-out';ic.beginPath();lipPolygon(ic,LIP_INNER,points,w,h,x0,y0);ic.fill();
@@ -1536,18 +1540,50 @@ function paintLips(){
        accA=newA;
       }
      }else{
-      const e=Math.min(1,alpha*amount),inv=1-e,target=shade(lightness[i/4]);
-      accR=target[0]*e+accR*inv;accG=target[1]*e+accG*inv;accB=target[2]*e+accB*inv;accA=e+accA*inv;
+      // ── 베이스·톤업: 포인트와 같은 메이투 계열 합성 — 원본 입술의 볼륨 음영·주름 결·유리알 물광을 살린다 ──
+      // ① 밝은 유리알 하이라이트 보존: 원본 밝기(luma>0.72)가 높을수록 알파를 줄여 원래 광택이 위로 비치게.
+      const hl=Math.max(0,Math.min(1,(baseLuma-0.72)/0.20));
+      const e=Math.min(1,alpha*amount*(1-0.85*hl));
+      if(e>0){
+       const tint=item.color.tint;
+       // ② Multiply 계열 음영·결 보존: 입꼬리·다문 틈새 같은 어두운 그림자는 Multiply로 깊어지고, 밝은 입술 면에만
+       //    선택 컬러의 맑은 기(soft-tint)를 더한다. 소프트 보정은 원본 밝기에 비례(lumaGate)해 그림자를 들뜨지 않는다.
+       const underR=baseR*(1-accA)+accR,underG=baseG*(1-accA)+accG,underB=baseB*(1-accA)+accB;
+       const lumaGate=Math.max(0,Math.min(1.25,baseLuma/Math.max(.05,sourceMid)));
+       const soft=(kind==='톤업'?0.30:0.28)*e*lumaGate;
+       const outR=Math.min(255,underR*(1-e*(1-tint[0]))+tint[0]*soft*255);
+       const outG=Math.min(255,underG*(1-e*(1-tint[1]))+tint[1]*soft*255);
+       const outB=Math.min(255,underB*(1-e*(1-tint[2]))+tint[2]*soft*255);
+       const newA=e+accA*(1-e),keep=1-newA,cap=255*newA;
+       accR=Math.max(0,Math.min(cap,outR-baseR*keep));
+       accG=Math.max(0,Math.min(cap,outG-baseG*keep));
+       accB=Math.max(0,Math.min(cap,outB-baseB*keep));
+       accA=newA;
+      }
      }
     }
    }else{
     const pd=item.pd,pa=pd[i+3]/255;if(pa<=0)continue;
     // ‘입술 안만’은 현재 입술 경계(입술 영역 조정 포함)로 자르고, ‘전체 영역’은 그대로 칠한다.
     const a=item.clipped?pa*(paintEdge[i+3]/255)*innerAlpha:pa;if(a<=0)continue;
-    const e=Math.min(1,a*a),inv=1-e;
-    // 입술 결(음영)을 살려 칠한 색이 스티커처럼 보이지 않게 한다.
-    const tex=Math.max(.82,Math.min(1.18,1+(lightness[i/4]/Math.max(.05,sourceMid)-1)*.5));
-    accR=Math.min(255,pd[i]*tex)*e+accR*inv;accG=Math.min(255,pd[i+1]*tex)*e+accG*inv;accB=Math.min(255,pd[i+2]*tex)*e+accB*inv;accA=e+accA*inv;
+    // 직접 페인팅도 베이스·톤업과 같은 음영·결·물광 보존 합성: 알파는 기존 그대로 a²,
+    // 하이라이트는 보존하고 어두운 그림자는 Multiply로 깊게 둔다(누적 공식은 레이어 쪽에서 그대로 처리).
+    const hl=Math.max(0,Math.min(1,(baseLuma-0.72)/0.20));
+    const e=Math.min(1,a*a)*(1-0.85*hl);
+    if(e>0){
+     const tint=[pd[i]/255,pd[i+1]/255,pd[i+2]/255];
+     const underR=baseR*(1-accA)+accR,underG=baseG*(1-accA)+accG,underB=baseB*(1-accA)+accB;
+     const lumaGate=Math.max(0,Math.min(1.25,baseLuma/Math.max(.05,sourceMid)));
+     const soft=0.26*e*lumaGate;
+     const outR=Math.min(255,underR*(1-e*(1-tint[0]))+tint[0]*soft*255);
+     const outG=Math.min(255,underG*(1-e*(1-tint[1]))+tint[1]*soft*255);
+     const outB=Math.min(255,underB*(1-e*(1-tint[2]))+tint[2]*soft*255);
+     const newA=e+accA*(1-e),keep=1-newA,cap=255*newA;
+     accR=Math.max(0,Math.min(cap,outR-baseR*keep));
+     accG=Math.max(0,Math.min(cap,outG-baseG*keep));
+     accB=Math.max(0,Math.min(cap,outB-baseB*keep));
+     accA=newA;
+    }
    }
   }
   if(accA<=0){data[i+3]=0;continue}
