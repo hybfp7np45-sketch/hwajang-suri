@@ -1239,13 +1239,16 @@ exports.updateAssifitInquiryStatus = onCall({ region: 'asia-northeast3' }, async
   return { ok: true, id, status };
 });
 /* ------------------------------------------------------------------
- * 어시핏 베이직 · 포트원 V2 결제 + 초대코드 + 정산
+ * 어시핏 베이직 · Paddle Billing 결제 + 웹훅 + 초대코드 + 정산
  *  - 기존 규칙(requireBasicAccount, requirePurchaseAdmin, 리전 asia-northeast3)을 그대로 쓴다.
- *  - 포트원 V2 API Secret 은 Firebase Secret(PORTONE_V2_API_SECRET)에만 두고 저장소에 남기지 않는다.
+ *  - 결제창은 승인 도메인(assifit.com)의 브리지 페이지 `/pay` 에서 열고, 앱은 그 주소로 이동한다.
+ *  - 서버 시크릿은 Firebase Secret Manager에만 둔다.
+ *      PADDLE_WEBHOOK_SECRET : Paddle Notifications 서명 검증(필수)
+ *      PADDLE_API_KEY        : 서버에서 거래·구독 조회 검증(권장. 비어 있으면 웹훅만으로 활성화)
+ *  - 예전 PortOne V2 결제 코드는 제거했다. gateway 없이 남아 있는 옛 pending 주문은 legacy 로 응답한다.
  * ------------------------------------------------------------------ */
-const PORTONE_V2_API_SECRET = defineSecret('PORTONE_V2_API_SECRET');
-const PORTONE_STORE_ID = 'store-74b98e43-a785-49e4-b70d-6942c0a3645f';
-const PORTONE_CHANNEL_KEY = 'channel-key-c960f7f0-d91f-4ef5-860c-8dba89e1f9a3';
+const PADDLE_WEBHOOK_SECRET = defineSecret('PADDLE_WEBHOOK_SECRET');
+const PADDLE_API_KEY = defineSecret('PADDLE_API_KEY');
 
 const ASSIFIT_PRICE_LIST = 250000;        // 정가
 const ASSIFIT_PRICE_OPEN = 110000;        // 오픈 1개월 한정 특가(정가 대비 56% 할인, 기본 판매가)
@@ -1259,6 +1262,167 @@ const REFERRAL_CODES = 'assifitReferralCodes';
 const REFERRALS = 'assifitReferrals';
 const ORDERS = 'assifitOrders';
 const PAYOUT_ACCOUNTS = 'assifitPayoutAccounts';
+
+/* ---------- Paddle Billing 공용 상수 · 헬퍼 ---------- */
+const PADDLE_API_BASE = 'https://api.paddle.com';
+const PADDLE_CHECKOUT_PAGE = 'https://assifit.com/pay'; // /pay.html 은 /pay 로 307 리다이렉트되므로 query 가 유지되는 /pay 를 직접 쓴다
+const PADDLE_SIGNATURE_TOLERANCE_SEC = 300; // ts 허용 오차(초). event_id 중복 제거와 함께 리플레이를 막는다.
+const PADDLE_PRICES = {
+  basicOpen: 'pri_01magwff22qb9zvktr0bf6zchz',       // 오픈 특가 110,000원
+  basicReferral: 'pri_01magwgn7rc19rprz8envxadmq',   // 초대코드 10% 99,000원
+  basicList: 'pri_01magwhsqdng296dggn9b1z4sq',       // 정가 250,000원 (현재 판매 미사용)
+  standardMonthly: 'pri_01magwpazjkb97gg381gf1249t', // 스탠다드 월 구독 4,900원
+};
+const PADDLE_PRICE_AMOUNTS = {
+  [PADDLE_PRICES.basicOpen]: 110000,
+  [PADDLE_PRICES.basicReferral]: 99000,
+  [PADDLE_PRICES.basicList]: 250000,
+  [PADDLE_PRICES.standardMonthly]: 4900,
+};
+const PADDLE_EVENTS = 'assifitPaddleEvents';
+const PADDLE_REVIEWS = 'assifitPaddleReviews';
+const PADDLE_SUBSCRIPTIONS = 'assifitPaddleSubscriptions';
+
+function paddleSecretValue(secret) {
+  try { return String(secret.value() || '').trim(); } catch (error) { return ''; }
+}
+
+function normalizePaddleReturnTo(value) {
+  const v = String(value || '').trim().toLowerCase();
+  return v === 'd1' || v === 'dark' || v === 'dark-1' ? 'd1' : 'b1';
+}
+
+function buildPaddleCheckoutUrl({ orderId, priceId, email, name, returnTo }) {
+  const qs = new URLSearchParams();
+  qs.set('o', orderId);
+  qs.set('p', priceId);
+  if (email) qs.set('e', email);
+  if (name) qs.set('n', name);
+  qs.set('r', normalizePaddleReturnTo(returnTo));
+  return `${PADDLE_CHECKOUT_PAGE}?${qs.toString()}`;
+}
+
+/* Paddle-Signature: ts=<unix>;h1=<hex>  (h1 이 여러 개일 수 있다) */
+function parsePaddleSignature(header) {
+  let ts = '';
+  const signatures = [];
+  String(header || '').split(';').forEach(part => {
+    const idx = part.indexOf('=');
+    if (idx < 1) return;
+    const key = part.slice(0, idx).trim().toLowerCase();
+    const raw = part.slice(idx + 1).trim();
+    if (!raw) return;
+    if (key === 'ts') ts = raw;
+    else if (key === 'h1') raw.split(',').forEach(v => { const x = v.trim(); if (x) signatures.push(x); });
+  });
+  return { ts, signatures };
+}
+
+// Paddle 공식 방식: HMAC-SHA256(secret, `${ts}:${rawBody}`) 을 hex 로 만들고 h1 과 timingSafeEqual 로 비교한다.
+function verifyPaddleSignature(rawBody, signatureHeader, secret, nowMs = Date.now()) {
+  const key = String(secret || '').trim();
+  if (!key) return false;
+  const { ts, signatures } = parsePaddleSignature(signatureHeader);
+  if (!ts || !signatures.length) return false;
+  if (!/^\d{10,13}$/.test(ts)) return false;
+  const tsNumber = Number(ts);
+  const tsMs = ts.length >= 13 ? tsNumber : tsNumber * 1000;
+  if (!Number.isFinite(tsMs)) return false;
+  if (Math.abs(nowMs - tsMs) > PADDLE_SIGNATURE_TOLERANCE_SEC * 1000) return false;
+  const body = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody == null ? '' : rawBody);
+  const expected = crypto.createHmac('sha256', key).update(`${ts}:${body}`, 'utf8').digest('hex');
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  let matched = false;
+  signatures.forEach(candidate => {
+    const candidateBuf = Buffer.from(String(candidate).toLowerCase(), 'utf8');
+    if (candidateBuf.length === expectedBuf.length && crypto.timingSafeEqual(candidateBuf, expectedBuf)) matched = true;
+  });
+  return matched;
+}
+
+async function paddleApi(path, options = {}) {
+  const apiKey = paddleSecretValue(PADDLE_API_KEY);
+  if (!apiKey) {
+    const error = new Error('Paddle API 키가 설정되지 않았습니다.');
+    error.code = 'PADDLE_API_KEY_MISSING';
+    throw error;
+  }
+  let response;
+  try {
+    response = await fetch(`${PADDLE_API_BASE}${path}`, {
+      method: options.method || 'GET',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    const wrapped = new Error('Paddle API에 연결하지 못했습니다.');
+    wrapped.code = 'PADDLE_NETWORK_ERROR';
+    throw wrapped;
+  }
+  let payload = null;
+  try { payload = await response.json(); } catch (error) { payload = null; }
+  if (!response.ok) {
+    const detail = payload && payload.error ? `${payload.error.code || ''} ${payload.error.detail || ''}`.trim() : '';
+    const wrapped = new Error(`Paddle API 오류 (HTTP ${response.status}) ${detail}`.trim());
+    wrapped.code = `PADDLE_HTTP_${response.status}`;
+    wrapped.status = response.status;
+    throw wrapped;
+  }
+  return payload && payload.data !== undefined ? payload.data : payload;
+}
+
+function paddleTransactionAmounts(txn) {
+  const amounts = [];
+  const push = value => { const n = Number(value); if (Number.isFinite(n)) amounts.push(n); };
+  const totals = txn && txn.details && txn.details.totals;
+  if (totals) { push(totals.total); push(totals.subtotal); }
+  const items = Array.isArray(txn && txn.items) ? txn.items : [];
+  items.forEach(item => {
+    const t = item && item.totals;
+    if (t) { push(t.total); push(t.subtotal); }
+  });
+  return [...new Set(amounts)];
+}
+
+// 주문과 Paddle 거래를 대조한다. 가격ID·수량·통화를 1차 기준으로 보고,
+// 금액은 세금 모드에 따라 totals.total / totals.subtotal 이 달라지므로 둘 중 하나가 주문 금액과 같으면 통과시킨다.
+function paddleTransactionMatchesOrder(txn, order) {
+  if (!txn || !order) return { ok: false, reason: 'missing' };
+  if (String(txn.status || '').toLowerCase() !== 'completed') return { ok: false, reason: `status:${txn.status || ''}` };
+  const priceId = String(order.paddlePriceId || '');
+  if (!priceId || !PADDLE_PRICE_AMOUNTS[priceId]) return { ok: false, reason: 'order_price_unknown' };
+  if (PADDLE_PRICE_AMOUNTS[priceId] !== Number(order.amount)) return { ok: false, reason: 'order_amount_price_mismatch' };
+  if (String(txn.currency_code || '').toUpperCase() !== 'KRW') return { ok: false, reason: `currency:${txn.currency_code || ''}` };
+  const items = Array.isArray(txn.items) ? txn.items : [];
+  if (items.length !== 1) return { ok: false, reason: `items:${items.length}` };
+  const item = items[0] || {};
+  const txnPriceId = String((item.price && item.price.id) || item.price_id || '');
+  if (txnPriceId !== priceId) return { ok: false, reason: `price_mismatch:${txnPriceId}` };
+  if (Number(item.quantity == null ? 1 : item.quantity) !== 1) return { ok: false, reason: `quantity:${item.quantity}` };
+  const amounts = paddleTransactionAmounts(txn);
+  if (!amounts.includes(Number(order.amount))) return { ok: false, reason: `amount_mismatch:${amounts.join('/') || 'none'}!=${order.amount}` };
+  const custom = txn.custom_data && typeof txn.custom_data === 'object' ? txn.custom_data : {};
+  if (custom.order_id && String(custom.order_id) !== String(order.paymentId || '')) return { ok: false, reason: 'custom_order_mismatch' };
+  return { ok: true };
+}
+
+function paddleDateValue(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+function paddleTimestamp(value) {
+  const date = paddleDateValue(value);
+  return date ? admin.firestore.Timestamp.fromDate(date) : null;
+}
+function paddleSubscriptionPeriodEnd(subscription, txn) {
+  const subEnd = paddleDateValue(subscription && subscription.current_billing_period && subscription.current_billing_period.ends_at);
+  if (subEnd) return subEnd;
+  const txnEnd = paddleDateValue(txn && txn.billing_period && txn.billing_period.ends_at);
+  if (txnEnd) return txnEnd;
+  return null;
+}
 
 // 헷갈리는 O, 0, I, 1 을 뺀 32자
 const REFERRAL_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1451,7 +1615,383 @@ exports.validateAssifitReferralCode = onCall({ region: 'asia-northeast3' }, asyn
   };
 });
 
-exports.prepareAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+/* ------------------------------------------------------------------
+ * Paddle 주문 처리 공용 루틴 (웹훅 · 클라이언트 확인 양쪽에서 같은 함수를 쓴다)
+ * ------------------------------------------------------------------ */
+
+// 베이직(일회성) 주문 활성화: entitlement · 주문 paid · 초대 5%(VIP 15%) 적립 · 구매자 초대코드 발급.
+// 기존 PortOne completeAssifitPayment 의 트랜잭션 블록을 그대로 옮겨 왔다. 주문 status 가 이미 paid 면 다시 지급하지 않는다(멱등).
+async function fulfillAssifitPaddleBasicOrder(orderId, txn) {
+  const orderRef = referralDb().collection(ORDERS).doc(orderId);
+  const outcome = await referralDb().runTransaction(async tx => {
+    const orderSnap = await tx.get(orderRef);
+    if (!orderSnap.exists) throw new Error('order_missing');
+    const order = orderSnap.data() || {};
+    if (order.status === 'paid') return { alreadyPaid: true, referralCreated: false, order };
+    const uid = String(order.uid || '');
+    if (!uid) throw new Error('order_uid_missing');
+    const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+    const entSnap = await tx.get(entRef);
+    const current = entSnap.exists ? (entSnap.data() || {}) : {};
+    const email = String(order.email || '').toLowerCase();
+    const buyerName = String(order.name || '').trim();
+    const firstUsedAt = current.firstUsedAt || null;
+    const amounts = paddleTransactionAmounts(txn);
+
+    tx.set(entRef, {
+      active: true,
+      uid,
+      source: 'payment',
+      paymentId: orderId,
+      tier: current.tier && TIERS.includes(String(current.tier).toLowerCase()) ? current.tier : 'basic',
+      lifetime: current.lifetime === true || !current.tier,
+      startedAt: current.startedAt || admin.firestore.Timestamp.fromDate(new Date()),
+      name: current.name || buyerName || null,
+      email: current.email || email || null,
+      grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      paidAmount: Number(order.amount),
+      gateway: 'paddle',
+      paddleTransactionId: (txn && txn.id) || null,
+      paddleCustomerId: (txn && txn.customer_id) || null,
+      paddlePriceId: order.paddlePriceId || null,
+    }, { merge: true });
+
+    tx.set(orderRef, {
+      status: 'paid',
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      pgStatus: String((txn && txn.status) || 'completed'),
+      pgTxId: (txn && txn.id) || null,
+      pgPayMethod: 'paddle',
+      gateway: 'paddle',
+      paddleTransactionId: (txn && txn.id) || null,
+      paddleCustomerId: (txn && txn.customer_id) || null,
+      paidCurrency: String((txn && txn.currency_code) || 'KRW'),
+      paidTotal: amounts.length ? amounts[0] : Number(order.amount),
+    }, { merge: true });
+
+    let referralCreated = false;
+    if (order.referralCode && order.referrerUid) {
+      const referralRef = referralDb().collection(REFERRALS).doc(`r_${uid}`);
+      const referralSnap = await tx.get(referralRef);
+      if (!referralSnap.exists) {
+        tx.set(referralRef, {
+          referrerUid: order.referrerUid,
+          referrerCode: order.referralCode,
+          referrerTier: normalizeReferralTier(order.referrerTier),
+          buyerUid: uid,
+          buyerName: buyerName || '',
+          buyerEmail: email || '',
+          paidAmount: Number(order.amount),
+          rewardAmount: referralRewardAmount(order.referrerTier, order.amount),
+          status: firstUsedAt ? 'confirmed' : 'pending',
+          settleAvailableAt: admin.firestore.Timestamp.fromMillis(Date.now() + ASSIFIT_SETTLE_DELAY_MS),
+          paymentId: orderId,
+          gateway: 'paddle',
+          paddleTransactionId: (txn && txn.id) || null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          confirmedAt: firstUsedAt ? admin.firestore.FieldValue.serverTimestamp() : null,
+        });
+        referralCreated = true;
+      }
+    }
+    return { alreadyPaid: false, referralCreated, order };
+  });
+
+  const order = outcome.order || {};
+  const uid = String(order.uid || '');
+  let referralCode = order.issuedReferralCode || '';
+  if (uid && !referralCode) {
+    const current = await readBasicEntitlement(uid);
+    referralCode = (current && current.referralCode) || '';
+    if (!referralCode) {
+      const email = String(order.email || '').toLowerCase();
+      const buyerName = String(order.name || '').trim();
+      const issued = await allocateReferralCode(uid, {
+        tier: 'standard',
+        email,
+        name: buyerName || (current && current.name) || '',
+      });
+      referralCode = issued.code;
+    }
+    await referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).set({ referralCode }, { merge: true });
+    await orderRef.set({ issuedReferralCode: referralCode }, { merge: true });
+  }
+
+  return {
+    ok: true, active: true, already: Boolean(outcome.alreadyPaid),
+    referralCode: referralCode || null, amount: Number(order.amount || 0),
+    referralCreated: Boolean(outcome.referralCreated),
+    uid,
+  };
+}
+
+// 월 구독(스탠다드) 주문 활성화: 기존 completeAssifitTierPayment 트랜잭션을 그대로 옮기고
+// 만료일은 구독 기간(current_billing_period.ends_at / 거래 billing_period.ends_at)을 우선 쓴다.
+async function fulfillAssifitPaddleTierOrder(orderId, txn, subscription) {
+  const orderRef = referralDb().collection(ORDERS).doc(orderId);
+  const outcome = await referralDb().runTransaction(async tx => {
+    const orderSnap = await tx.get(orderRef);
+    if (!orderSnap.exists) throw new Error('order_missing');
+    const order = orderSnap.data() || {};
+    if (order.status === 'paid') return { alreadyPaid: true, order };
+    const uid = String(order.uid || '');
+    if (!uid) throw new Error('order_uid_missing');
+    const tier = normalizeTier(order.tier);
+    if (order.kind !== 'tier' || !tierIsMonthly(tier)) throw new Error('not_tier_order');
+    const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+    const entSnap = await tx.get(entRef);
+    const current = entSnap.exists ? (entSnap.data() || {}) : {};
+    const currentTier = entitlementTier(current);
+    const currentExpire = entitlementExpireMillis(current);
+    const sameTier = currentTier === tier;
+    const started = sameTier && entitlementStartMillis(current) ? new Date(entitlementStartMillis(current)) : new Date();
+    const periodEnd = paddleSubscriptionPeriodEnd(subscription, txn);
+    let expires;
+    if (periodEnd) {
+      expires = periodEnd;
+    } else {
+      const base = sameTier && currentExpire ? Math.max(Date.now(), currentExpire) : Date.now();
+      expires = addMonthsFrom(new Date(base), Number(order.months || 1));
+    }
+    const subscriptionId = (txn && txn.subscription_id) || (subscription && subscription.id) || null;
+    tx.set(entRef, {
+      active: true, uid, source: 'subscription', tier, lifetime: false,
+      startedAt: admin.firestore.Timestamp.fromDate(started),
+      expiresAt: admin.firestore.Timestamp.fromDate(expires),
+      name: current.name || order.name || null,
+      email: current.email || order.email || null,
+      grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      tierUpdatedBy: 'subscription',
+      gateway: 'paddle',
+      paddleSubscriptionId: subscriptionId,
+      paddleCustomerId: (txn && txn.customer_id) || (subscription && subscription.customer_id) || null,
+      subscriptionStatus: (subscription && subscription.status) || 'active',
+      cancelScheduledAt: (subscription && subscription.scheduled_change && subscription.scheduled_change.effective_at) || null,
+    }, { merge: true });
+    tx.set(orderRef, {
+      status: 'paid', paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      pgStatus: String((txn && txn.status) || 'completed'),
+      pgTxId: (txn && txn.id) || null, pgPayMethod: 'paddle', gateway: 'paddle',
+      paddleTransactionId: (txn && txn.id) || null,
+      paddleSubscriptionId: subscriptionId,
+      paddleCustomerId: (txn && txn.customer_id) || (subscription && subscription.customer_id) || null,
+      paidCurrency: String((txn && txn.currency_code) || 'KRW'),
+      expiresAt: expires.toISOString(),
+    }, { merge: true });
+    return { alreadyPaid: false, order };
+  });
+  return { ok: true, active: true, already: Boolean(outcome.alreadyPaid), uid: String((outcome.order || {}).uid || '') };
+}
+
+// 구독 문서 기억용 레코드(assifitPaddleSubscriptions/{sub_id}) — 웹훅과 첫 결제 확인이 같이 쓴다.
+async function rememberPaddleSubscription({ subscriptionId, uid, orderId, order, subscription, txn }) {
+  if (!subscriptionId) return;
+  const sub = subscription && subscription.id === subscriptionId ? subscription : null;
+  const periodStart = paddleDateValue(
+    (sub && sub.current_billing_period && sub.current_billing_period.starts_at)
+    || (txn && txn.billing_period && txn.billing_period.starts_at)
+  );
+  const periodEnd = paddleDateValue(
+    (sub && sub.current_billing_period && sub.current_billing_period.ends_at)
+    || (txn && txn.billing_period && txn.billing_period.ends_at)
+  );
+  await referralDb().collection(PADDLE_SUBSCRIPTIONS).doc(subscriptionId).set({
+    subscriptionId,
+    uid: uid || null,
+    orderId: orderId || null,
+    email: (order && order.email) || null,
+    name: (order && order.name) || null,
+    customerId: (sub && sub.customer_id) || (txn && txn.customer_id) || null,
+    status: (sub && sub.status) || 'active',
+    priceId: (order && order.paddlePriceId) || null,
+    currentPeriodStart: periodStart ? admin.firestore.Timestamp.fromDate(periodStart) : null,
+    currentPeriodEnd: periodEnd ? admin.firestore.Timestamp.fromDate(periodEnd) : null,
+    cancelScheduledAt: (sub && sub.scheduled_change && sub.scheduled_change.effective_at) || null,
+    lastTransactionId: (txn && txn.id) || null,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+}
+
+// subscription.created / activated / updated / resumed / past_due / paused / canceled 공통 처리.
+// - active·trialing: 스탠다드 이용권을 구독 기간 끝까지 켠다(더 높은 등급은 건드리지 않는다).
+// - canceled: 이미 받은 기간 끝까지만 쓴다.
+// - past_due·paused: 상태만 기록하고 기간 내 이용은 유지한다.
+async function syncAssifitPaddleSubscription(subscription, eventType) {
+  if (!subscription || !subscription.id) return { handled: false, reason: 'no_subscription' };
+  const subId = String(subscription.id);
+  const subRef = referralDb().collection(PADDLE_SUBSCRIPTIONS).doc(subId);
+  const existingSnap = await subRef.get();
+  const existing = existingSnap.exists ? (existingSnap.data() || {}) : {};
+  const custom = subscription.custom_data && typeof subscription.custom_data === 'object' ? subscription.custom_data : {};
+  const orderId = String(custom.order_id || existing.orderId || '');
+  let order = null;
+  if (orderId) {
+    const os = await referralDb().collection(ORDERS).doc(orderId).get();
+    if (os.exists) order = os.data() || {};
+  }
+  const uid = String((order && order.uid) || existing.uid || '');
+  if (!uid) return { handled: false, reason: 'uid_missing', subId };
+  const status = String(subscription.status || '').toLowerCase() || String(existing.status || '');
+  const periodStart = paddleDateValue(subscription.current_billing_period && subscription.current_billing_period.starts_at);
+  const periodEnd = paddleDateValue(subscription.current_billing_period && subscription.current_billing_period.ends_at);
+  const scheduled = (subscription.scheduled_change && subscription.scheduled_change.effective_at) || null;
+  const buyerEmail = (order && order.email) || existing.email || '';
+
+  await subRef.set({
+    subscriptionId: subId,
+    uid,
+    orderId: orderId || null,
+    email: buyerEmail || null,
+    name: (order && order.name) || existing.name || null,
+    customerId: subscription.customer_id || existing.customerId || null,
+    status,
+    priceId: (subscription.items && subscription.items[0] && subscription.items[0].price && subscription.items[0].price.id) || existing.priceId || null,
+    currentPeriodStart: periodStart ? admin.firestore.Timestamp.fromDate(periodStart) : null,
+    currentPeriodEnd: periodEnd ? admin.firestore.Timestamp.fromDate(periodEnd) : null,
+    cancelScheduledAt: scheduled,
+    lastEventType: eventType || null,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: existing.createdAt || admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+
+  if (await isOperatorEmail(buyerEmail)) {
+    return { handled: true, uid, subId, status, operator: true };
+  }
+
+  const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+  const entSnap = await entRef.get();
+  const current = entSnap.exists ? (entSnap.data() || {}) : {};
+  const currentTier = entitlementTier(current);
+  const currentRank = tierRankOf(currentTier);
+  const standardRank = tierRankOf('standard');
+  const activeStatuses = ['active', 'trialing'];
+  const isActive = activeStatuses.includes(status);
+  const ownsThisSub = current.paddleSubscriptionId === subId || current.source === 'subscription';
+  if (!isActive && !ownsThisSub) {
+    return { handled: true, uid, subId, status, entitlementTouched: false };
+  }
+
+  const update = {
+    uid,
+    gateway: 'paddle',
+    paddleSubscriptionId: subId,
+    paddleCustomerId: subscription.customer_id || current.paddleCustomerId || null,
+    subscriptionStatus: status || null,
+    cancelScheduledAt: scheduled,
+  };
+
+  if (isActive) {
+    // 선물·운영자 수동 변경으로 더 높은 등급(프리미엄·맥스)을 쓰는 계정은 덮어쓰지 않는다.
+    if (currentRank > standardRank) {
+      return { handled: true, uid, subId, status, entitlementTouched: false, note: 'higher_tier_kept' };
+    }
+    update.active = true;
+    update.tier = 'standard';
+    update.lifetime = false;
+    update.source = 'subscription';
+    if (!current.startedAt) update.startedAt = admin.firestore.Timestamp.fromDate(periodStart || new Date());
+    if (periodEnd) update.expiresAt = admin.firestore.Timestamp.fromDate(periodEnd);
+    else if (!current.expiresAt) update.expiresAt = admin.firestore.Timestamp.fromDate(addMonthsFrom(new Date(), 1));
+    if (!current.grantedAt) update.grantedAt = admin.firestore.FieldValue.serverTimestamp();
+    update.tierUpdatedAt = admin.firestore.FieldValue.serverTimestamp();
+    update.tierUpdatedBy = 'subscription';
+  } else if (status === 'canceled') {
+    // 해지: 마지막 결제 기간 끝까지만 사용. ends_at 이 있으면 그 시각으로 만료를 맞춘다.
+    if (currentRank <= standardRank) {
+      update.tier = 'standard';
+      if (periodEnd) update.expiresAt = admin.firestore.Timestamp.fromDate(periodEnd);
+      update.tierUpdatedAt = admin.firestore.FieldValue.serverTimestamp();
+      update.tierUpdatedBy = 'subscription';
+    }
+  } else {
+    // past_due / paused 등: 상태만 기록하고 기간 내 이용은 유지한다.
+    if (currentRank <= standardRank) {
+      update.tierUpdatedAt = admin.firestore.FieldValue.serverTimestamp();
+      update.tierUpdatedBy = 'subscription';
+    }
+  }
+  await entRef.set(update, { merge: true });
+  return { handled: true, uid, subId, status, entitlementTouched: true };
+}
+
+async function processPaddleTransactionCompleted(txn) {
+  const custom = txn && txn.custom_data && typeof txn.custom_data === 'object' ? txn.custom_data : {};
+  const orderId = String(custom.order_id || '').trim();
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(orderId)) return { status: 'ignored', reason: 'no_order_id', transactionId: (txn && txn.id) || null };
+  const orderSnap = await referralDb().collection(ORDERS).doc(orderId).get();
+  if (!orderSnap.exists) return { status: 'ignored', reason: 'order_not_found', orderId, transactionId: (txn && txn.id) || null };
+  const order = orderSnap.data() || {};
+  if (order.gateway !== 'paddle') return { status: 'ignored', reason: 'non_paddle_order', orderId, transactionId: (txn && txn.id) || null };
+  const origin = String((txn && txn.origin) || '').toLowerCase();
+  const isRecurring = origin === 'subscription_recurring' || origin === 'subscription_charge' || origin === 'subscription_update';
+
+  // 이미 paid 인 주문에 대한 구독 갱신 결제(origin subscription_*): 새 지급 없이 다음 결제 기간까지 만료일을 연장한다.
+  // 주문이 아직 pending 이면(첫 구독 결제가 subscription_charge origin 으로 올 수 있다) 아래 일반 활성화로 내려간다.
+  if (isRecurring && order.status === 'paid') {
+    const subId = String((txn && txn.subscription_id) || '');
+    if (!subId) return { status: 'review', reason: 'recurring_without_subscription', orderId, transactionId: (txn && txn.id) || null };
+    let subscription = null;
+    try { subscription = await paddleApi(`/subscriptions/${encodeURIComponent(subId)}`); } catch (error) { subscription = null; }
+    const subRef = referralDb().collection(PADDLE_SUBSCRIPTIONS).doc(subId);
+    const existingSnap = await subRef.get();
+    const existing = existingSnap.exists ? (existingSnap.data() || {}) : {};
+    const uid = String(existing.uid || order.uid || '');
+    if (!uid) return { status: 'review', reason: 'recurring_uid_missing', orderId, transactionId: (txn && txn.id) || null };
+    const periodEnd = paddleSubscriptionPeriodEnd(subscription, txn);
+    if (periodEnd) {
+      const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
+      const entSnap = await entRef.get();
+      const current = entSnap.exists ? (entSnap.data() || {}) : {};
+      const currentExpire = entitlementExpireMillis(current);
+      const nextExpire = new Date(Math.max(periodEnd.getTime(), currentExpire || 0));
+      if (!(await isOperatorEmail(current.email || existing.email || order.email || '')) && tierRankOf(entitlementTier(current)) <= tierRankOf('standard')) {
+        await entRef.set({
+          active: true, uid, tier: 'standard', lifetime: false, source: 'subscription',
+          expiresAt: admin.firestore.Timestamp.fromDate(nextExpire),
+          subscriptionStatus: (subscription && subscription.status) || current.subscriptionStatus || 'active',
+          cancelScheduledAt: (subscription && subscription.scheduled_change && subscription.scheduled_change.effective_at) || null,
+          paddleSubscriptionId: subId,
+          tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          tierUpdatedBy: 'subscription',
+        }, { merge: true });
+      }
+    }
+    await subRef.set({
+      subscriptionId: subId, uid,
+      lastTransactionId: (txn && txn.id) || null,
+      lastRenewalAt: admin.firestore.FieldValue.serverTimestamp(),
+      currentPeriodEnd: periodEnd ? admin.firestore.Timestamp.fromDate(periodEnd) : (existing.currentPeriodEnd || null),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return { status: 'processed', kind: 'renewal', orderId, uid, subscriptionId: subId, transactionId: (txn && txn.id) || null };
+  }
+
+  const match = paddleTransactionMatchesOrder(txn, order);
+  if (!match.ok) {
+    return { status: 'review', reason: match.reason, orderId, transactionId: (txn && txn.id) || null };
+  }
+
+  if (order.kind === 'tier') {
+    const subId = String((txn && txn.subscription_id) || '');
+    let subscription = null;
+    if (subId) {
+      try { subscription = await paddleApi(`/subscriptions/${encodeURIComponent(subId)}`); } catch (error) { subscription = null; }
+      if (!subscription) subscription = { id: subId, status: 'active', customer_id: (txn && txn.customer_id) || null };
+    }
+    const result = await fulfillAssifitPaddleTierOrder(orderId, txn, subscription);
+    await rememberPaddleSubscription({ subscriptionId: subId, uid: result.uid, orderId, order, subscription, txn });
+    return { status: 'processed', kind: 'tier', orderId, uid: result.uid, already: result.already, subscriptionId: subId || null, transactionId: (txn && txn.id) || null };
+  }
+
+  const result = await fulfillAssifitPaddleBasicOrder(orderId, txn);
+  return { status: 'processed', kind: 'basic', orderId, uid: result.uid, already: result.already, transactionId: (txn && txn.id) || null };
+}
+
+exports.prepareAssifitPayment = onCall({ region: 'asia-northeast3' }, async request => {
   const uid = requireBasicAccount(request);
   const email = String(request.auth.token.email || '').toLowerCase();
   const code = normalizeReferralInput(request.data && request.data.referralCode);
@@ -1467,160 +2007,99 @@ exports.prepareAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PO
   }
 
   const amount = referral ? ASSIFIT_PRICE_REFERRAL : ASSIFIT_PRICE_OPEN;
+  const priceId = referral ? PADDLE_PRICES.basicReferral : PADDLE_PRICES.basicOpen;
   const paymentId = `asf-${uid.slice(0, 12)}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`.slice(0, 40);
   const name = String((request.data && request.data.buyerName) || '').trim().slice(0, 60) || requestDisplayName(request, '');
+  const buyerPhone = cleanPhone(request.data && request.data.buyerPhone).slice(0, 20);
+  const returnTo = normalizePaddleReturnTo(request.data && request.data.returnTo);
 
   await referralDb().collection(ORDERS).doc(paymentId).set({
     paymentId,
     uid,
     email: email || null,
     name: name || null,
+    buyerPhone: buyerPhone || null,
     amount,
     listAmount: ASSIFIT_PRICE_LIST,
     openAmount: ASSIFIT_PRICE_OPEN,
+    currency: 'KRW',
+    kind: 'basic',
+    gateway: 'paddle',
+    paddlePriceId: priceId,
+    returnTo,
     referralCode: referral ? referral.code : null,
     referrerUid: referral ? referral.referrerUid : null,
     referrerTier: referral ? referral.referrerTier : null,
     status: 'pending',
-    storeId: PORTONE_STORE_ID,
-    channelKey: PORTONE_CHANNEL_KEY,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
 
   return {
     ok: true,
     paymentId,
+    priceId,
     amount,
-    currency: 'CURRENCY_KRW',
+    currency: 'KRW',
+    gateway: 'paddle',
     orderName: '어시핏 베이직 이용권',
-    storeId: PORTONE_STORE_ID,
-    channelKey: PORTONE_CHANNEL_KEY,
+    checkoutUrl: buildPaddleCheckoutUrl({ orderId: paymentId, priceId, email, name, returnTo }),
     referralApplied: Boolean(referral),
     discountAmount: referral ? ASSIFIT_REFERRAL_DISCOUNT : 0,
   };
 });
 
-exports.completeAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+exports.completeAssifitPayment = onCall({ region: 'asia-northeast3', secrets: [PADDLE_API_KEY] }, async request => {
   const uid = requireBasicAccount(request);
   const paymentId = String((request.data && request.data.paymentId) || '').trim();
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(paymentId)) throw new HttpsError('invalid-argument', '주문 번호가 올바르지 않습니다.');
+  const transactionId = String((request.data && request.data.transactionId) || '').trim();
 
   const orderRef = referralDb().collection(ORDERS).doc(paymentId);
   const orderSnap = await orderRef.get();
   if (!orderSnap.exists) throw new HttpsError('not-found', '주문 정보를 찾을 수 없습니다.');
   const order = orderSnap.data() || {};
   if (order.uid !== uid) throw new HttpsError('permission-denied', '본인 주문만 확인할 수 있습니다.');
+  if (order.gateway !== 'paddle') {
+    // PortOne 시절 pending 주문: 자동 확인하지 않고 앱이 로컬 대기 기록을 지울 수 있게 legacy 로 알려 준다.
+    return { ok: true, active: false, legacy: true };
+  }
+  if (order.kind === 'tier') {
+    return { ok: true, active: false, pending: order.status !== 'paid', tierOrder: true };
+  }
   if (order.status === 'paid') {
     return { ok: true, already: true, active: true, referralCode: order.issuedReferralCode || null, amount: Number(order.amount) };
   }
+  if (!/^txn_[a-z0-9]{10,40}$/i.test(transactionId)) {
+    return { ok: true, active: false, pending: true };
+  }
 
-  let payment = null;
+  let txn = null;
   try {
-    const response = await fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}`, {
-      headers: { Authorization: `PortOne ${PORTONE_V2_API_SECRET.value()}` },
-    });
-    if (!response.ok) {
-      const body = await response.text();
-      console.error('portone payment lookup failed', response.status, body.slice(0, 300));
-      throw new HttpsError('failed-precondition', '포트원에서 결제 정보를 확인하지 못했습니다.');
-    }
-    payment = await response.json();
+    txn = await paddleApi(`/transactions/${encodeURIComponent(transactionId)}`);
   } catch (error) {
-    if (error instanceof HttpsError) throw error;
-    console.error('portone payment lookup error', error);
+    if (error.code === 'PADDLE_API_KEY_MISSING') {
+      // 서버 API 키가 없으면 웹훅이 처리할 때까지 pending 으로 둔다.
+      return { ok: true, active: false, pending: true };
+    }
+    console.error('paddle transaction lookup failed', error.code || '', error.message || '');
+    if (error.status === 404) throw new HttpsError('failed-precondition', '결제 정보를 찾지 못했습니다. 잠시 후 다시 시도해 주세요.');
     throw new HttpsError('unavailable', '결제 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   }
+  if (!txn || String(txn.id || '') !== transactionId) throw new HttpsError('failed-precondition', '결제 정보가 일치하지 않습니다.');
+  const custom = txn.custom_data && typeof txn.custom_data === 'object' ? txn.custom_data : {};
+  if (String(custom.order_id || '') !== paymentId) throw new HttpsError('failed-precondition', '이 주문의 결제가 아닙니다.');
+  const match = paddleTransactionMatchesOrder(txn, order);
+  if (!match.ok) throw new HttpsError('failed-precondition', '결제 정보가 주문과 일치하지 않습니다. (' + match.reason + ')');
 
-  const pgStatus = String((payment && payment.status) || '');
-  if (pgStatus !== 'PAID') throw new HttpsError('failed-precondition', `결제가 완료되지 않았습니다. (${pgStatus || 'UNKNOWN'})`);
-
-  const paidTotal = Number(payment && payment.amount && payment.amount.total);
-  if (!Number.isFinite(paidTotal) || paidTotal !== Number(order.amount)) {
-    throw new HttpsError('failed-precondition', '결제 금액이 주문 금액과 다릅니다. 고객센터로 문의해 주세요.');
-  }
-  if (payment.storeId && String(payment.storeId) !== PORTONE_STORE_ID) {
-    throw new HttpsError('failed-precondition', '결제 상점 정보가 일치하지 않습니다.');
-  }
-
-  const email = String(request.auth.token.email || order.email || '').toLowerCase();
-  const buyerName = String(order.name || '').trim() || requestDisplayName(request, '');
-
-  const outcome = await referralDb().runTransaction(async tx => {
-    const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
-    const entSnap = await tx.get(entRef);
-    const current = entSnap.exists ? (entSnap.data() || {}) : {};
-    const orderSnap2 = await tx.get(orderRef);
-    if ((orderSnap2.data() || {}).status === 'paid') return { alreadyPaid: true, referralCreated: false };
-
-    const firstUsedAt = current.firstUsedAt || null;
-    tx.set(entRef, {
-      active: true,
-      uid,
-      source: 'payment',
-      paymentId,
-      tier: current.tier && TIERS.includes(String(current.tier).toLowerCase()) ? current.tier : 'basic',
-      lifetime: current.lifetime === true || !current.tier,
-      startedAt: current.startedAt || admin.firestore.Timestamp.fromDate(new Date()),
-      name: current.name || buyerName || null,
-      email: current.email || email || null,
-      grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
-      paidAt: admin.firestore.FieldValue.serverTimestamp(),
-      paidAmount: Number(order.amount),
-    }, { merge: true });
-
-    tx.set(orderRef, {
-      status: 'paid',
-      paidAt: admin.firestore.FieldValue.serverTimestamp(),
-      pgStatus,
-      pgTxId: (payment && payment.txId) || null,
-      pgPayMethod: (payment && payment.method && payment.method.type) || null,
-    }, { merge: true });
-
-    if (order.referralCode && order.referrerUid) {
-      const referralRef = referralDb().collection(REFERRALS).doc(`r_${uid}`);
-      tx.set(referralRef, {
-        referrerUid: order.referrerUid,
-        referrerCode: order.referralCode,
-        referrerTier: normalizeReferralTier(order.referrerTier),
-        buyerUid: uid,
-        buyerName: buyerName || '',
-        buyerEmail: email || '',
-        paidAmount: Number(order.amount),
-        rewardAmount: referralRewardAmount(order.referrerTier, order.amount),
-        status: firstUsedAt ? 'confirmed' : 'pending',
-        settleAvailableAt: admin.firestore.Timestamp.fromMillis(Date.now() + ASSIFIT_SETTLE_DELAY_MS),
-        paymentId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        confirmedAt: firstUsedAt ? admin.firestore.FieldValue.serverTimestamp() : null,
-      });
-      return { alreadyPaid: false, referralCreated: true };
-    }
-    return { alreadyPaid: false, referralCreated: false };
-  });
-
-  let referralCode = order.issuedReferralCode || '';
-  if (!referralCode) {
-    const current = await readBasicEntitlement(uid);
-    referralCode = (current && current.referralCode) || '';
-    if (!referralCode) {
-      const issued = await allocateReferralCode(uid, {
-        tier: 'standard',
-        email,
-        name: buyerName || (current && current.name) || '',
-      });
-      referralCode = issued.code;
-    }
-    await referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid).set({ referralCode }, { merge: true });
-    await orderRef.set({ issuedReferralCode: referralCode }, { merge: true });
-  }
-
+  const result = await fulfillAssifitPaddleBasicOrder(paymentId, txn);
   return {
     ok: true,
     active: true,
-    already: Boolean(outcome.alreadyPaid),
-    referralCode,
+    already: Boolean(result.already),
+    referralCode: result.referralCode || null,
     amount: Number(order.amount),
-    referralCreated: Boolean(outcome.referralCreated),
+    referralCreated: Boolean(result.referralCreated),
   };
 });
 
@@ -2036,7 +2515,7 @@ exports.listAssifitOrders = onCall({ region: 'asia-northeast3' }, async (request
   return { ok: true, items, totals };
 });
 
-exports.prepareAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+exports.prepareAssifitTierPayment = onCall({ region: 'asia-northeast3' }, async request => {
   const uid = requireBasicAccount(request);
   const tier = normalizeTier(request.data?.tier);
   if (!tierIsMonthly(tier)) throw new HttpsError('invalid-argument', '월 구독 등급을 골라 주세요.');
@@ -2046,30 +2525,53 @@ exports.prepareAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets:
   const { prices } = await readPlanPrices();
   const amount = Number(prices[tier] || 0);
   if (!amount) throw new HttpsError('failed-precondition', TIER_LABELS[tier] + ' 월 구독 가격이 아직 정해지지 않았습니다. 문의해 주세요.');
+  const priceId = tier === 'standard' ? PADDLE_PRICES.standardMonthly : '';
+  if (!priceId || PADDLE_PRICE_AMOUNTS[priceId] !== amount) {
+    throw new HttpsError('failed-precondition', '월 구독 가격이 결제 상품과 일치하지 않습니다. 고객센터로 문의해 주세요.');
+  }
   const mine = await readBasicEntitlement(uid);
   if (tierRankOf(tier) < tierRankOf(entitlementTier(mine))) {
     throw new HttpsError('failed-precondition', '이미 더 높은 등급을 사용 중입니다.');
   }
+  if (mine && mine.active === true && entitlementTier(mine) === tier) {
+    const currentExpire = entitlementExpireMillis(mine);
+    if (mine.lifetime === true || !currentExpire || currentExpire > Date.now()) {
+      throw new HttpsError('failed-precondition', TIER_LABELS[tier] + ' 월 구독을 이미 이용 중입니다.');
+    }
+  }
   const email = String(request.auth.token.email || '').toLowerCase();
   const name = String((request.data && request.data.buyerName) || '').trim().slice(0, 60) || requestDisplayName(request, '');
+  const returnTo = normalizePaddleReturnTo(request.data && request.data.returnTo);
   const paymentId = `asft-${uid.slice(0, 10)}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`.slice(0, 40);
   const orderName = `어시핏 ${TIER_LABELS[tier]} 월 구독`;
   await referralDb().collection(ORDERS).doc(paymentId).set({
     paymentId, uid, email: email || null, name: name || null,
-    kind: 'tier', tier, months: 1, amount, orderName,
-    status: 'pending', storeId: PORTONE_STORE_ID, channelKey: PORTONE_CHANNEL_KEY,
+    kind: 'tier', tier, months: 1, amount, orderName, currency: 'KRW',
+    gateway: 'paddle', paddlePriceId: priceId, returnTo,
+    status: 'pending',
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
   return {
-    ok: true, paymentId, amount, tier, tierLabel: TIER_LABELS[tier], months: 1,
-    orderName, storeId: PORTONE_STORE_ID, channelKey: PORTONE_CHANNEL_KEY, currency: 'CURRENCY_KRW',
+    ok: true,
+    paymentId,
+    priceId,
+    amount,
+    tier,
+    tierLabel: TIER_LABELS[tier],
+    months: 1,
+    orderName,
+    currency: 'KRW',
+    gateway: 'paddle',
+    checkoutUrl: buildPaddleCheckoutUrl({ orderId: paymentId, priceId, email, name, returnTo }),
   };
 });
 
-exports.completeAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets: [PORTONE_V2_API_SECRET] }, async request => {
+exports.completeAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets: [PADDLE_API_KEY] }, async request => {
   const uid = requireBasicAccount(request);
   const paymentId = String((request.data && request.data.paymentId) || '').trim();
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(paymentId)) throw new HttpsError('invalid-argument', '주문 번호가 올바르지 않습니다.');
+  const transactionId = String((request.data && request.data.transactionId) || '').trim();
   const orderRef = referralDb().collection(ORDERS).doc(paymentId);
   const orderSnap = await orderRef.get();
   if (!orderSnap.exists) throw new HttpsError('not-found', '주문 정보를 찾을 수 없습니다.');
@@ -2077,61 +2579,155 @@ exports.completeAssifitTierPayment = onCall({ region: 'asia-northeast3', secrets
   if (order.uid !== uid) throw new HttpsError('permission-denied', '본인 주문만 확인할 수 있습니다.');
   const tier = normalizeTier(order.tier);
   if (order.kind !== 'tier' || !tierIsMonthly(tier)) throw new HttpsError('failed-precondition', '월 구독 주문이 아닙니다.');
+  if (order.gateway !== 'paddle') {
+    return { ok: true, active: false, legacy: true };
+  }
   if (order.status === 'paid') {
     const ent = await readBasicEntitlement(uid);
     return { ok: true, already: true, ...accountInfoFor({ uid, email: order.email, name: order.name, data: ent, operator: false }) };
   }
-  let payment = null;
+  if (!/^txn_[a-z0-9]{10,40}$/i.test(transactionId)) {
+    return { ok: true, active: false, pending: true };
+  }
+
+  let txn = null;
   try {
-    const response = await fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}`, {
-      headers: { Authorization: `PortOne ${PORTONE_V2_API_SECRET.value()}` },
-    });
-    if (!response.ok) {
-      const body = await response.text();
-      console.error('portone tier payment lookup failed', response.status, body.slice(0, 300));
-      throw new HttpsError('failed-precondition', '포트원에서 결제 정보를 확인하지 못했습니다.');
-    }
-    payment = await response.json();
+    txn = await paddleApi(`/transactions/${encodeURIComponent(transactionId)}`);
   } catch (error) {
-    if (error instanceof HttpsError) throw error;
-    console.error('portone tier payment lookup error', error);
+    if (error.code === 'PADDLE_API_KEY_MISSING') {
+      return { ok: true, active: false, pending: true };
+    }
+    console.error('paddle tier transaction lookup failed', error.code || '', error.message || '');
+    if (error.status === 404) throw new HttpsError('failed-precondition', '결제 정보를 찾지 못했습니다. 잠시 후 다시 시도해 주세요.');
     throw new HttpsError('unavailable', '결제 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   }
-  const pgStatus = String((payment && payment.status) || '');
-  if (pgStatus !== 'PAID') throw new HttpsError('failed-precondition', `결제가 완료되지 않았습니다. (${pgStatus || 'UNKNOWN'})`);
-  const paidTotal = Number(payment && payment.amount && payment.amount.total);
-  if (!Number.isFinite(paidTotal) || paidTotal !== Number(order.amount)) {
-    throw new HttpsError('failed-precondition', '결제 금액이 주문 금액과 다릅니다. 고객센터로 문의해 주세요.');
+  if (!txn || String(txn.id || '') !== transactionId) throw new HttpsError('failed-precondition', '결제 정보가 일치하지 않습니다.');
+  const custom = txn.custom_data && typeof txn.custom_data === 'object' ? txn.custom_data : {};
+  if (String(custom.order_id || '') !== paymentId) throw new HttpsError('failed-precondition', '이 주문의 결제가 아닙니다.');
+  const match = paddleTransactionMatchesOrder(txn, order);
+  if (!match.ok) throw new HttpsError('failed-precondition', '결제 정보가 주문과 일치하지 않습니다. (' + match.reason + ')');
+
+  const subscriptionId = String(txn.subscription_id || '');
+  let subscription = null;
+  if (subscriptionId) {
+    try { subscription = await paddleApi(`/subscriptions/${encodeURIComponent(subscriptionId)}`); } catch (error) { subscription = null; }
+    if (!subscription) subscription = { id: subscriptionId, status: 'active', customer_id: txn.customer_id || null };
   }
-  const outcome = await referralDb().runTransaction(async tx => {
-    const entRef = referralDb().collection(BASIC_ENTITLEMENT_COLLECTION).doc(uid);
-    const entSnap = await tx.get(entRef);
-    const current = entSnap.exists ? (entSnap.data() || {}) : {};
-    const currentTier = entitlementTier(current);
-    const currentExpire = entitlementExpireMillis(current);
-    const sameTier = currentTier === tier;
-    const started = sameTier && entitlementStartMillis(current) ? new Date(entitlementStartMillis(current)) : new Date();
-    const base = sameTier && currentExpire ? Math.max(Date.now(), currentExpire) : Date.now();
-    const expires = addMonthsFrom(new Date(base), Number(order.months || 1));
-    tx.set(entRef, {
-      active: true, uid, source: 'subscription', tier, lifetime: false,
-      startedAt: admin.firestore.Timestamp.fromDate(started),
-      expiresAt: admin.firestore.Timestamp.fromDate(expires),
-      name: current.name || order.name || null,
-      email: current.email || order.email || null,
-      grantedAt: current.grantedAt || admin.firestore.FieldValue.serverTimestamp(),
-      paidAt: admin.firestore.FieldValue.serverTimestamp(),
-      tierUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      tierUpdatedBy: 'subscription',
-    }, { merge: true });
-    tx.set(orderRef, {
-      status: 'paid', paidAt: admin.firestore.FieldValue.serverTimestamp(), pgStatus,
-      pgTxId: (payment && payment.txId) || null,
-      pgPayMethod: (payment && payment.method && payment.method.type) || null,
-      expiresAt: expires.toISOString(),
-    }, { merge: true });
-    return { changed: true };
-  });
+  const outcome = await fulfillAssifitPaddleTierOrder(paymentId, txn, subscription);
+  await rememberPaddleSubscription({ subscriptionId, uid, orderId: paymentId, order, subscription, txn });
   const ent = await readBasicEntitlement(uid);
-  return { ok: true, already: false, ...accountInfoFor({ uid, email: order.email, name: order.name, data: ent, operator: false }), changed: outcome.changed };
+  return {
+    ok: true,
+    already: Boolean(outcome.already),
+    ...accountInfoFor({ uid, email: order.email, name: order.name, data: ent, operator: false }),
+    changed: !outcome.already,
+  };
 });
+
+/* ------------------------------------------------------------------
+ * Paddle Billing 웹훅
+ *  - URL : https://asia-northeast3-makeupsuri-auth-test-16e83.cloudfunctions.net/assifitPaddleWebhook
+ *  - 구독 이벤트 : transaction.completed, subscription.created, subscription.activated,
+ *                  subscription.updated, subscription.past_due, subscription.paused, subscription.canceled
+ *  - Paddle-Signature(ts, h1) 를 rawBody 로 HMAC-SHA256 검증한다. 실패는 401, 처리 실패는 500(Paddle 재시도).
+ *  - event_id 중복은 assifitPaddleEvents/{event_id} 로 걸러 두 번 지급하지 않는다.
+ * ------------------------------------------------------------------ */
+exports.assifitPaddleWebhook = onRequest(
+  { region: 'asia-northeast3', secrets: [PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY], maxInstances: 10 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'POST only' });
+      return;
+    }
+    const secret = paddleSecretValue(PADDLE_WEBHOOK_SECRET);
+    if (!secret) {
+      console.error('assifitPaddleWebhook: PADDLE_WEBHOOK_SECRET is not configured');
+      res.status(500).json({ ok: false, error: 'webhook secret not configured' });
+      return;
+    }
+    const signature = req.headers && (req.headers['paddle-signature'] || req.headers['Paddle-Signature']);
+    const rawBody = req.rawBody || (Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}), 'utf8'));
+    if (!verifyPaddleSignature(rawBody, signature, secret)) {
+      res.status(401).json({ ok: false, error: 'invalid signature' });
+      return;
+    }
+    let event = null;
+    try { event = JSON.parse(Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody || '{}')); } catch (error) { event = null; }
+    if (!event || !event.event_id || !event.event_type) {
+      res.status(400).json({ ok: false, error: 'invalid payload' });
+      return;
+    }
+    const eventId = String(event.event_id);
+    if (!/^[A-Za-z0-9_-]{6,80}$/.test(eventId)) {
+      res.status(400).json({ ok: false, error: 'invalid event id' });
+      return;
+    }
+    const type = String(event.event_type);
+    const db = referralDb();
+    const eventRef = db.collection(PADDLE_EVENTS).doc(eventId);
+    try {
+      const existing = await eventRef.get();
+      if (existing.exists) {
+        const status = String((existing.data() || {}).status || '');
+        if (status === 'processed' || status === 'review' || status === 'ignored') {
+          res.status(200).json({ ok: true, duplicate: true, status });
+          return;
+        }
+      }
+      await eventRef.set({
+        eventId,
+        eventType: type,
+        occurredAt: event.occurred_at || null,
+        status: 'processing',
+        receivedAt: admin.firestore.FieldValue.serverTimestamp(),
+      }, { merge: true });
+
+      const data = event.data && typeof event.data === 'object' ? event.data : {};
+      let outcome = { status: 'ignored', reason: 'unhandled_event' };
+      if (type === 'transaction.completed') {
+        outcome = await processPaddleTransactionCompleted(data);
+      } else if (type.startsWith('subscription.')) {
+        const synced = await syncAssifitPaddleSubscription(data, type);
+        outcome = synced.handled
+          ? { status: 'processed', uid: synced.uid, reason: synced.note || null, subscriptionId: synced.subId }
+          : { status: 'ignored', reason: synced.reason || 'subscription_not_linked', subscriptionId: synced.subId || null };
+      }
+
+      const record = {
+        eventId,
+        eventType: type,
+        status: outcome.status,
+        reason: outcome.reason || null,
+        orderId: outcome.orderId || null,
+        uid: outcome.uid || null,
+        transactionId: outcome.transactionId || null,
+        subscriptionId: outcome.subscriptionId || null,
+        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+      await eventRef.set(record, { merge: true });
+      if (outcome.status === 'review') {
+        await db.collection(PADDLE_REVIEWS).doc(eventId).set({
+          ...record,
+          eventType: type,
+          occurredAt: event.occurred_at || null,
+          transaction: type === 'transaction.completed' ? data : null,
+          subscription: type.startsWith('subscription.') ? data : null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+      }
+      res.status(200).json({ ok: true, status: outcome.status });
+    } catch (error) {
+      console.error('assifitPaddleWebhook failed', eventId, error);
+      try {
+        await eventRef.set({
+          eventId,
+          eventType: type,
+          status: 'failed',
+          error: String((error && error.message) || error).slice(0, 500),
+          failedAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+      } catch (ignored) { /* 기록 실패는 무시하고 500 으로 Paddle 재시도를 유도한다 */ }
+      res.status(500).json({ ok: false, error: 'webhook processing failed' });
+    }
+  }
+);

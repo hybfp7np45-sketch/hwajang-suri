@@ -189,7 +189,7 @@
     if(!config.premium){
       addLocalNotice();
       const sdk=Boolean(window.firebase&&firebase.apps&&firebase.auth&&firebase.functions)?Promise.resolve():loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js').then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js')).then(()=>loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js'));
-      sdk.then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account19')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>loadScript('/hwajang-suri/H8/operator-console.js?v=op4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
+      sdk.then(()=>loadScript('/hwajang-suri/H8/basic-account-auth.js?v=account20')).then(()=>loadScript('/hwajang-suri/H8/basic-shared-sync.js?v=basic4')).then(()=>loadScript('/hwajang-suri/H8/operator-console.js?v=op4')).then(()=>window.bootBasicAccountAuth?.()).catch(e=>console.error('구매 코드 인증 모듈 로드 실패',e));
       document.addEventListener('click',e=>{
         const target=e.target.closest?.(premiumSelectors);
         if(!target)return;

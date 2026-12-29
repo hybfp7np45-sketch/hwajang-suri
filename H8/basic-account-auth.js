@@ -7,8 +7,13 @@ const PRICE={list:250000,open:110000,discount:11000,referral:99000};
 const PENDING_PAY_KEY='assifit.pendingPayment.v1';
 const won=n=>Number(n||0).toLocaleString('ko-KR');
 const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
-const isMobileBrowser=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'');
-function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+/* Paddle 결제창은 승인 도메인(assifit.com/pay)에서 열고, 복귀 주소는 라이트(B1-1)=b1 / 다크(dark-1)=d1 로 알려 준다. */
+const returnTarget=()=>{try{if(location.pathname.includes('/dark-1'))return 'd1';if(document.documentElement.dataset.asfTheme==='dark')return 'd1';}catch(_){}return 'b1';};
+const ORDER_ID_RE=/^[A-Za-z0-9_-]{6,40}$/;
+const pendingInfo=()=>{try{return JSON.parse(localStorage.getItem(PENDING_PAY_KEY)||'null');}catch(_){return null;}};
+const clearPending=()=>{try{localStorage.removeItem(PENDING_PAY_KEY);}catch(_){}};
+const returnInfo=()=>{const sp=new URLSearchParams(location.search);return {paid:sp.get('paid')==='1',o:sp.get('o')||'',txn:sp.get('txn')||''};};
+const clearReturnParams=()=>{try{const sp=new URLSearchParams(location.search);if(!sp.has('paid')&&!sp.has('o')&&!sp.has('txn'))return;['paid','o','txn'].forEach(k=>sp.delete(k));const qs=sp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);}catch(_){}};
 
 const REFERRAL_STYLE=`
 /* 세로가 짧은 화면(가로모드·작은 창)에서도 결제 버튼까지 스크롤되게 */
@@ -120,7 +125,7 @@ function boot(){
  const root=document.getElementById('asfAuth');if(!root)return;root.hidden=true;
  injectStyle();injectTierStyle();
  const box=root.querySelector('.box');
- box.innerHTML='<h2>어시핏 로그인</h2><div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:10px"><button type="button" data-mode="login" style="flex:1;background:#3c8fb6;color:#fff">로그인</button><button type="button" data-mode="signup" style="flex:1;background:#edf5f9;color:#263d4d">회원가입</button></div><label id="authNameWrap" hidden><input id="asfName" placeholder="이름" autocomplete="name"></label><div class="email-row" style="display:flex;gap:8px;align-items:center"><input id="asfEmail" type="email" placeholder="이메일" autocomplete="username" required style="flex:1;min-width:0;margin:0"><button type="button" class="secondary" id="emailCheck" hidden style="flex:0 0 auto;width:auto;white-space:nowrap;margin:0">중복 확인</button></div><input id="asfPassword" type="password" placeholder="어시핏 비밀번호 (6자 이상)" minlength="6" autocomplete="new-password" required><input id="asfPasswordConfirm" type="password" placeholder="비밀번호 확인" minlength="6" autocomplete="new-password" hidden><p id="asfAuthMsg"></p><div class="row"><button type="submit" id="authSubmit" style="background:#3c8fb6;color:#fff">로그인</button><button type="button" class="secondary" id="authReset">비밀번호 재설정</button></div><button type="button" id="googleLogin" style="width:100%;margin-top:10px;background:#fff;color:#3c8fb6;border:1px solid #c9dbe3">Google로 로그인하기</button><div id="verifyBox" hidden><p id="verifyMsg">회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함에서 인증 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.</p><button type="button" id="verifyCheck">인증 완료 확인</button><button type="button" class="secondary" id="verifyResend">인증 메일 재발송</button><button type="button" class="secondary" id="verifyOther">다른 계정으로 로그인</button></div><div id="entitlementBox" hidden><p style="margin:0 0 4px">베이직 이용권이 아직 없습니다.</p><div class="asf-price-card"><p class="asf-price-title">어시핏 베이직 이용권<span class="asf-off">오픈 1개월 한정 56% 할인</span></p><p class="asf-price-line"><s>'+won(PRICE.list)+'원</s><span id="payPrice">'+won(PRICE.open)+'원</span></p><div class="asf-referral-row"><input id="referralCode" placeholder="초대코드 (선택)" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" id="referralApply" style="background:#edf3f6;color:#405c69">적용</button></div><p class="asf-referral-msg" id="referralMsg"></p><input id="payName" autocomplete="name" placeholder="이름 (구매자명)" class="asf-phone"><input id="payPhone" inputmode="tel" autocomplete="tel" placeholder="휴대폰 번호 (결제에 필요)" class="asf-phone"><button type="button" id="payBtn" style="background:#3c8fb6;color:#fff">결제하기 ('+won(PRICE.open)+'원)</button><p class="asf-pay-note">결제가 끝나면 바로 이용권이 켜지고, 같은 계정으로 2대까지 쓸 수 있어요.</p></div><div class="asf-gift-row"><input id="giftCode" placeholder="선물코드가 있으신가요?" autocapitalize="characters" autocomplete="off"><button type="button" id="giftSubmit">등록</button></div></div>';
+ box.innerHTML='<h2>어시핏 로그인</h2><div class="auth-tabs" style="display:flex;gap:8px;margin-bottom:10px"><button type="button" data-mode="login" style="flex:1;background:#3c8fb6;color:#fff">로그인</button><button type="button" data-mode="signup" style="flex:1;background:#edf5f9;color:#263d4d">회원가입</button></div><label id="authNameWrap" hidden><input id="asfName" placeholder="이름" autocomplete="name"></label><div class="email-row" style="display:flex;gap:8px;align-items:center"><input id="asfEmail" type="email" placeholder="이메일" autocomplete="username" required style="flex:1;min-width:0;margin:0"><button type="button" class="secondary" id="emailCheck" hidden style="flex:0 0 auto;width:auto;white-space:nowrap;margin:0">중복 확인</button></div><input id="asfPassword" type="password" placeholder="어시핏 비밀번호 (6자 이상)" minlength="6" autocomplete="new-password" required><input id="asfPasswordConfirm" type="password" placeholder="비밀번호 확인" minlength="6" autocomplete="new-password" hidden><p id="asfAuthMsg"></p><div class="row"><button type="submit" id="authSubmit" style="background:#3c8fb6;color:#fff">로그인</button><button type="button" class="secondary" id="authReset">비밀번호 재설정</button></div><button type="button" id="googleLogin" style="width:100%;margin-top:10px;background:#fff;color:#3c8fb6;border:1px solid #c9dbe3">Google로 로그인하기</button><div id="verifyBox" hidden><p id="verifyMsg">회원가입 시 보낸 인증 메일이 아직 확인되지 않았습니다. 메일함에서 인증 링크를 누른 뒤 아래 <b>인증 완료 확인</b> 버튼을 눌러 주세요.</p><button type="button" id="verifyCheck">인증 완료 확인</button><button type="button" class="secondary" id="verifyResend">인증 메일 재발송</button><button type="button" class="secondary" id="verifyOther">다른 계정으로 로그인</button></div><div id="entitlementBox" hidden><p style="margin:0 0 4px">베이직 이용권이 아직 없습니다.</p><div class="asf-price-card"><p class="asf-price-title">어시핏 베이직 이용권<span class="asf-off">오픈 1개월 한정 56% 할인</span></p><p class="asf-price-line"><s>'+won(PRICE.list)+'원</s><span id="payPrice">'+won(PRICE.open)+'원</span></p><div class="asf-referral-row"><input id="referralCode" placeholder="초대코드 (선택)" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" id="referralApply" style="background:#edf3f6;color:#405c69">적용</button></div><p class="asf-referral-msg" id="referralMsg"></p><input id="payName" autocomplete="name" placeholder="이름 (구매자명)" class="asf-phone"><input id="payPhone" inputmode="tel" autocomplete="tel" placeholder="휴대폰 번호 (결제에 필요)" class="asf-phone"><button type="button" id="payBtn" style="background:#3c8fb6;color:#fff">결제하기 ('+won(PRICE.open)+'원)</button><p class="asf-pay-note">결제는 Paddle 보안 결제창(assifit.com)에서 진행돼요. 결제가 끝나면 바로 이용권이 켜지고, 같은 계정으로 2대까지 쓸 수 있어요.</p></div><div class="asf-gift-row"><input id="giftCode" placeholder="선물코드가 있으신가요?" autocapitalize="characters" autocomplete="off"><button type="button" id="giftSubmit">등록</button></div></div>';
  const q=id=>root.querySelector(id),msg=q('#asfAuthMsg'),nameWrap=q('#authNameWrap'),email=q('#asfEmail'),password=q('#asfPassword'),confirm=q('#asfPasswordConfirm'),submit=q('#authSubmit'),reset=q('#authReset'),check=q('#emailCheck'),verify=q('#verifyBox');let mode='login',emailChecked=false,signingUp=false;
  let appliedReferral={code:'',amount:PRICE.open};
  const ensure=()=>{if(!firebase.apps.length)firebase.initializeApp(CFG);const a=firebase.auth();if(a.languageCode!=='ko')a.languageCode='ko';return a;};
@@ -217,49 +222,58 @@ function boot(){
   });
  }
  const TIER_PENDING='assifit.pendingTierPayment.v1';
+ const tierPendingInfo=()=>{try{return JSON.parse(localStorage.getItem(TIER_PENDING)||'null');}catch(_){return null;}};
+ const clearTierPending=()=>{try{localStorage.removeItem(TIER_PENDING);}catch(_){}};
  async function startTierPayment(tier,msgEl,btn){
   if(btn&&btn.disabled)return;
   const say=t=>{if(msgEl){msgEl.style.color='#b34d5b';msgEl.textContent=t||'';}};
   say('');
   if(btn)btn.disabled=true;
   try{
-   await loadScript('https://cdn.portone.io/v2/browser-sdk.js');
-   if(!window.PortOne||typeof window.PortOne.requestPayment!=='function')throw new Error('결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
    say('결제창을 준비하고 있습니다…');
    const user=ensure().currentUser||{};
-   const prep=await call('prepareAssifitTierPayment')({tier,buyerName:user.displayName||''});
+   const prep=await call('prepareAssifitTierPayment')({tier,buyerName:user.displayName||'',returnTo:returnTarget()});
    const d=prep.data||{};
-   try{localStorage.setItem(TIER_PENDING,JSON.stringify({paymentId:d.paymentId,tier,createdAt:Date.now()}));}catch(_){}
-   const response=await window.PortOne.requestPayment({
-    storeId:d.storeId,channelKey:d.channelKey,paymentId:d.paymentId,
-    orderName:d.orderName,totalAmount:d.amount,currency:'CURRENCY_KRW',payMethod:'CARD',
-    customer:{fullName:user.displayName||'',email:user.email||''},
-    windowType:isMobileBrowser()?{mobile:'REDIRECTION'}:{pc:'IFRAME'},
-    redirectUrl:location.origin+location.pathname+(location.search?location.search+'&tierBuy=1':'?tierBuy=1')
-   });
-   if(response&&response.code){try{localStorage.removeItem(TIER_PENDING);}catch(_){};say('결제가 완료되지 않았습니다. '+(response.message||response.code));return;}
-   const done=await call('completeAssifitTierPayment')({paymentId:d.paymentId});
-   try{localStorage.removeItem(TIER_PENDING);}catch(_){}
-   applyAccount(done.data||{});
-   const m=document.getElementById('asfTierSheet');
-   if(m&&!m.hidden){const body=m.querySelector('#tsBody');if(body&&window.ASSIFIT_ACCOUNT)renderTierBody(body,window.ASSIFIT_ACCOUNT);}
-   if(msgEl){msgEl.style.color='#2f7d5b';msgEl.textContent='결제가 끝났습니다. 이용권 등급을 올렸어요.';}
+   if(!d.checkoutUrl)throw new Error('결제 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.');
+   try{localStorage.setItem(TIER_PENDING,JSON.stringify({uid:user.uid||'',paymentId:d.paymentId,tier,createdAt:Date.now()}));}catch(_){}
+   say('Paddle 결제창으로 이동합니다…');
+   location.href=d.checkoutUrl;
   }catch(e){
    say(e?.message||koErr(e,'월 구독 결제를 시작하지 못했습니다.'));
-  }finally{if(btn)btn.disabled=false;}
- }
- async function resumeTierPayment(){
-  let pending=null;
-  try{pending=JSON.parse(localStorage.getItem(TIER_PENDING)||'null');}catch(_){pending=null;}
-  if(!pending||!pending.paymentId)return false;
-  try{
-   const done=await call('completeAssifitTierPayment')({paymentId:pending.paymentId});
-   applyAccount(done.data||{});
-   try{localStorage.removeItem(TIER_PENDING);}catch(_){}
-   return true;
-  }catch(_){try{localStorage.removeItem(TIER_PENDING);}catch(__){}
-   return false;
+   if(btn)btn.disabled=false;
   }
+ }
+ async function resumeTierPayment(user,ret){
+  const pending=tierPendingInfo();
+  const o=(ret&&ret.o)||'';
+  const pendingPay=pendingInfo();
+  const useReturnOrder=ORDER_ID_RE.test(o)&&!(pendingPay&&pendingPay.paymentId===o)&&!pending;
+  const paymentId=(pending&&pending.paymentId)||(useReturnOrder?o:'');
+  if(!paymentId)return false;
+  if(pending&&user&&pending.uid&&pending.uid!==user.uid){clearTierPending();return false;}
+  if(pending&&o&&o!==paymentId&&ret&&(ret.paid||ret.txn))return false;
+  const txn=(ret&&ret.o===paymentId&&ret.txn)||(pending&&pending.txn)||'';
+  const isReturn=Boolean(txn)||Boolean(ret&&ret.paid&&o===paymentId);
+  const attempts=isReturn?6:1;
+  for(let i=0;i<attempts;i++){
+   try{
+    const args={paymentId};
+    if(txn&&i===0)args.transactionId=txn;
+    const r=await call('completeAssifitTierPayment')(args);
+    const d=r.data||{};
+    if(d.active===true){clearTierPending();applyAccount(d);return true;}
+    if(d.legacy===true){clearTierPending();return false;}
+    if(d.pending===true){if(i<attempts-1){await waitMs(2000);continue;}return false;}
+    return false;
+   }catch(e){
+    const c=String(e?.code||'').toLowerCase();
+    if(c==='functions/not-found'){clearTierPending();return false;}
+    if(c==='functions/failed-precondition'||c==='functions/invalid-argument')return false;
+    if(i===attempts-1)return false;
+    await waitMs(2000);
+   }
+  }
+  return false;
  }
  const openHome=()=>{if(!ensure().currentUser){return;}msg.textContent='';verify.hidden=true;root.hidden=true;document.documentElement.dataset.assifitPurchase='verified';const cloud=document.querySelector('#asfCloud');if(cloud){cloud.textContent='로그아웃';cloud.onclick=async()=>{await ensure().signOut();window.ASSIFIT_ACCOUNT=null;try{document.documentElement.dataset.assifitPurchase='';}catch(_){}root.hidden=false;setMode('login');syncBadge(null);};}window.assifitBasicShared?.load?.();syncReferralButton(true);try{getAccountInfo().then(info=>applyAccount(info)).catch(()=>{});}catch(_){}};
  const showEntitlement=()=>{if(!ensure().currentUser){setMode('login');return;}root.hidden=false;msg.textContent='';verify.hidden=true;q('#entitlementBox').hidden=false;submit.disabled=true;syncReferralButton(false);updatePriceLabel();const nm=ensure().currentUser&&ensure().currentUser.displayName;const nameInput=q('#payName');if(nm&&nameInput&&!nameInput.value)nameInput.value=nm;};
@@ -270,7 +284,35 @@ function boot(){
  const verifyFailShort=e=>{const c=String(e?.code||'').toLowerCase();return c==='auth/too-many-requests'?'요청이 잠시 제한되었습니다. 1분 뒤 재발송을 눌러 주세요.':'인증 메일을 보내지 못했습니다. 재발송을 눌러 주세요.';};
  const sendVerifyEmail=async user=>{let lastErr=null;for(let attempt=0;attempt<3;attempt++){try{await user.getIdToken(true);await user.sendEmailVerification();return{ok:true,attempts:attempt+1};}catch(e){lastErr=e;if(!retryable(e)||attempt===2)break;await waitMs(attempt===0?4000:12000);}}return{ok:false,error:lastErr};};
  const showVerify=(user,note)=>{msg.textContent='';verify.hidden=false;q('#entitlementBox').hidden=true;submit.disabled=true;verify.dataset.uid=user.uid;const vm=q('#verifyMsg');if(!vm)return;if(note){vm.innerHTML=note;verify.dataset.sent='1';}else if(verify.dataset.sent!=='1'){vm.innerHTML=VERIFY_WAIT_MSG;}};
- const continueUser=async user=>{if(!user)return;const u=ensure().currentUser||user;if(!ensure().currentUser)return;let info=null;try{info=await getAccountInfo();}catch(_){info=null;}if(!ensure().currentUser)return;if(info)applyAccount(info);else{const ent=await entitlement().catch(()=>({}));if(ent&&ent.uid)applyAccount(ent);}if(info&&(info.isOperator===true||info.active===true)){await resumePendingPayment(u);await resumeTierPayment();openHome();}else{showEntitlement();await resumePendingPayment(u);}if(new URLSearchParams(location.search).get('buy')==='1'){const b=q('#payBtn');if(b&&!b.disabled)b.scrollIntoView({block:'center'});}};
+ const continueUser=async user=>{
+  if(!user)return;const u=ensure().currentUser||user;if(!ensure().currentUser)return;
+  let info=null;try{info=await getAccountInfo();}catch(_){info=null;}
+  if(!ensure().currentUser)return;
+  if(info)applyAccount(info);else{const ent=await entitlement().catch(()=>({}));if(ent&&ent.uid)applyAccount(ent);}
+  const ret=returnInfo();
+  // /pay 에서 돌아온 주문 번호가 로컬 대기 기록에 없으면 그 주문 번호를 대기 기록으로 채택한다(베이직/구독 종류는 서버 응답으로 가린다).
+  if(ret.o&&ORDER_ID_RE.test(ret.o)){
+   const tp=tierPendingInfo(),bp=pendingInfo();
+   const matchTier=Boolean(tp&&tp.paymentId===ret.o),matchBasic=Boolean(bp&&bp.paymentId===ret.o);
+   try{
+    if(matchTier&&ret.txn){tp.txn=ret.txn;localStorage.setItem(TIER_PENDING,JSON.stringify(tp));}
+    if(matchBasic&&ret.txn){bp.txn=ret.txn;localStorage.setItem(PENDING_PAY_KEY,JSON.stringify(bp));}
+    if(!matchTier&&!matchBasic){localStorage.setItem(PENDING_PAY_KEY,JSON.stringify({uid:u.uid||'',paymentId:ret.o,fromReturn:true,createdAt:Date.now()}));}
+   }catch(_){}
+  }
+  if(info&&(info.isOperator===true||info.active===true)){
+   const doneBasic=await resumePendingPayment(u,ret);
+   if(!doneBasic)await resumeTierPayment(u,ret);
+   openHome();
+  }else{
+   showEntitlement();
+   const doneBasic=await resumePendingPayment(u,ret);
+   if(doneBasic){openHome();}
+   else{const doneTier=await resumeTierPayment(u,ret);if(doneTier)openHome();}
+  }
+  if(ret.paid||ret.o||ret.txn)clearReturnParams();
+  if(new URLSearchParams(location.search).get('buy')==='1'){const b=q('#payBtn');if(b&&!b.disabled)b.scrollIntoView({block:'center'});}
+ };
  q('#asfAuthForm').onsubmit=async ev=>{ev.preventDefault();msg.textContent='처리 중입니다…';if(mode!=='signup'){try{const user=(await ensure().signInWithEmailAndPassword(email.value.trim(),password.value)).user;await continueUser(user);}catch(e){msg.textContent=koErr(e,'로그인에 실패했습니다.');}return;}if(!emailChecked){msg.textContent='이메일 중복 확인을 먼저 해 주세요.';return;}if(password.value!==confirm.value){msg.textContent='비밀번호가 서로 다릅니다.';return;}signingUp=true;submit.disabled=true;try{const auth=ensure();const c=await auth.createUserWithEmailAndPassword(email.value.trim(),password.value);const user=c.user;try{const nm=q('#asfName').value.trim();if(nm)await user.updateProfile({displayName:nm});}catch(_){}msg.textContent='인증 메일을 보내는 중입니다…';const sent=await sendVerifyEmail(user);if(sent.ok){showVerify(user,VERIFY_SENT_MSG);}else{showVerify(user,verifyFailMsg(sent.error));msg.textContent=verifyFailShort(sent.error);}}catch(e){submit.disabled=false;msg.textContent=koErr(e,'회원가입에 실패했습니다. 잠시 후 다시 시도해 주세요.');}finally{signingUp=false;}};
  q('#googleLogin').onclick=async()=>{msg.textContent='Google 로그인 중입니다…';try{const user=(await ensure().signInWithPopup(new firebase.auth.GoogleAuthProvider())).user;await continueUser(user);}catch(e){msg.textContent=koErr(e,'Google 로그인에 실패했습니다.');}};
  q('#verifyCheck').onclick=async()=>{const user=ensure().currentUser;if(!user){msg.textContent='다시 로그인해 주세요.';return;}await user.reload();if(!user.emailVerified){msg.textContent='아직 이메일 인증이 확인되지 않았습니다.';return;}await continueUser(user);};
@@ -293,20 +335,47 @@ function boot(){
  };
  q('#referralCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();q('#referralApply').click();}});
 
- const pendingInfo=()=>{try{return JSON.parse(localStorage.getItem(PENDING_PAY_KEY)||'null');}catch(_){return null;}};
- const clearPending=()=>{try{localStorage.removeItem(PENDING_PAY_KEY);}catch(_){}};
 
- async function finishPayment(paymentId){
-  msg.textContent='결제를 확인하고 있습니다…';
-  const r=await call('completeAssifitPayment')({paymentId});
+ async function finishPayment(paymentId,transactionId){
+  const r=await call('completeAssifitPayment')({paymentId,...(transactionId?{transactionId}:{})});
   const d=r.data||{};
-  if(d.active===true){clearPending();openHome();return true;}
-  return false;
+  if(d.active===true){clearPending();return {done:true};}
+  return d||{};
  }
- async function resumePendingPayment(user){
-  const info=pendingInfo();if(!info||!info.paymentId)return false;
-  if(info.uid&&user&&info.uid!==user.uid){clearPending();return false;}
-  try{const done=await finishPayment(info.paymentId);if(done)return true;}catch(e){clearPending();}
+ async function resumePendingPayment(user,ret){
+  const info=pendingInfo();
+  const o=(ret&&ret.o)||'';
+  const tp=tierPendingInfo();
+  // 돌아온 주문 번호가 월 구독 대기 건이면 이 함수는 건너뛰고 resumeTierPayment 가 처리한다.
+  if(tp&&tp.paymentId===o&&!(info&&info.paymentId===o))return false;
+  const paymentId=(o&&ORDER_ID_RE.test(o))?o:((info&&info.paymentId)||'');
+  if(!paymentId)return false;
+  if(info&&info.uid&&user&&info.uid!==user.uid){clearPending();return false;}
+  const txn=(ret&&ret.o===paymentId&&ret.txn)||(info&&info.txn)||'';
+  const isReturn=Boolean(txn)||Boolean(ret&&ret.paid&&o===paymentId);
+  const attempts=isReturn?6:1;
+  msg.textContent='결제를 확인하고 있습니다…';
+  for(let i=0;i<attempts;i++){
+   let d={};
+   try{
+    d=await finishPayment(paymentId,i===0&&txn?txn:'');
+   }catch(e){
+    const c=String(e?.code||'').toLowerCase();
+    if(c==='functions/not-found'||c==='functions/invalid-argument'){clearPending();msg.textContent='';return false;}
+    if(i===attempts-1){msg.textContent=koErr(e,'결제를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');return false;}
+    await waitMs(2000);continue;
+   }
+   if(d&&d.done)return true;
+   if(d&&d.legacy===true){clearPending();msg.textContent='';return false;}
+   if(d&&d.tierOrder===true){clearPending();msg.textContent='';return await resumeTierPayment(user,ret);}
+   if(d&&d.pending===true){
+    if(i<attempts-1){await waitMs(2000);continue;}
+    // 웹훅이 아직 도착하지 않았을 수 있다. 대기 기록은 남겨 두고 다음 로그인·새로고침 때 다시 확인한다.
+    msg.textContent=isReturn?'결제를 확인하고 있습니다. 잠시 후 새로고침해 주세요.':'';
+    return false;
+   }
+   msg.textContent='';return false;
+  }
   return false;
  }
  q('#payBtn').onclick=async()=>{
@@ -314,32 +383,22 @@ function boot(){
   rmsg('');
   try{
    msg.textContent='결제창을 준비하고 있습니다…';
-   await loadScript('https://cdn.portone.io/v2/browser-sdk.js');
-   if(!window.PortOne||typeof window.PortOne.requestPayment!=='function')throw new Error('결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
    const phone=(q('#payPhone').value||'').replace(/[^0-9]/g,'');
    const buyerName=(q('#payName').value||'').trim();
    if(buyerName.length<1){msg.textContent='이름을 입력해 주세요.';btn.disabled=false;return;}
    if(!/^01[0-9]{8,9}$/.test(phone)){msg.textContent='휴대폰 번호를 정확히 입력해 주세요. (예: 01012345678)';btn.disabled=false;return;}
-   const prep=await call('prepareAssifitPayment')({referralCode:appliedReferral.code||'',buyerName});
+   const prep=await call('prepareAssifitPayment')({referralCode:appliedReferral.code||'',buyerName,buyerPhone:phone,returnTo:returnTarget()});
    const d=prep.data||{};
+   if(!d.checkoutUrl)throw new Error('결제 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.');
    const user=ensure().currentUser||{};
-   try{localStorage.setItem(PENDING_PAY_KEY,JSON.stringify({uid:user.uid||'',paymentId:d.paymentId,createdAt:Date.now()}));}catch(_){}
-   msg.textContent='결제창을 열고 있습니다…';
-   const response=await window.PortOne.requestPayment({
-    storeId:d.storeId,channelKey:d.channelKey,paymentId:d.paymentId,
-    orderName:d.orderName,totalAmount:d.amount,currency:'CURRENCY_KRW',payMethod:'CARD',
-    customer:{fullName:buyerName,email:user.email||'',phoneNumber:phone},
-    windowType:isMobileBrowser()?{mobile:'REDIRECTION'}:{pc:'IFRAME'},
-    redirectUrl:location.origin+location.pathname+(location.search.includes('buy=1')?location.search:'?buy=1')
-   });
-   if(response&&response.code){clearPending();msg.textContent='결제가 완료되지 않았습니다. '+(response.message||response.code);btn.disabled=false;return;}
-   btn.disabled=false;
-   await finishPayment(d.paymentId);
+   try{localStorage.setItem(PENDING_PAY_KEY,JSON.stringify({uid:user.uid||'',paymentId:d.paymentId,kind:'basic',createdAt:Date.now()}));}catch(_){}
+   msg.textContent='Paddle 결제창으로 이동합니다…';
+   location.href=d.checkoutUrl;
   }catch(e){
-   clearPending();btn.disabled=false;
+   btn.disabled=false;
    const code=String(e?.code||'');
    msg.textContent=code?koErr(e,'결제를 시작하지 못했습니다.'):(e?.message||'결제를 시작하지 못했습니다.');
-  }finally{btn.disabled=false;}
+  }
  };
 
  /* ---------- 내 초대코드 ---------- */
