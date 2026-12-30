@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+    function member(shopId) {
+      return firestore.exists(/databases/(default)/documents/shops/$(shopId)/members/$(request.auth.uid));
+    }
+    function vip(shopId) {
+      return signedIn() && member(shopId)
+        && userDoc().data.activeShopId == shopId
+        && userDoc().data.plan == 'vip'
+        && userDoc().data.vipUntil > request.time;
+    }
+    match /shops/{shopId}/consents/{fileName} {
+      allow read: if vip(shopId);
+      allow write: if vip(shopId)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+      allow delete: if false;
+    }
+  }
+}
