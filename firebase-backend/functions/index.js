@@ -1267,17 +1267,30 @@ const PAYOUT_ACCOUNTS = 'assifitPayoutAccounts';
 const PADDLE_API_BASE = 'https://api.paddle.com';
 const PADDLE_CHECKOUT_PAGE = 'https://assifit.com/pay'; // /pay.html 은 /pay 로 307 리다이렉트되므로 query 가 유지되는 /pay 를 직접 쓴다
 const PADDLE_SIGNATURE_TOLERANCE_SEC = 300; // ts 허용 오차(초). event_id 중복 제거와 함께 리플레이를 막는다.
+// 2026-12-30: Base USD 가격으로 새로 만든 Price ID 4종. Paddle 가격마다 국가별 고정가가 붙어 있어
+// 손님 국가에 따라 KRW / USD / JPY / CNY 중 하나로 결제된다. (판매 세금은 Automatic based on location)
 const PADDLE_PRICES = {
-  basicOpen: 'pri_01magwff22qb9zvktr0bf6zchz',       // 오픈 특가 110,000원
-  basicReferral: 'pri_01magwgn7rc19rprz8envxadmq',   // 초대코드 10% 99,000원
-  basicList: 'pri_01magwhsqdng296dggn9b1z4sq',       // 정가 250,000원 (현재 판매 미사용)
-  standardMonthly: 'pri_01magwpazjkb97gg381gf1249t', // 스탠다드 월 구독 4,900원
+  basicOpen: 'pri_01mb3g3ad27cc37ynw88khatyq',       // 오픈 특가 $110 / ₩110,000 / ¥16,500 / ¥738(CNY)
+  basicReferral: 'pri_01mb3g76r3jwezwd17w9915q33',   // 초대코드 10% $99 / ₩99,000 / ¥14,800 / ¥668(CNY)
+  basicList: 'pri_01mb3fwznqv8d0ed7809j6861s',       // 정가 $249 / ₩250,000 / ¥32,800 / ¥1,680(CNY) (현재 판매 미사용)
+  standardMonthly: 'pri_01mb3ge5ymczynpc1sq19xef05', // 스탠다드 월 구독 $4.99 / ₩4,900 / ¥680 / ¥35(CNY)
 };
+// 주문 문서의 amount 는 원화(KRW) 기준 금액(110,000 / 99,000 / 250,000 / 4,900)으로 저장한다.
 const PADDLE_PRICE_AMOUNTS = {
   [PADDLE_PRICES.basicOpen]: 110000,
   [PADDLE_PRICES.basicReferral]: 99000,
   [PADDLE_PRICES.basicList]: 250000,
   [PADDLE_PRICES.standardMonthly]: 4900,
+};
+// Price ID 별로 실제 Paddle 거래에 찍히는 통화·금액(Paddle 최소 단위)의 허용 목록.
+//  - KRW·JPY: 소수점 없는 통화라 정수 금액 그대로 (110000 = ₩110,000, 16500 = ¥16,500)
+//  - USD·CNY: 소수점 2자리라 센트/펀 단위 (11000 = $110.00, 73800 = CN¥738.00)
+//  - 세금이 붙으면 totals.total 이 달라지므로 검증은 totals.total / subtotal 중 하나가 이 금액과 같은지로 본다.
+const PADDLE_PRICE_CURRENCY_AMOUNTS = {
+  [PADDLE_PRICES.basicOpen]: { KRW: 110000, USD: 11000, JPY: 16500, CNY: 73800 },
+  [PADDLE_PRICES.basicReferral]: { KRW: 99000, USD: 9900, JPY: 14800, CNY: 66800 },
+  [PADDLE_PRICES.basicList]: { KRW: 250000, USD: 24900, JPY: 32800, CNY: 168000 },
+  [PADDLE_PRICES.standardMonthly]: { KRW: 4900, USD: 499, JPY: 680, CNY: 3500 },
 };
 const PADDLE_EVENTS = 'assifitPaddleEvents';
 const PADDLE_REVIEWS = 'assifitPaddleReviews';
@@ -1386,14 +1399,18 @@ function paddleTransactionAmounts(txn) {
 }
 
 // 주문과 Paddle 거래를 대조한다. 가격ID·수량·통화를 1차 기준으로 보고,
-// 금액은 세금 모드에 따라 totals.total / totals.subtotal 이 달라지므로 둘 중 하나가 주문 금액과 같으면 통과시킨다.
+// 금액은 세금 모드에 따라 totals.total / totals.subtotal 이 달라지므로 둘 중 하나가
+// 그 통화의 예상 금액과 같으면 통과시킨다. (KRW 뿐 아니라 USD·JPY·CNY 현지 결제도 허용)
 function paddleTransactionMatchesOrder(txn, order) {
   if (!txn || !order) return { ok: false, reason: 'missing' };
   if (String(txn.status || '').toLowerCase() !== 'completed') return { ok: false, reason: `status:${txn.status || ''}` };
   const priceId = String(order.paddlePriceId || '');
   if (!priceId || !PADDLE_PRICE_AMOUNTS[priceId]) return { ok: false, reason: 'order_price_unknown' };
   if (PADDLE_PRICE_AMOUNTS[priceId] !== Number(order.amount)) return { ok: false, reason: 'order_amount_price_mismatch' };
-  if (String(txn.currency_code || '').toUpperCase() !== 'KRW') return { ok: false, reason: `currency:${txn.currency_code || ''}` };
+  const currency = String(txn.currency_code || '').toUpperCase();
+  const currencyAmounts = PADDLE_PRICE_CURRENCY_AMOUNTS[priceId] || {};
+  const expectedAmount = currencyAmounts[currency];
+  if (!expectedAmount) return { ok: false, reason: `currency:${txn.currency_code || ''}` };
   const items = Array.isArray(txn.items) ? txn.items : [];
   if (items.length !== 1) return { ok: false, reason: `items:${items.length}` };
   const item = items[0] || {};
@@ -1401,7 +1418,7 @@ function paddleTransactionMatchesOrder(txn, order) {
   if (txnPriceId !== priceId) return { ok: false, reason: `price_mismatch:${txnPriceId}` };
   if (Number(item.quantity == null ? 1 : item.quantity) !== 1) return { ok: false, reason: `quantity:${item.quantity}` };
   const amounts = paddleTransactionAmounts(txn);
-  if (!amounts.includes(Number(order.amount))) return { ok: false, reason: `amount_mismatch:${amounts.join('/') || 'none'}!=${order.amount}` };
+  if (!amounts.includes(expectedAmount)) return { ok: false, reason: `amount_mismatch:${currency}:${amounts.join('/') || 'none'}!=${expectedAmount}` };
   const custom = txn.custom_data && typeof txn.custom_data === 'object' ? txn.custom_data : {};
   if (custom.order_id && String(custom.order_id) !== String(order.paymentId || '')) return { ok: false, reason: 'custom_order_mismatch' };
   return { ok: true };
