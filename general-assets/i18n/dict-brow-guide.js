@@ -58,5 +58,54 @@
     en: 'Grouped layers move together — Ungroup to edit one',
     ja: 'グループのレイヤーは一緒に動きます（個別調整はグループ解除）',
     zh: '组合的图层会一起移动（单独调整请解散）'
-  }
+  },
+
+  /* 레이어 조합(콤보) 저장 · 내 결 탭 (v20.20) */
+  '조합 저장': { en: 'Save combo', ja: 'コンボを保存', zh: '保存组合' },
+  '조합 삭제': { en: 'Delete combo', ja: 'コンボを削除', zh: '删除组合' },
+  '기법 이름': { en: 'Technique name', ja: '技法名', zh: '手法名称' },
+  '예: 자연 콤보1': { en: 'e.g. Natural combo 1', ja: '例：ナチュラルコンボ 1', zh: '例：自然组合1' },
+  '저장할 디자인': { en: 'Design to save under', ja: '保存先のデザイン', zh: '保存到的设计' },
+  '묶인 레이어': { en: 'Grouped layers', ja: 'グループ化したレイヤー', zh: '组合的图层' },
+  '겹침 위치·크기·각도 비율도 함께 저장돼요': {
+    en: 'Overlap offset, scale and angle ratios are saved too',
+    ja: '重なりの位置・大きさ・角度の比率も一緒に保存されます',
+    zh: '重叠位置、大小和角度比例也会一起保存'
+  },
+  '기법 이름을 입력해 주세요.': {
+    en: 'Please enter a technique name.',
+    ja: '技法名を入力してください。',
+    zh: '请输入手法名称。'
+  },
+  '조합을 저장했어요': { en: 'Combo saved', ja: 'コンボを保存しました', zh: '已保存组合' },
+  '조합을 저장하지 못했어요. 저장 공간을 확인해 주세요.': {
+    en: "Couldn't save the combo. Check your storage space.",
+    ja: 'コンボを保存できませんでした。保存容量を確認してください。',
+    zh: '无法保存组合。请检查存储空间。'
+  },
+  '같은 이름의 조합이 이미 있어요. 덮어쓸까요?': {
+    en: 'A combo with this name already exists. Overwrite it?',
+    ja: '同じ名前のコンボがすでにあります。上書きしますか？',
+    zh: '已有同名的组合。要覆盖吗？'
+  },
+  '“{name}” 조합을 삭제할까요?': {
+    en: 'Delete the “{name}” combo?',
+    ja: '「{name}」コンボを削除しますか？',
+    zh: '要删除“{name}”组合吗？'
+  },
+  '콤보': { en: 'Combo', ja: 'コンボ', zh: '组合' },
+  '＋ 내결 만들기': { en: '＋ Create my strand', ja: '＋ マイ毛流れを作成', zh: '＋ 创建我的毛流' },
+  '대상 디자인': { en: 'Target design', ja: '保存先デザイン', zh: '目标设计' },
+  '내 결을 저장할 디자인': {
+    en: 'Design to save my strand under',
+    ja: 'マイ毛流れの保存先デザイン',
+    zh: '保存我的毛流的设计'
+  },
+  '아직 저장한 내 결이 없어요. ＋ 내결 만들기로 PNG를 추가해 보세요.': {
+    en: 'No saved strands yet. Tap ＋ Create my strand to add a PNG.',
+    ja: 'まだ保存したマイ毛流れがありません。＋ マイ毛流れを作成でPNGを追加してください。',
+    zh: '还没有保存的我的毛流。点击＋ 创建我的毛流添加PNG。'
+  },
+  '남자 결눈썹': { en: "Men's strand brow", ja: '男性の毛流れ眉', zh: '男士毛流眉' },
+  '남자 화장눈썹': { en: "Men's makeup brow", ja: '男性のメイク眉', zh: '男士妆感眉' }
 });
